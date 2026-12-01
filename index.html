@@ -550,6 +550,12 @@ table.ut td:nth-child(n+2),table.ut th:nth-child(n+2){text-align:right;font-fami
 label.small{display:grid;gap:4px;color:var(--ink-2)}
 .al-in{min-height:44px;padding:0 12px;border-radius:var(--r);border:1px solid var(--rule);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;max-width:220px}
 .curso .fin{display:block;margin-top:3px}
+/* pago por transferencia */
+.mono{font-family:var(--f-mono);font-weight:600;letter-spacing:.02em}
+.mono.ref{font-size:17px;color:var(--magenta)}
+.pago{margin:12px 0;padding:14px;border:1px solid var(--rule);border-radius:6px;background:var(--surface-2)}
+.pago .dl dd{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;word-break:break-all}
+.curso .precio{display:block;margin-top:2px;font-weight:600;color:var(--ink)}
 
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
@@ -2333,12 +2339,13 @@ function catalogoHtml(mios, fuera) {
     // inscrito en un curso aún en preparación (revisión antes de abrirlo a todos): puede entrar
     else if (mio) btn = `<button class="btn ghost" data-act="cursoAbrir" data-k="${c.id}">Abrir · en preparación</button>`;
     else if (c.estado !== 'activo') btn = '<span class="tag off">Próximamente</span>';
-    else if (est === 'pendiente') btn = '<span class="tag warn">Pendiente</span>';
+    else if (est === 'pendiente') btn = `<button class="btn ghost" data-act="cursoPago" data-k="${c.id}">Pendiente · cómo pagar</button>`;
     else btn = `<button class="btn ghost" data-act="cursoPedir" data-k="${c.id}">Pedir acceso</button>`;
     const finK = mio && A && A.finDe ? A.finDe(c.id) : '';
     const quedan = finK ? keyToNum(finK) - today() : null;
     const fin = finK ? `<span class="small fin ${quedan <= 14 ? 'tag warn' : 'muted'}">Acceso hasta el ${fmtDate(finK)}${quedan <= 14 ? (quedan <= 0 ? ' (último día)' : quedan === 1 ? ' (queda 1 día)' : ` (quedan ${quedan} días)`) : ''}</span>` : '';
-    return `<div class="curso ${activo ? 'on' : ''} ${c.estado !== 'activo' && !mio ? 'off' : ''}"><span class="sig">${esc(c.siglas)}</span><span class="grow"><b>${esc(c.nombre)}</b><span class="small muted">${esc(c.desc || '')}</span>${fin}</span>${btn}</div>`;
+    const precio = !mio && c.estado === 'activo' && A && A.precioTxt && A.precioTxt() ? `<span class="small precio">${esc(A.precioTxt())}</span>` : '';
+    return `<div class="curso ${activo ? 'on' : ''} ${c.estado !== 'activo' && !mio ? 'off' : ''}"><span class="sig">${esc(c.siglas)}</span><span class="grow"><b>${esc(c.nombre)}</b><span class="small muted">${esc(c.desc || '')}</span>${fin}${precio}</span>${btn}</div>`;
   }).join('')}</div>`;
 }
 VIEWS.cursos = {
@@ -2355,9 +2362,11 @@ ACT.cursoAbrir = d => cambiaCurso(d.k);
 ACT.cursoElegir = d => { AUTH.cursoPedido = d.k; AUTH.setStep('signup'); };
 ACT.cursoPedir = d => {
   const c = CURSOS_WEB.find(x => x.id === d.k) || {};
-  confirmBox({ title: 'Pedir el ' + (c.siglas || ''), text: `Enviaremos tu solicitud para el curso ${c.nombre || ''}. Cuando esté activado te llegará un correo y lo tendrás en «Tus cursos».`, ok: 'Pedir acceso', cancel: 'Cancelar' },
+  const pr = AUTH.precioTxt ? AUTH.precioTxt() : '';
+  confirmBox({ title: 'Pedir el ' + (c.siglas || ''), text: `Enviaremos tu solicitud para el curso ${c.nombre || ''}${pr ? ` (${pr})` : ''}. Te daremos los datos para la transferencia y, en cuanto llegue, lo activamos y te avisamos por correo.`, ok: 'Pedir acceso', cancel: 'Cancelar' },
     () => AUTH.pedir(d.k));
 };
+ACT.cursoPago = d => AUTH.verPago(d.k);
 
 /* ===== Convocatorias publicadas: fecha, sede y matrícula de cada administración =====
    Las propone el vigilante semanal y las publica el administrador; la app las lee de Supabase
@@ -2462,7 +2471,7 @@ ${ed ? `<div class="al-ed"><label class="small">Acceso hasta<input type="date" c
 function alPendiente(r, i) {
   return `<div class="al-fila">
 <div class="al-quien"><b>${esc(r.nombre || '')}</b><span class="small muted">${esc(r.email || '')}</span></div>
-<div class="al-datos"><span class="sig">${esc(alSiglas(r.curso))}</span><span class="small muted">Lo pidió el ${alFecha(dayKey(new Date(r.desde)))}</span></div>
+<div class="al-datos"><span class="sig">${esc(alSiglas(r.curso))}</span>${r.ref ? `<span class="small">Concepto <b class="mono ref">${esc(r.ref)}</b></span>` : ''}<span class="small muted">Lo pidió el ${alFecha(dayKey(new Date(r.desde)))}</span></div>
 <label class="small al-ed">Acceso hasta<input type="date" class="al-in" id="al-p-${i}" value="${alSuma(S.al.dur)}" min="${alHoy()}"></label>
 <div class="row wrap al-btns"><button class="btn ghost" data-act="alRechazar" data-i="${i}">Rechazar</button><button class="btn" data-act="alAprobar" data-i="${i}">Aprobar</button></div>
 </div>`;
@@ -2481,7 +2490,7 @@ VIEWS.alumnos = {
     const acc = F.filter(r => r.tipo !== 'pendiente');
     const activos = acc.filter(r => !r.hasta || alQuedan(r.hasta) >= 0).sort(orden);
     const caducados = acc.filter(r => r.hasta && alQuedan(r.hasta) < 0).sort((a, b) => -orden(a, b));
-    return `<p class="small muted" style="margin:16px 0 4px">Cuando alguien te pague, apruébale aquí. Cada acceso dura hasta la fecha que pongas: ese día deja de poder entrar y, si quiere seguir, vuelve a pedirlo desde la app.</p>
+    return `<p class="small muted" style="margin:16px 0 4px">Cuando veas en tu banco una transferencia con el concepto de una solicitud (RAE-…), apruébala aquí. Cada acceso dura hasta la fecha que pongas: ese día deja de poder entrar y, si quiere seguir, vuelve a pedirlo desde la app.</p>
 <div class="label">Pendientes de aprobar <span class="muted">(${pend.length})</span></div>
 ${pend.length ? pend.map(r => alPendiente(r, r.i)).join('') : '<p class="small muted">No hay solicitudes pendientes.</p>'}
 <div class="label">Con acceso <span class="muted">(${activos.length})</span></div>
@@ -2536,6 +2545,7 @@ ACT.alDur = async () => {
 };
 
 /* ===== Cuentas (solo versión web): registro con verificación del correo y progreso en la nube ===== */
+const plazoTxt = d => (d % 365 === 0 ? (d === 365 ? '1 año' : `${d / 365} años`) : d % 30 === 0 ? `${d / 30} meses` : `${d} días`);
 function borrarLocal() { try { Object.keys(localStorage).filter(k => /^rumbo-[a-z]+-v1$/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* sin almacenamiento */ } }
 const AUTH = {
   dev: (() => {
@@ -2565,6 +2575,7 @@ const AUTH = {
     if (tok && this.cfg) { this.token_sol = tok.replace(/[^a-f0-9]/g, ''); this.solicitud(); return; }
     const conv = new URLSearchParams(location.search).get('convocatoria');
     if (conv && this.cfg) { this.token_conv = conv.replace(/[^a-f0-9]/g, ''); this.convocatoria(); return; }
+    if (this.cfg) this.precioPublico();
     if (!this.cfg || !window.supabase) { this.paint('Sin conexión', '<p>Para entrar la primera vez necesitas conexión a internet. Después la app funciona sin cobertura.</p>'); return; }
     this.sb = window.supabase.createClient(this.cfg.url, this.cfg.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'rumbo-pper-auth' } });
     let session = null;
@@ -2668,8 +2679,10 @@ const AUTH = {
     const fines = await this.misAccesos();
     const terminados = Object.keys(fines).filter(c => fines[c] < dayKey());
     if (pend.length) {
-      this.paint('Solicitud enviada', `<p>Has pedido el <b>${pend.join(' y el ')}</b>. En cuanto lo aprobemos te llegará un correo a <b>${email}</b> y podrás entrar.</p>
-<p class="small muted">Suele tardar menos de un día.</p>
+      const pago = await this.datosPago();
+      const pagoH = pago ? this.pagoHtml(sols.filter(s => s.estado === 'pendiente')) : '';
+      this.paint('Solicitud enviada', `<p>Has pedido el <b>${pend.join(' y el ')}</b>. ${pagoH ? 'Solo falta el pago:' : `En cuanto lo aprobemos te llegará un correo a <b>${email}</b> y podrás entrar.`}</p>
+${pagoH}${pagoH ? `<p class="small muted">En cuanto llegue la transferencia activamos tu acceso y te avisamos por correo a <b>${email}</b>. No hace falta que nos mandes el justificante. Estos datos también te los hemos enviado por correo.</p>` : '<p class="small muted">Suele tardar menos de un día.</p>'}
 <button class="btn wide" data-auth-do="recargar">Comprobar ahora</button>${pie}`);
     } else if (terminados.length) {
       const lista = terminados.map(c => `al <b>${esc((CURSOS_WEB.find(x => x.id === c) || { siglas: c.toUpperCase() }).siglas)}</b> terminó el ${fmtDate(fines[c])}`).join(' y ');
@@ -2677,6 +2690,53 @@ const AUTH = {
     } else {
       this.paint('Elige tu curso', `<p>Tu cuenta (<b>${email}</b>) todavía no tiene ningún curso. Elige el que quieres preparar y lo activamos.</p>${catalogoHtml([], true)}${pie}`);
     }
+  },
+  /* pago por transferencia: IBAN y titular (solo con sesión) y precio público (antes de crear la cuenta) */
+  pago: null, precio: null,
+  async datosPago() {
+    if (this.pago) return this.pago;
+    try { const { data, error } = await this.sb.rpc('datos_pago'); const p = !error && data && data[0]; if (p && p.iban) this.pago = p; } catch (e) { /* sin conexión */ }
+    return this.pago;
+  },
+  async precioPublico() {
+    try {
+      const res = await fetch(this.cfg.url + '/rest/v1/rpc/precio_publico', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: this.cfg.key, Authorization: 'Bearer ' + this.cfg.key }, body: '{}' });
+      const d = res.ok ? await res.json() : null;
+      if (d && d[0] && d[0].precio) { this.precio = d[0]; if (this.step === 'inicio' && document.body.classList.contains('locked')) this.form(); else if (typeof cur === 'function' && P && cur().v === 'cursos') rerender(); }
+    } catch (e) { /* sin conexión */ }
+  },
+  /* «49 € · 1 año de acceso» */
+  precioTxt() {
+    const p = this.pago || this.precio;
+    return p && p.precio ? `${p.precio} € · ${plazoTxt(p.dias)} de acceso` : '';
+  },
+  /* datos de la transferencia, con un concepto por curso pedido: sols = [{curso, ref}] */
+  pagoHtml(sols) {
+    const p = this.pago;
+    if (!p) return '';
+    const sig = id => (CURSOS_WEB.find(c => c.id === id) || { siglas: id.toUpperCase() }).siglas;
+    const copia = v => `<button type="button" class="link small" data-copiar="${esc(v)}">Copiar</button>`;
+    const varios = sols.length > 1;
+    return `<div class="pago">
+<p style="margin:0 0 10px">Haz una transferencia de <b>${esc(p.precio)} €</b>${varios ? ' por cada curso' : ''} (acceso durante ${plazoTxt(p.dias)}):</p>
+<dl class="dl"><dt>IBAN</dt><dd><span class="mono">${esc(p.iban)}</span> ${copia(p.iban.replace(/\s/g, ''))}</dd>
+<dt>Titular</dt><dd>${esc(p.titular || '')}</dd>
+${sols.map(s => `<dt>Concepto${varios ? ' ' + esc(sig(s.curso)) : ''}</dt><dd><span class="mono ref">${esc(s.ref || '')}</span> ${copia(s.ref || '')}</dd>`).join('')}</dl>
+<p class="small" style="margin:10px 0 0">Pon <b>solo ese código</b> en el concepto: así sabemos que el pago es tuyo.</p></div>`;
+  },
+  /* desde dentro de la app: ventana con los datos de pago de un curso pendiente */
+  async verPago(id) {
+    await this.misSolicitudes();
+    const s = this.sols.find(x => x.curso === id && x.estado === 'pendiente');
+    const p = await this.datosPago();
+    const c = CURSOS_WEB.find(x => x.id === id) || { siglas: id };
+    const m = document.createElement('div');
+    m.className = 'modal';
+    m.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt">Activar el ${esc(c.siglas)}</h3>${s && p ? this.pagoHtml([s]) + '<p class="small muted">En cuanto llegue la transferencia lo activamos y te avisamos por correo. No hace falta mandar el justificante.</p>' : '<p class="muted">Tu solicitud está enviada. En cuanto la aprobemos te avisamos por correo.</p>'}<div class="btnrow"><button class="btn" data-m="1">Entendido</button></div></div>`;
+    m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-m]')) m.remove(); });
+    m.addEventListener('keydown', e => { if (e.key === 'Escape') m.remove(); });
+    document.body.appendChild(m);
+    m.querySelector('[data-m]').focus();
   },
   /* pide un curso desde dentro de la cuenta */
   async pedir(id) {
@@ -2694,8 +2754,8 @@ const AUTH = {
     await this.misSolicitudes();
     if (r.data.estado === 'aprobada') { cambiaCurso(id); return; }
     if (document.body.classList.contains('locked')) { this.pendiente(); return; }
-    toast('Solicitud del ' + c.siglas + ' enviada');
     rerender();
+    this.verPago(id);
   },
   /* enlace del correo de aviso: el administrador aprueba o rechaza */
   async solicitud(decision) {
@@ -2709,7 +2769,7 @@ const AUTH = {
       : s.estado === 'aprobada' ? `<p class="small muted">Ya tiene acceso${s.hasta ? ' hasta el <b>' + esc(s.hasta) + '</b>' : ''}: le hemos enviado un correo para avisarle. La fecha se cambia en el <a href="/?panel">panel de alumnos</a>.</p>`
       + '<div class="btnrow"><button class="btn ghost" data-auth-do="rechazar">Quitarle el acceso</button></div>'
       : '<div class="btnrow"><button class="btn" data-auth-do="aprobar">Aprobar</button></div>';
-    this.paint('Solicitud de curso', `<dl class="dl"><dt>Nombre</dt><dd>${esc(s.nombre || '')}</dd><dt>Correo</dt><dd>${esc(s.email || '')}</dd><dt>Curso</dt><dd>${esc(s.siglas)}</dd><dt>Pedido el</dt><dd>${esc(new Date(s.creada).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' }))}</dd><dt>Estado</dt><dd>${est}</dd></dl>${btns}`);
+    this.paint('Solicitud de curso', `<dl class="dl"><dt>Nombre</dt><dd>${esc(s.nombre || '')}</dd><dt>Correo</dt><dd>${esc(s.email || '')}</dd><dt>Curso</dt><dd>${esc(s.siglas)}</dd>${s.ref ? `<dt>Concepto</dt><dd class="mono">${esc(s.ref)}</dd>` : ''}<dt>Pedido el</dt><dd>${esc(new Date(s.creada).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' }))}</dd><dt>Estado</dt><dd>${est}</dd></dl>${btns}`);
   },
   /* enlace del correo del vigilante: el administrador revisa, corrige y publica una convocatoria */
   async convocatoria(estado) {
@@ -2858,7 +2918,7 @@ ${pedido ? `<p class="small muted">${esc(pedido.nombre)}. <button type="button" 
 <label>Nombre<input name="name" autocomplete="name" required minlength="2" maxlength="80"></label>
 <label>Correo<input name="email" type="email" autocomplete="email" required value="${e}"></label>
 <label>Contraseña <span class="small muted">(8 caracteres o más)</span><input name="pass" type="password" autocomplete="new-password" required minlength="8"></label>
-<p class="small muted">Te enviaremos un código de 6 cifras para comprobar que el correo es tuyo. Después activamos tu curso y te avisamos por correo.</p>
+<p class="small muted">Te enviaremos un código de 6 cifras para comprobar que el correo es tuyo. Después te damos los datos para el pago${this.precioTxt() ? ` (${esc(this.precioTxt())})` : ''} y, en cuanto llegue, activamos tu curso y te avisamos por correo.</p>
 ${msg}<button class="btn wide" ${dis}>${this.busy ? 'Creando…' : 'Crear cuenta'}</button></form>
 <p class="auth-alt">¿Ya tienes cuenta? <button class="link" data-auth-step="login">Entra</button></p>`],
       code: ['Verifica tu correo', `<form data-auth="code">
@@ -2950,6 +3010,13 @@ document.addEventListener('click', e => {
   const s = e.target.closest('[data-auth-step]');
   if (s) { e.preventDefault(); AUTH.setStep(s.dataset.authStep); return; }
   if (e.target.closest('[data-auth-do="recargar"]')) { e.preventDefault(); location.reload(); return; }
+  const cp = e.target.closest('[data-copiar]');
+  if (cp) {
+    e.preventDefault();
+    const v = cp.dataset.copiar;
+    (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast('Copiado: ' + v), () => toast(v));
+    return;
+  }
   if (e.target.closest('[data-auth-do="reintentar"]')) { e.preventDefault(); AUTH.reintentar(); return; }
   for (const [k, v] of [['conv-publicar', 'publicada'], ['conv-guardar', 'propuesta'], ['conv-descartar', 'descartada']]) if (e.target.closest(`[data-auth-do="${k}"]`)) { e.preventDefault(); AUTH.convocatoria(v); return; }
   if (e.target.closest('[data-auth-do="aprobar"]')) { e.preventDefault(); AUTH.solicitud(true); return; }
