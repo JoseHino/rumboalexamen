@@ -653,7 +653,7 @@ const LEITNER_DAYS = [0, 0, 1, 3, 7, 16];
 /* --- utilidades --- */
 const pad = n => String(n).padStart(2, '0');
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const keyToNum = k => { const [y, m, d] = k.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
+const keyToNum = k => { if (!k) return NaN; const [y, m, d] = k.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
 const today = () => keyToNum(dayKey());
 const nf = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -942,15 +942,17 @@ VIEWS.home = {
     const st = streak();
     const ne = notaEstimada();
     const from = keyToNum(EXAM.enrolFrom), to = keyToNum(EXAM.enrolTo), d0 = today();
+    const LUGAR = EXAM.admin ? EXAM.place : CURSO.lugar;
     const longDate = fmtDate(EXAM.date, { weekday: 'long', day: 'numeric', month: 'long' });
     let count;
     if (EXAM.approx && dte > 1) count = `<span class="n">≈${dte}</span><span class="t">días para el próximo examen<br><b>${fmtDate(EXAM.date, { month: 'long', year: 'numeric' })}</b> · fecha aproximada</span>`;
-    else if (dte > 1) count = `<span class="n">${dte}</span><span class="t">días para el examen<br><b>${longDate}</b>${CURSO.lugar ? ' · ' + esc(CURSO.lugar) : ''}</span>`;
-    else if (dte === 1) count = `<span class="n">1</span><span class="t">día: el examen es <b>mañana</b><br>${longDate}${CURSO.lugar ? ' · ' + esc(CURSO.lugar) : ''}</span>`;
+    else if (dte > 1) count = `<span class="n">${dte}</span><span class="t">días para el examen<br><b>${longDate}</b>${LUGAR ? ' · ' + esc(LUGAR) : ''}</span>`;
+    else if (dte === 1) count = `<span class="n">1</span><span class="t">día: el examen es <b>mañana</b><br>${longDate}${LUGAR ? ' · ' + esc(LUGAR) : ''}</span>`;
     else if (dte === 0) count = `<span class="n">0</span><span class="t"><b>Hoy es el examen.</b><br>Buen viento y mar llana.</span>`;
     else count = `<span class="t"><b>La convocatoria del ${longDate} ya pasó.</b><br>Sigue entrenando para la próxima.</span>`;
     let enrol = '';
     if (EXAM.approx) enrol = `<span class="tag warn">Sin fecha oficial todavía</span> <button class="link small" data-act="tab" data-v="info">Dónde consultarla ›</button>`;
+    else if (!EXAM.enrolFrom) enrol = '';
     else if (d0 < from) enrol = `<span class="tag warn">Matrícula del ${fmtDate(EXAM.enrolFrom, { day: 'numeric', month: 'long' })} al ${fmtDate(EXAM.enrolTo, { day: 'numeric', month: 'long' })}</span>`;
     else if (d0 <= to) enrol = `<span class="tag">Matrícula abierta hasta el ${fmtDate(EXAM.enrolTo, { day: 'numeric', month: 'long' })}</span>`;
     const w = (a, b) => Math.min(100, pct(a, b));
@@ -1855,7 +1857,7 @@ VIEWS.info = {
     const C = CURSO;
     const lim = (EXAM.limits || []).map(l => `${l.max} en ${l.n.toLowerCase()}`);
     return `
-<div class="label">Próximo examen</div>
+<div class="label">${EXAM.admin ? 'Tu próximo examen' : 'Próximo examen'}</div>
 ${EXAM.approx ? `<div class="panel"><div class="qmeta" style="margin-top:0"><span class="tag warn">Fecha aproximada</span></div><dl class="dl" style="margin-top:10px">
   <dt>Convocatoria</dt><dd>${esc(EXAM.name)}</dd>
   <dt>Fecha</dt><dd>Hacia el ${fmtDate(EXAM.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}. Aún no está publicada</dd>
@@ -1866,7 +1868,8 @@ ${EXAM.approx ? `<div class="panel"><div class="qmeta" style="margin-top:0"><spa
 <p class="small muted" style="margin:12px 0 0">${esc(EXAM.prev || '')} ${C.fechasNota || ''}</p></div>` : `<div class="panel"><dl class="dl">
   <dt>Fecha</dt><dd>${fmtDate(EXAM.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</dd>
   <dt>Lugar</dt><dd>${esc(EXAM.place)}</dd>
-  <dt>Matrícula</dt><dd>Del ${d(EXAM.enrolFrom)} al ${d(EXAM.enrolTo)}${C.matricula ? ', ' + C.matricula : ''}</dd>
+  ${EXAM.enrolFrom ? `<dt>Matrícula</dt><dd>Del ${d(EXAM.enrolFrom)} al ${d(EXAM.enrolTo)}${C.matricula ? ', ' + C.matricula : ''}</dd>` : ''}
+  ${EXAM.enlace ? `<dt>Fuente</dt><dd>${ext(EXAM.enlace, 'Publicación oficial')}</dd>` : ''}
   ${C.requisito ? `<dt>Requisito</dt><dd>${C.requisito}</dd>` : ''}
 </dl></div>`}
 <div class="label">Dónde consultarlo cuando salga</div>
@@ -2216,7 +2219,7 @@ ACT.ics = () => {
     `RRULE:FREQ=DAILY;UNTIL=${icsFecha(f)}T235959`, `SUMMARY:${CURSO.app}: tu sesión de hoy`, `DESCRIPTION:Abre ${/^https?:/.test(location.origin) ? location.origin : 'https://pper.rumboalexamen.es'}/ y pulsa Empezar.`,
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Tu sesión de hoy', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT']);
   const aprox = f === EXAM.date && EXAM.approx ? ' (fecha aproximada: compruébala en el BOE)' : '';
-  if (f === EXAM.date && keyToNum(EXAM.enrolFrom) > today()) {
+  if (f === EXAM.date && EXAM.enrolFrom && keyToNum(EXAM.enrolFrom) > today()) {
     ev.push(['BEGIN:VEVENT', `UID:rumbo-${CURSO.id}-matricula-${stamp}@rumboalexamen.es`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${icsFecha(EXAM.enrolFrom)}`, `DTEND;VALUE=DATE:${dia(EXAM.enrolFrom)}`,
       `SUMMARY:${CURSO.siglas}: se abre la matrícula${aprox}`, `DESCRIPTION:Plazo previsto del ${fmtDate(EXAM.enrolFrom)} al ${fmtDate(EXAM.enrolTo)}.`,
       'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:Matrícula del ${CURSO.siglas}`, 'TRIGGER:-P1D', 'END:VALARM', 'END:VEVENT']);
@@ -2287,7 +2290,7 @@ ACT.guiaOn = () => { P.guia = Object.assign({}, P.guia, { x: 0 }); save(); tab('
 const infoRender = VIEWS.info.render;
 VIEWS.info.render = function () {
   const MIN = CURSO.webExamen || '';
-  return `<div class="label">Lo básico, si empiezas de cero</div>
+  return (typeof convocatoriasHtml === 'function' ? convocatoriasHtml() : '') + `<div class="label">Lo básico, si empiezas de cero</div>
 <div class="panel"><dl class="dl">
   <dt>Quién</dt><dd>${CURSO.quien || ''}</dd>
   <dt>Apuntarse</dt><dd>${CURSO.apuntarse || ''}</dd>
@@ -2342,6 +2345,67 @@ ACT.cursoPedir = d => {
     () => AUTH.pedir(d.k));
 };
 
+/* ===== Convocatorias publicadas: fecha, sede y matrícula de cada administración =====
+   Las propone el vigilante semanal y las publica el administrador; la app las lee de Supabase
+   (proximas_convocatorias) y las guarda para verlas sin conexión. La próxima de la comunidad del alumno
+   (P.ccaa, la misma que elige en los simulacros) sustituye a la fecha aproximada del curso. */
+const ADMIN_NOMBRE = { and: 'Andalucía', bal: 'Illes Balears', dgmm: 'Marina Mercante (Madrid)', mur: 'Región de Murcia', gal: 'Galicia', can: 'Canarias', ast: 'Asturias', eus: 'Euskadi', val: 'C. Valenciana', cat: 'Catalunya', mel: 'Melilla', cnt: 'Cantabria', ceu: 'Ceuta' };
+const EXAM0 = Object.assign({}, EXAM); // la fecha aproximada del curso, por si no hay convocatoria publicada
+const convKey = () => 'rumbo-conv-' + (CURSO.id || 'pper');
+let CONV = (() => { try { return JSON.parse(localStorage.getItem(convKey()) || '[]'); } catch (e) { return []; } })();
+const convFutura = c => keyToNum(c.fecha_fin || c.fecha) >= today();
+function convAdmins() { return [...new Set(CONV.filter(convFutura).map(c => c.admin))]; }
+/** La convocatoria que manda en la portada: la próxima de la comunidad del alumno (o la única que haya). */
+function convElegida() {
+  const fut = CONV.filter(convFutura);
+  if (!fut.length) return null;
+  const ad = convAdmins();
+  const mia = P && P.ccaa && ad.includes(P.ccaa) ? P.ccaa : ad.length === 1 ? ad[0] : null;
+  return mia ? fut.find(c => c.admin === mia) : null;
+}
+function aplicarConvocatoria() {
+  const c = convElegida();
+  Object.keys(EXAM).forEach(k => { if (!(k in EXAM0)) delete EXAM[k]; });
+  Object.assign(EXAM, EXAM0);
+  if (!c) return;
+  Object.assign(EXAM, {
+    approx: false, name: c.titulo || 'Convocatoria', date: c.fecha, place: c.lugar || ADMIN_NOMBRE[c.admin] || '',
+    enrolFrom: c.matricula_desde || null, enrolTo: c.matricula_hasta || null, enlace: c.enlace || '', admin: c.admin,
+  });
+}
+async function cargarConvocatorias() {
+  const sb = typeof AUTH !== 'undefined' && AUTH.sb;
+  if (!sb) return;
+  try {
+    const { data, error } = await sb.rpc('proximas_convocatorias', { c: CURSO.id || 'pper' });
+    if (error || !Array.isArray(data)) return;
+    if (JSON.stringify(data) === JSON.stringify(CONV)) return;
+    CONV = data;
+    try { localStorage.setItem(convKey(), JSON.stringify(CONV)); } catch (e) { /* sin almacenamiento */ }
+    aplicarConvocatoria();
+    if (typeof rerender === 'function' && P) rerender();
+  } catch (e) { /* sin conexión: se usa la copia guardada */ }
+}
+ACT.convCcaa = d => { P.ccaa = d.k; save(); aplicarConvocatoria(); rerender(); };
+/** Bloque para «El examen»: elegir comunidad y ver sus convocatorias publicadas. */
+function convocatoriasHtml() {
+  const fut = CONV.filter(convFutura);
+  if (!fut.length) return '';
+  const ad = convAdmins();
+  const mia = P.ccaa && ad.includes(P.ccaa) ? P.ccaa : null;
+  const lista = mia ? fut.filter(c => c.admin === mia) : fut;
+  const f = k => fmtDate(k, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const d = k => fmtDate(k, { day: 'numeric', month: 'long' });
+  return `<div class="label">Convocatorias publicadas</div>
+${ad.length > 1 ? `<p class="small muted" style="margin:0 0 8px">${mia ? 'Dónde te examinas:' : 'Elige dónde te vas a examinar y verás tu fecha en la portada.'}</p>
+<div class="ccrow" role="group" aria-label="Dónde te examinas">${ad.map(a => `<button class="chip${a === mia ? ' on' : ''}" data-act="convCcaa" data-k="${a}" aria-pressed="${a === mia}">${esc(ADMIN_NOMBRE[a] || a)}</button>`).join('')}</div>` : ''}
+${lista.map(c => `<div class="panel" style="margin-top:10px"><b>${esc(c.titulo || 'Convocatoria')}</b> <span class="muted small">· ${esc(ADMIN_NOMBRE[c.admin] || c.admin)}</span>
+<dl class="dl" style="margin-top:8px"><dt>Fecha</dt><dd>${f(c.fecha)}${c.fecha_fin && c.fecha_fin !== c.fecha ? ' al ' + f(c.fecha_fin) : ''}</dd>
+${c.lugar ? `<dt>Lugar</dt><dd>${esc(c.lugar)}</dd>` : ''}
+${c.matricula_desde ? `<dt>Matrícula</dt><dd>Del ${d(c.matricula_desde)} al ${d(c.matricula_hasta)}</dd>` : ''}
+${c.enlace ? `<dt>Fuente</dt><dd>${ext(c.enlace, 'Publicación oficial')}</dd>` : ''}</dl></div>`).join('')}`;
+}
+
 /* ===== Cuentas (solo versión web): registro con verificación del correo y progreso en la nube ===== */
 function borrarLocal() { try { Object.keys(localStorage).filter(k => /^rumbo-[a-z]+-v1$/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* sin almacenamiento */ } }
 const AUTH = {
@@ -2370,6 +2434,8 @@ const AUTH = {
     this.go = go;
     const tok = new URLSearchParams(location.search).get('solicitud');
     if (tok && this.cfg) { this.token_sol = tok.replace(/[^a-f0-9]/g, ''); this.solicitud(); return; }
+    const conv = new URLSearchParams(location.search).get('convocatoria');
+    if (conv && this.cfg) { this.token_conv = conv.replace(/[^a-f0-9]/g, ''); this.convocatoria(); return; }
     if (!this.cfg || !window.supabase) { this.paint('Sin conexión', '<p>Para entrar la primera vez necesitas conexión a internet. Después la app funciona sin cobertura.</p>'); return; }
     this.sb = window.supabase.createClient(this.cfg.url, this.cfg.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'rumbo-pper-auth' } });
     let session = null;
@@ -2485,6 +2551,35 @@ const AUTH = {
       : s.estado === 'aprobada' ? '<p class="small muted">Ya tiene acceso: le hemos enviado un correo para avisarle.</p><div class="btnrow"><button class="btn ghost" data-auth-do="rechazar">Quitarle el acceso</button></div>'
       : '<div class="btnrow"><button class="btn" data-auth-do="aprobar">Aprobar</button></div>';
     this.paint('Solicitud de curso', `<dl class="dl"><dt>Nombre</dt><dd>${esc(s.nombre || '')}</dd><dt>Correo</dt><dd>${esc(s.email || '')}</dd><dt>Curso</dt><dd>${esc(s.siglas)}</dd><dt>Pedido el</dt><dd>${esc(new Date(s.creada).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' }))}</dd><dt>Estado</dt><dd>${est}</dd></dl>${btns}`);
+  },
+  /* enlace del correo del vigilante: el administrador revisa, corrige y publica una convocatoria */
+  async convocatoria(estado) {
+    let r;
+    if (estado) {
+      const f = document.querySelector('form[data-conv]');
+      const v = n => (f.elements[n] ? f.elements[n].value.trim() : '');
+      const campos = { cursos: [...f.querySelectorAll('input[name=curso]:checked')].map(x => x.value), titulo: v('titulo'), fecha: v('fecha'), fecha_fin: v('fecha_fin'), lugar: v('lugar'), matricula_desde: v('md'), matricula_hasta: v('mh'), enlace: v('enlace') };
+      r = await this.call({ action: 'conv_guardar', token: this.token_conv, estado, campos });
+      if (!r.ok) { this.convErr = r.data.error || 'No se ha podido guardar.'; r = await this.call({ action: 'conv_ver', token: this.token_conv }); }
+      else this.convErr = '', this.convInfo = { publicada: 'Publicada: ya sale en la app.', propuesta: 'Guardada sin publicar.', descartada: 'Descartada: no saldrá en la app.' }[estado];
+    } else r = await this.call({ action: 'conv_ver', token: this.token_conv });
+    if (!r.ok) { this.paint('Convocatoria', `<p>${esc(r.data.error || 'Este enlace no es válido.')}</p>`); return; }
+    const c = r.data, fv = x => esc(x || '');
+    const est = { propuesta: '<span class="tag warn">Sin publicar</span>', publicada: '<span class="tag ok">Publicada</span>', descartada: '<span class="tag off">Descartada</span>' }[c.estado] || '';
+    const CUR = [['pnb', 'PNB'], ['per', 'PER'], ['py', 'PY'], ['cy', 'CY'], ['pper', 'PPER']];
+    this.paint('Convocatoria · ' + (ADMIN_NOMBRE[c.admin] || c.admin), `<p class="small muted">Lo ha encontrado el vigilante. Comprueba los datos con la publicación oficial y corrige lo que haga falta. ${est}</p>
+<form data-conv onsubmit="return false">
+<label>Titulaciones</label><div class="row wrap" style="gap:14px;margin:-4px 0 4px">${CUR.map(([k, n]) => `<label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" name="curso" value="${k}" ${(c.cursos || []).includes(k) ? 'checked' : ''} style="min-height:0;width:18px;height:18px">${n}</label>`).join('')}</div>
+<label>Nombre<input name="titulo" value="${fv(c.titulo)}" placeholder="Primera convocatoria de 2027"></label>
+<div class="row"><label class="grow">Día del examen<input type="date" name="fecha" value="${fv(c.fecha)}"></label><label class="grow">Último día (si son varios)<input type="date" name="fecha_fin" value="${fv(c.fecha_fin)}"></label></div>
+<label>Lugar<input name="lugar" value="${fv(c.lugar)}" placeholder="Facultad de Derecho, Málaga…"></label>
+<div class="row"><label class="grow">Matrícula desde<input type="date" name="md" value="${fv(c.matricula_desde)}"></label><label class="grow">hasta<input type="date" name="mh" value="${fv(c.matricula_hasta)}"></label></div>
+<label>Enlace oficial<input name="enlace" value="${fv(c.enlace)}"></label>
+${this.convErr ? `<p class="auth-err" role="alert">${esc(this.convErr)}</p>` : ''}${this.convInfo ? `<p class="auth-info" role="status">${esc(this.convInfo)}</p>` : ''}
+<div class="btnrow"><button type="button" class="btn ghost" data-auth-do="conv-descartar">Descartar</button><button type="button" class="btn ghost" data-auth-do="conv-guardar">Guardar</button><button type="button" class="btn" data-auth-do="conv-publicar">Publicar</button></div>
+</form>
+${c.enlace ? `<p class="auth-alt"><a href="${fv(c.enlace)}" target="_blank" rel="noopener">Abrir la publicación oficial</a></p>` : ''}
+<details style="margin-top:14px"><summary class="small muted">Texto donde lo encontró</summary><p class="small muted" style="margin-top:8px">${esc(c.extracto || '')}</p></details>`);
   },
   /* cursos de la cuenta (se guardan para verlos sin conexión) */
   cursos: (() => { try { return JSON.parse(localStorage.getItem('rumbo-cursos') || 'null'); } catch (e) { return null; } })(),
@@ -2696,6 +2791,7 @@ document.addEventListener('click', e => {
   if (s) { e.preventDefault(); AUTH.setStep(s.dataset.authStep); return; }
   if (e.target.closest('[data-auth-do="recargar"]')) { e.preventDefault(); location.reload(); return; }
   if (e.target.closest('[data-auth-do="reintentar"]')) { e.preventDefault(); AUTH.reintentar(); return; }
+  for (const [k, v] of [['conv-publicar', 'publicada'], ['conv-guardar', 'propuesta'], ['conv-descartar', 'descartada']]) if (e.target.closest(`[data-auth-do="${k}"]`)) { e.preventDefault(); AUTH.convocatoria(v); return; }
   if (e.target.closest('[data-auth-do="aprobar"]')) { e.preventDefault(); AUTH.solicitud(true); return; }
   if (e.target.closest('[data-auth-do="rechazar"]')) { e.preventDefault(); AUTH.solicitud(false); return; }
   if (e.target.closest('[data-auth-do="salir"]')) {
@@ -2725,8 +2821,10 @@ function start(data) {
   } catch (e) { /* se empieza en la ruta */ }
   P = normalize(Store.loadLocal());
   applyTheme();
+  if (typeof aplicarConvocatoria === 'function') aplicarConvocatoria();
   render(true);
   Store.connect();
+  if (typeof cargarConvocatorias === 'function') cargarConvocatorias();
 }
 const HOT = window.claude && window.claude.hot;
 try { if (HOT && typeof HOT.snapshot === 'function') HOT.snapshot(() => ({ nav: NAV.stack })); } catch (e) { /* sin recarga en caliente */ }
