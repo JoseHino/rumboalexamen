@@ -539,6 +539,17 @@ table.ut td:nth-child(n+2),table.ut th:nth-child(n+2){text-align:right;font-fami
 .curso .sig{width:40px;font-size:14px;font-weight:700}
 .curso b{font-size:16px;line-height:1.25}
 .curso .small{line-height:1.35;margin-top:2px}
+/* panel de alumnos */
+.al-fila{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--rule);border-radius:var(--r);background:var(--surface);margin-bottom:8px}
+.al-fila.off{opacity:.72}
+.al-quien{display:flex;flex-direction:column;gap:1px;min-width:0;overflow-wrap:anywhere}
+.al-datos{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.al-datos .sig{font-weight:700;color:var(--magenta)}
+.al-btns .btn,.al-ed .btn{min-height:40px;padding:8px 14px;font-size:15px}
+.al-ed{display:grid;gap:8px}
+label.small{display:grid;gap:4px;color:var(--ink-2)}
+.al-in{min-height:44px;padding:0 12px;border-radius:var(--r);border:1px solid var(--rule);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;max-width:220px}
+.curso .fin{display:block;margin-top:3px}
 
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
@@ -2324,7 +2335,10 @@ function catalogoHtml(mios, fuera) {
     else if (c.estado !== 'activo') btn = '<span class="tag off">Próximamente</span>';
     else if (est === 'pendiente') btn = '<span class="tag warn">Pendiente</span>';
     else btn = `<button class="btn ghost" data-act="cursoPedir" data-k="${c.id}">Pedir acceso</button>`;
-    return `<div class="curso ${activo ? 'on' : ''} ${c.estado !== 'activo' && !mio ? 'off' : ''}"><span class="sig">${esc(c.siglas)}</span><span class="grow"><b>${esc(c.nombre)}</b><span class="small muted">${esc(c.desc || '')}</span></span>${btn}</div>`;
+    const finK = mio && A && A.finDe ? A.finDe(c.id) : '';
+    const quedan = finK ? keyToNum(finK) - today() : null;
+    const fin = finK ? `<span class="small fin ${quedan <= 14 ? 'tag warn' : 'muted'}">Acceso hasta el ${fmtDate(finK)}${quedan <= 14 ? (quedan <= 0 ? ' (último día)' : quedan === 1 ? ' (queda 1 día)' : ` (quedan ${quedan} días)`) : ''}</span>` : '';
+    return `<div class="curso ${activo ? 'on' : ''} ${c.estado !== 'activo' && !mio ? 'off' : ''}"><span class="sig">${esc(c.siglas)}</span><span class="grow"><b>${esc(c.nombre)}</b><span class="small muted">${esc(c.desc || '')}</span>${fin}</span>${btn}</div>`;
   }).join('')}</div>`;
 }
 VIEWS.cursos = {
@@ -2334,7 +2348,7 @@ VIEWS.cursos = {
     if (typeof AUTH !== 'undefined' && AUTH.sb && !S.pedido) { S.pedido = true; AUTH.misCursos(); }
     const mios = (typeof AUTH !== 'undefined' && AUTH.cursos) || [CURSO.id];
     return `<p class="small muted" style="margin:16px 0 8px">Cada titulación es un curso con su temario, sus exámenes oficiales y tu progreso. Con la misma cuenta puedes pedir acceso a otro curso: te avisamos por correo cuando esté activado.</p>
-${catalogoHtml(mios)}`;
+${catalogoHtml(mios)}${typeof AUTH !== 'undefined' && AUTH.admin ? `<div class="label">Administración</div><div class="curso"><span class="sig">✓</span><span class="grow"><b>Alumnos</b><span class="small muted">Aprobar solicitudes y ver hasta cuándo tiene acceso cada alumno</span></span><button class="btn" data-act="go" data-v="alumnos">Abrir</button></div>` : ''}`;
   },
 };
 ACT.cursoAbrir = d => cambiaCurso(d.k);
@@ -2406,6 +2420,121 @@ ${c.matricula_desde ? `<dt>Matrícula</dt><dd>Del ${d(c.matricula_desde)} al ${d
 ${c.enlace ? `<dt>Fuente</dt><dd>${ext(c.enlace, 'Publicación oficial')}</dd>` : ''}</dl></div>`).join('')}`;
 }
 
+/* ===== Panel de alumnos (solo administrador): aprobar solicitudes y controlar hasta cuándo tiene acceso cada uno ===== */
+const AL_DIA = 864e5;
+const alHoy = () => dayKey();
+const alSuma = dias => dayKey(new Date(Date.now() + dias * AL_DIA));
+const alFecha = k => (k ? fmtDate(k, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+const alQuedan = k => (k ? keyToNum(k) - today() : null);
+const alSiglas = ids => String(ids || '').split(',').filter(Boolean).map(id => (CURSOS_WEB.find(c => c.id === id) || { siglas: id.toUpperCase() }).siglas).join(' · ');
+function alUso(ts) {
+  if (!ts) return 'Aún no ha entrado';
+  const d = Math.floor((Date.now() - new Date(ts).getTime()) / AL_DIA);
+  return d < 1 ? 'Ha entrado hoy' : d === 1 ? 'Entró ayer' : `Entró hace ${d} días`;
+}
+async function alCargar() {
+  S.al = Object.assign(S.al || {}, { cargando: true });
+  try {
+    const [a, d] = await Promise.all([AUTH.sb.rpc('admin_alumnos'), AUTH.sb.rpc('admin_duracion', {})]);
+    if (a.error) throw a.error;
+    S.al = { filas: a.data || [], dur: d.error ? 180 : d.data, ed: null };
+  } catch (e) {
+    S.al = { filas: [], dur: 180, err: (e && e.code === '42501') ? 'Este panel es solo para el administrador.' : 'No se han podido cargar los alumnos. Comprueba la conexión.' };
+  }
+  if (cur().v === 'alumnos') rerender();
+}
+function alFila(r, i) {
+  const q = alQuedan(r.hasta);
+  const fin = !r.hasta ? '<span class="tag off">Sin fecha de fin</span>'
+    : q < 0 ? `<span class="tag off">Terminó el ${alFecha(r.hasta)}</span>`
+    : q <= 14 ? `<span class="tag warn">Hasta el ${alFecha(r.hasta)} · ${q === 0 ? 'último día' : q === 1 ? 'queda 1 día' : `quedan ${q} días`}</span>`
+    : `<span class="tag ok">Hasta el ${alFecha(r.hasta)}</span>`;
+  const ed = S.al.ed === i;
+  const caducado = q !== null && q < 0;
+  return `<div class="al-fila${caducado ? ' off' : ''}">
+<div class="al-quien"><b>${esc(r.nombre || r.email || '')}</b><span class="small muted">${esc(r.email || '')}</span></div>
+<div class="al-datos"><span class="sig">${esc(alSiglas(r.curso))}</span>${fin}<span class="small muted">${alUso(r.ultimo)}${r.tipo === 'lista' ? ' · lista de alumnos' : ''}</span></div>
+${ed ? `<div class="al-ed"><label class="small">Acceso hasta<input type="date" class="al-in" id="al-h" value="${esc(r.hasta || alSuma(S.al.dur))}" min="${alHoy()}"></label>
+<div class="row wrap"><button class="btn ghost" data-act="alSinFin" data-i="${i}">Sin fecha de fin</button><button class="btn ghost" data-act="alCancelar">Cancelar</button><button class="btn" data-act="alGuardar" data-i="${i}">Guardar</button></div></div>`
+    : `<div class="row wrap al-btns"><button class="btn ghost" data-act="alEditar" data-i="${i}">${caducado ? 'Renovar' : 'Cambiar fecha'}</button><button class="btn ghost" data-act="alQuitar" data-i="${i}">Quitar acceso</button></div>`}
+</div>`;
+}
+function alPendiente(r, i) {
+  return `<div class="al-fila">
+<div class="al-quien"><b>${esc(r.nombre || '')}</b><span class="small muted">${esc(r.email || '')}</span></div>
+<div class="al-datos"><span class="sig">${esc(alSiglas(r.curso))}</span><span class="small muted">Lo pidió el ${alFecha(dayKey(new Date(r.desde)))}</span></div>
+<label class="small al-ed">Acceso hasta<input type="date" class="al-in" id="al-p-${i}" value="${alSuma(S.al.dur)}" min="${alHoy()}"></label>
+<div class="row wrap al-btns"><button class="btn ghost" data-act="alRechazar" data-i="${i}">Rechazar</button><button class="btn" data-act="alAprobar" data-i="${i}">Aprobar</button></div>
+</div>`;
+}
+VIEWS.alumnos = {
+  title: 'Alumnos',
+  tab: 'home',
+  render() {
+    if (!S.al) { S.al = { cargando: true }; alCargar(); }
+    if (S.al.cargando && !S.al.filas) return '<p class="muted" style="margin:20px 0">Cargando alumnos…</p>';
+    if (S.al.err) return `<div class="panel" style="margin-top:16px"><p>${esc(S.al.err)}</p><button class="btn" data-act="alRecargar">Reintentar</button></div>`;
+    const yo = ((AUTH.user && AUTH.user.email) || '').toLowerCase();
+    const F = S.al.filas.map((r, i) => Object.assign({ i }, r)).filter(r => (r.email || '').toLowerCase() !== yo || r.tipo === 'pendiente'); // tu propia cuenta no sale
+    const pend = F.filter(r => r.tipo === 'pendiente');
+    const orden = (a, b) => (a.hasta || '9999') < (b.hasta || '9999') ? -1 : (a.hasta || '9999') > (b.hasta || '9999') ? 1 : 0;
+    const acc = F.filter(r => r.tipo !== 'pendiente');
+    const activos = acc.filter(r => !r.hasta || alQuedan(r.hasta) >= 0).sort(orden);
+    const caducados = acc.filter(r => r.hasta && alQuedan(r.hasta) < 0).sort((a, b) => -orden(a, b));
+    return `<p class="small muted" style="margin:16px 0 4px">Cuando alguien te pague, apruébale aquí. Cada acceso dura hasta la fecha que pongas: ese día deja de poder entrar y, si quiere seguir, vuelve a pedirlo desde la app.</p>
+<div class="label">Pendientes de aprobar <span class="muted">(${pend.length})</span></div>
+${pend.length ? pend.map(r => alPendiente(r, r.i)).join('') : '<p class="small muted">No hay solicitudes pendientes.</p>'}
+<div class="label">Con acceso <span class="muted">(${activos.length})</span></div>
+${activos.length ? activos.map(r => alFila(r, r.i)).join('') : '<p class="small muted">Nadie todavía.</p>'}
+${caducados.length ? `<div class="label">Acceso terminado <span class="muted">(${caducados.length})</span></div>${caducados.map(r => alFila(r, r.i)).join('')}` : ''}
+<div class="label">Duración de un acceso nuevo</div>
+<div class="panel"><div class="row wrap"><label class="small grow">Días desde que lo apruebas<input type="number" class="al-in" id="al-dur" min="1" max="3650" value="${esc(S.al.dur)}"></label><button class="btn ghost" data-act="alDur">Guardar</button></div>
+<p class="small muted" style="margin:8px 0 0">Es la fecha que sale propuesta al aprobar. Puedes cambiarla en cada alumno.</p></div>
+<p class="auth-alt" style="margin:18px 0"><button class="link" data-act="alRecargar">Actualizar la lista</button></p>`;
+  },
+};
+const alR = d => S.al.filas[+d.i];
+const alOk = (msg) => { toast(msg); alCargar(); };
+ACT.alRecargar = () => { S.al = null; rerender(); };
+ACT.alEditar = d => { S.al.ed = +d.i; rerender(); const x = document.getElementById('al-h'); if (x) x.focus(); };
+ACT.alCancelar = () => { S.al.ed = null; rerender(); };
+async function alHasta(r, h) {
+  const { error } = await AUTH.sb.rpc('admin_hasta', { tipo: r.tipo, clave: r.clave, curso: r.curso, h });
+  if (error) { toast('No se ha podido guardar'); return; }
+  alOk(h ? 'Acceso hasta el ' + alFecha(h) : 'Acceso sin fecha de fin');
+}
+ACT.alGuardar = d => { const h = (document.getElementById('al-h') || {}).value; if (!h) { toast('Elige una fecha'); return; } alHasta(alR(d), h); };
+ACT.alSinFin = d => alHasta(alR(d), null);
+ACT.alQuitar = d => {
+  const r = alR(d);
+  confirmBox({ title: 'Quitar el acceso', text: `${r.nombre || r.email} dejará de poder entrar en ${alSiglas(r.curso)} desde ahora. Su progreso se conserva por si vuelve.`, ok: 'Quitar acceso', danger: true }, async () => {
+    const { error } = await AUTH.sb.rpc('admin_quitar', { tipo: r.tipo, clave: r.clave, curso: r.curso });
+    if (error) { toast('No se ha podido quitar'); return; }
+    alOk('Acceso quitado');
+  });
+};
+ACT.alAprobar = async d => {
+  const r = alR(d), h = (document.getElementById('al-p-' + d.i) || {}).value || null;
+  const { ok, data } = await AUTH.call({ action: 'resolver', token: r.clave, aprobar: true, hasta: h });
+  if (!ok) { toast(data.error || 'No se ha podido aprobar'); return; }
+  alOk(`Aprobado${data.hasta ? ' hasta el ' + data.hasta : ''}: le hemos avisado por correo`);
+};
+ACT.alRechazar = d => {
+  const r = alR(d);
+  confirmBox({ title: 'Rechazar la solicitud', text: `${r.nombre || r.email} no tendrá acceso a ${alSiglas(r.curso)}. No se le envía ningún correo.`, ok: 'Rechazar', danger: true }, async () => {
+    const { ok, data } = await AUTH.call({ action: 'resolver', token: r.clave, aprobar: false });
+    if (!ok) { toast(data.error || 'No se ha podido rechazar'); return; }
+    alOk('Solicitud rechazada');
+  });
+};
+ACT.alDur = async () => {
+  const n = parseInt((document.getElementById('al-dur') || {}).value, 10);
+  if (!(n >= 1 && n <= 3650)) { toast('Pon entre 1 y 3650 días'); return; }
+  const { data, error } = await AUTH.sb.rpc('admin_duracion', { dias: n });
+  if (error) { toast('No se ha podido guardar'); return; }
+  S.al.dur = data; toast(`Los accesos nuevos durarán ${data} días`); rerender();
+};
+
 /* ===== Cuentas (solo versión web): registro con verificación del correo y progreso en la nube ===== */
 function borrarLocal() { try { Object.keys(localStorage).filter(k => /^rumbo-[a-z]+-v1$/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* sin almacenamiento */ } }
 const AUTH = {
@@ -2473,8 +2602,32 @@ const AUTH = {
     document.body.classList.remove('locked');
     this.vigilar();
     this.go();
+    this.esAdmin();
     return true;
   },
+  /* administrador: botón «Alumnos» en Tus cursos; rumboalexamen.es/?panel abre el panel directamente */
+  admin: false,
+  async esAdmin() {
+    try {
+      const { data, error } = await this.sb.rpc('es_admin');
+      this.admin = !error && data === true;
+    } catch (e) { this.admin = false; }
+    const q = new URLSearchParams(location.search);
+    if (q.has('panel')) {
+      try { history.replaceState(null, '', location.pathname); } catch (e) { /* sin historial */ }
+      if (this.admin) go('alumnos');
+    } else if (this.admin && cur().v === 'cursos') rerender();
+  },
+  /* fechas de fin de los accesos de la cuenta: {curso: 'AAAA-MM-DD'} (solo los que tienen fecha) */
+  fines: {},
+  async misAccesos() {
+    try {
+      const { data, error } = await this.sb.rpc('mis_accesos');
+      if (!error) { this.fines = {}; (data || []).forEach(a => { this.fines[a.curso] = a.hasta; }); }
+    } catch (e) { /* sin conexión */ }
+    return this.fines;
+  },
+  finDe(id) { return this.fines[id] || ''; },
   /* temario: la primera vez se descarga y se recarga la app; después se usa la copia guardada y se busca una versión nueva */
   async contenido() {
     if (window.PPER_DATA_VERSION) { this.actualizaContenido(); return true; }
@@ -2512,10 +2665,15 @@ const AUTH = {
     const pend = sols.filter(s => s.estado === 'pendiente').map(s => (CURSOS_WEB.find(c => c.id === s.curso) || { siglas: s.curso.toUpperCase() }).siglas);
     const email = esc((this.user && this.user.email) || this.email);
     const pie = `<p class="auth-alt"><button class="link" data-auth-do="salir">Cerrar sesión</button></p>`;
+    const fines = await this.misAccesos();
+    const terminados = Object.keys(fines).filter(c => fines[c] < dayKey());
     if (pend.length) {
       this.paint('Solicitud enviada', `<p>Has pedido el <b>${pend.join(' y el ')}</b>. En cuanto lo aprobemos te llegará un correo a <b>${email}</b> y podrás entrar.</p>
 <p class="small muted">Suele tardar menos de un día.</p>
 <button class="btn wide" data-auth-do="recargar">Comprobar ahora</button>${pie}`);
+    } else if (terminados.length) {
+      const lista = terminados.map(c => `al <b>${esc((CURSOS_WEB.find(x => x.id === c) || { siglas: c.toUpperCase() }).siglas)}</b> terminó el ${fmtDate(fines[c])}`).join(' y ');
+      this.paint('Tu acceso ha terminado', `<p>Tu acceso a ${lista}.</p><p>Si quieres seguir, pulsa «Pedir acceso» en tu curso: en cuanto lo renovemos te llegará un correo. Tu progreso sigue guardado en tu cuenta.</p>${catalogoHtml([], true)}${pie}`);
     } else {
       this.paint('Elige tu curso', `<p>Tu cuenta (<b>${email}</b>) todavía no tiene ningún curso. Elige el que quieres preparar y lo activamos.</p>${catalogoHtml([], true)}${pie}`);
     }
@@ -2548,7 +2706,8 @@ const AUTH = {
     const est = { pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada' }[s.estado] || s.estado;
     const btns = s.estado === 'pendiente'
       ? '<div class="btnrow"><button class="btn ghost" data-auth-do="rechazar">Rechazar</button><button class="btn" data-auth-do="aprobar">Aprobar</button></div>'
-      : s.estado === 'aprobada' ? '<p class="small muted">Ya tiene acceso: le hemos enviado un correo para avisarle.</p><div class="btnrow"><button class="btn ghost" data-auth-do="rechazar">Quitarle el acceso</button></div>'
+      : s.estado === 'aprobada' ? `<p class="small muted">Ya tiene acceso${s.hasta ? ' hasta el <b>' + esc(s.hasta) + '</b>' : ''}: le hemos enviado un correo para avisarle. La fecha se cambia en el <a href="/?panel">panel de alumnos</a>.</p>`
+      + '<div class="btnrow"><button class="btn ghost" data-auth-do="rechazar">Quitarle el acceso</button></div>'
       : '<div class="btnrow"><button class="btn" data-auth-do="aprobar">Aprobar</button></div>';
     this.paint('Solicitud de curso', `<dl class="dl"><dt>Nombre</dt><dd>${esc(s.nombre || '')}</dd><dt>Correo</dt><dd>${esc(s.email || '')}</dd><dt>Curso</dt><dd>${esc(s.siglas)}</dd><dt>Pedido el</dt><dd>${esc(new Date(s.creada).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' }))}</dd><dt>Estado</dt><dd>${est}</dd></dl>${btns}`);
   },
@@ -2588,6 +2747,7 @@ ${c.enlace ? `<p class="auth-alt"><a href="${fv(c.enlace)}" target="_blank" rel=
       const { data, error } = await this.sb.rpc('mis_cursos');
       if (error) return this.cursos;
       this.cursos = data || [];
+      this.misAccesos().then(() => { if (cur && typeof cur === 'function' && P && cur().v === 'cursos') rerender(); });
       this.misSolicitudes().then(() => { if (cur && typeof cur === 'function' && P && cur().v === 'cursos') rerender(); });
       try { localStorage.setItem('rumbo-cursos', JSON.stringify(this.cursos)); } catch (e) { /* sin almacenamiento */ }
       if (cur && typeof cur === 'function' && P && cur().v === 'cursos') rerender();
