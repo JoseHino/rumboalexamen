@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factura · Rumbo al examen</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F3F4F6;color:#15181C;font:15px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+.hoja{max-width:760px;margin:24px auto;background:#fff;border:1px solid #E1E4E8;border-radius:10px;padding:32px}
+h1{font-size:24px;margin:0}
+.cab{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;border-bottom:2px solid #0B4EA2;padding-bottom:16px;margin-bottom:20px}
+.num{text-align:right}
+.num b{font-size:18px}
+.partes{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px}
+.partes h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#4F5862;margin:0 0 4px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #E1E4E8;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#4F5862}
+td.n,th.n{text-align:right;white-space:nowrap}
+.tot td{border:0;padding:4px 8px}
+.tot tr:last-child td{font-size:18px;font-weight:700;border-top:2px solid #15181C;padding-top:10px}
+.pie{margin-top:24px;font-size:13px;color:#4F5862}
+.acciones{max-width:760px;margin:0 auto 24px;text-align:right}
+button{font:inherit;font-weight:700;padding:10px 18px;border-radius:8px;border:0;background:#0B4EA2;color:#fff;cursor:pointer}
+.err{max-width:760px;margin:40px auto;text-align:center}
+@media (max-width:560px){.hoja{padding:20px;margin:0;border-radius:0}.partes{grid-template-columns:1fr}}
+@media print{body{background:#fff}.hoja{border:0;margin:0;padding:0}.acciones{display:none}}
+</style>
+</head>
+<body>
+<div id="f"><p class="err">Cargando la factura…</p></div>
+<script>
+(async () => {
+  const URL_ = 'https://fcmestnnsmfkatrjfayf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZjbWVzdG5uc21ma2F0cmpmYXlmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0NTQyMDYsImV4cCI6MjExMTAzMDIwNn0.2h775Xg7dxfaylb6t_dItn-nNj7wKCxgBqWCHkJRO4w';
+  const t = (new URLSearchParams(location.search).get('t') || '').replace(/[^a-f0-9]/g, '');
+  const el = document.getElementById('f');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const eur = n => Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  let f = null;
+  try {
+    const r = await fetch(URL_ + '/rest/v1/rpc/factura_ver', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ t }) });
+    if (r.ok) f = (await r.json())[0];
+  } catch (e) { /* sin conexión */ }
+  if (!f) { el.innerHTML = '<p class="err">No encontramos esta factura. Comprueba el enlace.</p>'; return; }
+  const fecha = new Date(f.fecha + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+  document.title = 'Factura ' + f.numero + ' · Rumbo al examen';
+  el.innerHTML = `<div class="acciones"><button onclick="print()">Imprimir o guardar en PDF</button></div>
+<div class="hoja">
+<div class="cab"><div><h1>${f.tipo === 'simplificada' ? 'Factura simplificada' : 'Factura'}</h1><div>Rumbo al examen</div></div>
+<div class="num">Nº <b>${esc(f.numero)}</b><br>Fecha: ${esc(fecha)}</div></div>
+<div class="partes"><div><h2>Emisor</h2><b>${esc(f.emisor_nombre)}</b><br>NIF ${esc(f.emisor_nif)}<br>${esc(f.emisor_domicilio)}</div>
+${f.tipo === 'completa' ? `<div><h2>Cliente</h2><b>${esc(f.cliente_nombre)}</b><br>NIF ${esc(f.cliente_nif)}<br>${esc(f.cliente_domicilio)}</div>` : '<div></div>'}</div>
+<table><thead><tr><th>Concepto</th><th class="n">Importe</th></tr></thead>
+<tbody><tr><td>${esc(f.concepto)}${f.ref ? `<br><small>Referencia ${esc(f.ref)}</small>` : ''}</td><td class="n">${eur(f.base)}</td></tr></tbody></table>
+<table class="tot" style="margin-top:12px;max-width:320px;margin-left:auto">
+<tr><td>Base imponible</td><td class="n">${eur(f.base)}</td></tr>
+<tr><td>IVA ${Number(f.iva_tipo).toLocaleString('es-ES')} %</td><td class="n">${eur(f.cuota_iva)}</td></tr>
+<tr><td>Total</td><td class="n">${eur(f.total)}</td></tr></table>
+${f.texto_iva ? `<p class="pie">${esc(f.texto_iva)}</p>` : ''}
+<p class="pie">Pagado por transferencia bancaria.</p>
+</div>`;
+})();
+</script>
+</body>
+</html>

@@ -572,6 +572,15 @@ label.small{display:grid;gap:4px;color:var(--ink-2)}
 .al-tabla th,.al-tabla td{text-align:left;padding:6px 6px 6px 0;border-bottom:1px solid var(--rule)}
 .al-tabla th{color:var(--ink-2);font-weight:600}
 .al-tabla td:last-child,.al-tabla th:last-child{text-align:right}
+/* prueba gratis */
+.prueba-aviso{display:grid;gap:6px;margin:14px 0 4px;padding:14px;border:1px solid var(--magenta);border-radius:var(--r);background:var(--magenta-soft)}
+.prueba-aviso b{color:var(--magenta)}
+.prueba-aviso span{font-size:15px;line-height:1.45}
+.prueba-aviso .btn{justify-self:start;margin-top:4px}
+/* invita a un amigo */
+.amigo{display:grid;gap:10px}
+.amigo-cod{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.amigo-cod .ref{font-size:20px;margin-right:auto}
 
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
@@ -838,7 +847,7 @@ const Store = {
     } catch (e) { this.ref = null; this.mode = 'local'; }
   },
   async connectWeb() {
-    if (typeof AUTH === 'undefined' || !AUTH.user) return;
+    if (typeof AUTH === 'undefined' || !AUTH.user || AUTH.prueba) return; // en la prueba gratis el progreso se queda en el dispositivo
     try {
       const row = await AUTH.pull();
       this.ref = 'web'; this.mode = 'cloud';
@@ -2377,7 +2386,7 @@ VIEWS.cursos = {
     if (typeof AUTH !== 'undefined' && AUTH.sb && !S.pedido) { S.pedido = true; AUTH.misCursos(); }
     const mios = (typeof AUTH !== 'undefined' && AUTH.cursos) || [CURSO.id];
     return `<p class="small muted" style="margin:16px 0 8px">Cada titulación es un curso con su temario, sus exámenes oficiales y tu progreso. Con la misma cuenta puedes pedir acceso a otro curso: te avisamos por correo cuando esté activado.</p>
-${catalogoHtml(mios)}${typeof AUTH !== 'undefined' && AUTH.admin ? `<div class="label">Administración</div><div class="curso"><span class="sig">✓</span><span class="grow"><b>Alumnos</b><span class="small muted">Aprobar solicitudes y ver hasta cuándo tiene acceso cada alumno</span></span><button class="btn" data-act="go" data-v="alumnos">Abrir</button></div>` : ''}
+${catalogoHtml(mios)}${amigoHtml()}${facturasHtml()}${typeof AUTH !== 'undefined' && AUTH.admin ? `<div class="label">Administración</div><div class="curso"><span class="sig">✓</span><span class="grow"><b>Alumnos</b><span class="small muted">Aprobar solicitudes y ver hasta cuándo tiene acceso cada alumno</span></span><button class="btn" data-act="go" data-v="alumnos">Abrir</button></div>` : ''}
 <p class="small muted" style="margin:22px 0;text-align:center"><a href="/legal.html#aviso" target="_blank">Aviso legal</a> · <a href="/legal.html#privacidad" target="_blank">Privacidad</a> · <a href="/legal.html#cookies" target="_blank">Cookies</a> · <a href="/legal.html#condiciones" target="_blank">Condiciones de compra</a></p>
 ${typeof AUTH !== 'undefined' && AUTH.sb ? '<p class="small" style="margin:-8px 0 26px;text-align:center"><button class="link small" data-act="borrarCuenta" style="color:var(--bad)">Borrar mi cuenta</button></p>' : ''}`;
   },
@@ -2396,6 +2405,63 @@ ACT.cursoPedir = d => {
     () => AUTH.pedir(d.k));
 };
 ACT.cursoPago = d => AUTH.verPago(d.k);
+/* invita a un amigo: tu código, tu saldo y botón para compartir (solo con el cobro activo) */
+function amigoHtml() {
+  if (typeof AUTH === 'undefined' || !AUTH.sb || !AUTH.user || AUTH.prueba || !(AUTH.precio || AUTH.pago)) return '';
+  if (!S.amigo) { S.amigo = { cargando: true }; AUTH.sb.rpc('mi_amigo').then(({ data }) => { S.amigo = (data && data[0]) || { error: true }; if (cur().v === 'cursos') rerender(); }, () => { S.amigo = { error: true }; }); return ''; }
+  const a = S.amigo;
+  if (!a.codigo) return '';
+  const eur = n => Number(n).toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' €';
+  return `<div class="label">Invita a un amigo</div>
+<div class="panel amigo"><p style="margin:0">Tu amigo paga <b>${eur(a.descuento)} menos</b> y tú ganas <b>${eur(a.premio)}</b> de saldo cuando se apunte. El saldo se descuenta solo en tu próximo pago.</p>
+<div class="amigo-cod"><span class="mono ref">${esc(a.codigo)}</span><button class="btn ghost" data-copiar="${esc(a.codigo)}">Copiar código</button><button class="btn" data-act="amigoCompartir">Compartir</button></div>
+<p class="small muted" style="margin:0">${Number(a.saldo) > 0 ? `Tienes <b>${eur(a.saldo)}</b> de saldo.` : 'Aún no tienes saldo.'}${a.invitados ? ` Has invitado a ${a.invitados} ${a.invitados === 1 ? 'amigo' : 'amigos'}.` : ''}</p></div>`;
+}
+/* facturas (solo si están encendidas): datos fiscales del alumno y sus facturas */
+function facturasHtml() {
+  if (typeof AUTH === 'undefined' || !AUTH.sb || !AUTH.user || AUTH.prueba) return '';
+  if (!S.fac) {
+    S.fac = { cargando: true };
+    (async () => {
+      const on = await AUTH.sb.rpc('facturas_activas');
+      if (on.error || on.data !== true) { S.fac = { off: true }; return; }
+      const [d, l] = await Promise.all([AUTH.sb.from('datos_factura').select('nombre, nif, domicilio').eq('user_id', AUTH.user.id).maybeSingle(), AUTH.sb.rpc('mis_facturas')]);
+      S.fac = { datos: d.data || null, lista: l.data || [] };
+      if (cur().v === 'cursos') rerender();
+    })().catch(() => { S.fac = { off: true }; });
+    return '';
+  }
+  const F = S.fac;
+  if (F.off || F.cargando) return '';
+  const d = F.datos || {};
+  const eur = n => Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  return `<div class="label">Facturas</div>
+<div class="panel">${F.lista.length ? `<ul class="list">${F.lista.map(f => `<li><span class="grow"><b>${esc(f.numero)}</b><br><span class="small muted">${fmtDate(f.fecha)} · ${eur(f.total)}</span></span><a class="btn ghost" href="/factura.html?t=${esc(f.token)}" target="_blank" rel="noopener">Ver</a></li>`).join('')}</ul>` : '<p class="small muted" style="margin:0 0 8px">Cuando pagues un curso, aquí tendrás su factura.</p>'}
+<details ${F.datos ? '' : 'open'} style="margin-top:8px"><summary class="small"><b>Datos para la factura</b> ${F.datos ? '<span class="tag ok">Guardados</span>' : '<span class="muted">(opcional)</span>'}</summary>
+<p class="small muted" style="margin:8px 0">Si los rellenas antes de pagar, tu factura llevará tu nombre y tu NIF. Si no, te hacemos una factura simplificada.</p>
+<form data-fac onsubmit="return false">
+<label>Nombre o razón social<input name="nombre" maxlength="120" value="${esc(d.nombre || '')}"></label>
+<label>NIF<input name="nif" maxlength="20" value="${esc(d.nif || '')}" style="text-transform:uppercase"></label>
+<label>Domicilio<input name="domicilio" maxlength="200" value="${esc(d.domicilio || '')}" placeholder="Calle, número, código postal y ciudad"></label>
+<button type="button" class="btn" data-act="facGuardar">Guardar</button></form></details></div>`;
+}
+ACT.facGuardar = async () => {
+  const f = document.querySelector('form[data-fac]');
+  const v = n => f.elements[n].value.trim();
+  const fila = { user_id: AUTH.user.id, nombre: v('nombre'), nif: v('nif').toUpperCase().replace(/[\s-]/g, ''), domicilio: v('domicilio'), actualizado: new Date().toISOString() };
+  if (!fila.nombre || !fila.nif || !fila.domicilio) { toast('Rellena los tres datos'); return; }
+  if (!/^[A-Z0-9]{8,10}$/.test(fila.nif)) { toast('Revisa el NIF'); return; }
+  const { error } = await AUTH.sb.from('datos_factura').upsert(fila);
+  if (error) { toast('No se han podido guardar'); return; }
+  S.fac.datos = fila; toast('Datos guardados'); rerender();
+};
+ACT.amigoCompartir = async () => {
+  const a = S.amigo || {};
+  const url = 'https://rumboalexamen.es/?amigo=' + encodeURIComponent(a.codigo || '');
+  const texto = `Estoy preparando el examen con Rumbo al examen. Con mi código ${a.codigo} tienes ${Number(a.descuento)} € de descuento:`;
+  if (navigator.share) { try { await navigator.share({ title: 'Rumbo al examen', text: texto, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(texto + ' ' + url); toast('Enlace copiado: pégalo donde quieras'); } catch (e) { toast(url); }
+};
 ACT.borrarCuenta = () => confirmBox({ title: 'Borrar mi cuenta', text: 'Se borran para siempre tu cuenta, tu progreso de todos los cursos y tus accesos, también los que tengas pagados. No se puede deshacer.', ok: 'Borrar para siempre', cancel: 'Cancelar', danger: true }, () => AUTH.borrar());
 
 /* ===== Convocatorias publicadas: fecha, sede y matrícula de cada administración =====
@@ -2474,9 +2540,10 @@ function alUso(ts) {
 async function alCargar() {
   S.al = Object.assign(S.al || {}, { cargando: true });
   try {
-    const [a, d, c, rs] = await Promise.all([AUTH.sb.rpc('admin_alumnos'), AUTH.sb.rpc('admin_duracion', {}), AUTH.sb.rpc('admin_cobros'), AUTH.sb.rpc('admin_resultados')]);
+    const [a, d, c, rs, fe, fl] = await Promise.all([AUTH.sb.rpc('admin_alumnos'), AUTH.sb.rpc('admin_duracion', {}), AUTH.sb.rpc('admin_cobros'), AUTH.sb.rpc('admin_resultados'), AUTH.sb.rpc('admin_facturas_estado'), AUTH.sb.rpc('admin_facturas')]);
     if (a.error) throw a.error;
-    S.al = { filas: a.data || [], dur: d.error ? 180 : d.data, cobros: c.error ? null : (c.data || []), res: rs.error ? null : (rs.data || []), ed: null, q: (S.al && S.al.q) || '' };
+    S.al = { filas: a.data || [], dur: d.error ? 180 : d.data, cobros: c.error ? null : (c.data || []), res: rs.error ? null : (rs.data || []),
+      fac: fe.error ? null : Object.assign({ lista: fl.error ? [] : (fl.data || []) }, (fe.data || [])[0] || {}), ed: null, q: (S.al && S.al.q) || '' };
   } catch (e) {
     S.al = { filas: [], dur: 180, err: (e && e.code === '42501') ? 'Este panel es solo para el administrador.' : 'No se han podido cargar los alumnos. Comprueba la conexión.' };
   }
@@ -2519,6 +2586,28 @@ function alCobros() {
 <div class="panel"><div class="al-cifras"><div><span class="small muted">Este mes</span><b>${eur(sum(deMes))}</b><span class="small muted">${al(cnt(deMes))}</span></div><div><span class="small muted">Desde el principio</span><b>${eur(sum(C))}</b><span class="small muted">${al(cnt(C))}</span></div></div>
 ${C.length ? `<table class="al-tabla"><thead><tr><th>Mes</th><th>Curso</th><th>Alumnos</th><th>Importe</th></tr></thead><tbody>${C.map(r => `<tr><td>${esc(nombreMes(r.mes))}</td><td>${esc(alSiglas(r.curso))}</td><td>${r.n}</td><td>${eur(r.total)}</td></tr>`).join('')}</tbody></table>` : '<p class="small muted" style="margin:8px 0 0">Aún no hay cobros. Cada solicitud que apruebes (salvo las marcadas como gratis) se apunta aquí con el precio de ese momento.</p>'}</div>`;
 }
+/* facturas: estado, lista y CSV para el gestor */
+function alFacturas() {
+  const F = S.al.fac;
+  if (!F) return '';
+  const eur = n => Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  return `<div class="label">Facturas</div>
+<div class="panel">${F.encendidas ? `<p class="small" style="margin:0 0 8px"><span class="tag ok">Encendidas</span> Serie ${esc(F.serie)} · IVA ${esc(F.iva)} %. Cada cobro genera su factura al aprobar.</p>` : '<p class="small" style="margin:0 0 8px"><span class="tag off">Apagadas</span> Se encienden cuando estés dado de alta (pídemelo y lo hago).</p>'}
+${F.lista.length ? `<table class="al-tabla"><thead><tr><th>Número</th><th>Fecha</th><th>Cliente</th><th>Total</th></tr></thead><tbody>${F.lista.slice(0, 30).map(f => `<tr><td><a href="/factura.html?t=${esc(f.token)}" target="_blank" rel="noopener">${esc(f.numero)}</a></td><td>${esc(alFecha(f.fecha))}</td><td>${esc(f.cliente)}</td><td>${eur(f.total)}</td></tr>`).join('')}</tbody></table>
+<button class="btn ghost" data-act="alFacCsv" style="margin-top:10px">Descargar todas (CSV para el gestor)</button>` : '<p class="small muted" style="margin:0">Todavía no hay facturas.</p>'}</div>`;
+}
+ACT.alFacCsv = () => {
+  const L = (S.al.fac && S.al.fac.lista) || [];
+  const n = v => String(Number(v).toFixed(2)).replace('.', ',');
+  const q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+  const filas = [['Número', 'Fecha', 'Tipo', 'Cliente', 'NIF', 'Base', 'IVA %', 'Cuota IVA', 'Total']]
+    .concat(L.slice().reverse().map(f => [f.numero, f.fecha, f.tipo, f.cliente, f.nif || '', n(f.base), n(f.iva_tipo), n(f.cuota_iva), n(f.total)]));
+  const csv = '﻿' + filas.map(r => r.map(q).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'facturas-rumbo-al-examen.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+};
 /* resultados de examen que cuentan los alumnos («¿Cómo te fue?») y sus opiniones */
 function alResultados() {
   const R = S.al.res;
@@ -2534,7 +2623,7 @@ ${op.length ? `<details style="margin-top:10px"><summary class="small">Opiniones
 function alPendiente(r, i) {
   return `<div class="al-fila">
 ${alQuien(r)}
-<div class="al-datos"><span class="sig">${esc(alSiglas(r.curso))}</span>${r.ref ? `<span class="small">Concepto <b class="mono ref">${esc(r.ref)}</b></span>` : ''}<span class="small muted">Lo pidió el ${alFecha(dayKey(new Date(r.desde)))}</span></div>
+<div class="al-datos"><span class="sig">${esc(alSiglas(r.curso))}</span>${r.ref ? `<span class="small">Concepto <b class="mono ref">${esc(r.ref)}</b></span>` : ''}${r.importe != null ? `<span class="small">Importe <b>${Number(r.importe).toLocaleString('es-ES', { maximumFractionDigits: 2 })} €</b></span>` : ''}<span class="small muted">Lo pidió el ${alFecha(dayKey(new Date(r.desde)))}</span></div>
 ${r.hasta ? `<span class="small"><span class="tag">Renovación</span> Ahora tiene acceso hasta el ${alFecha(r.hasta)}</span>` : ''}
 <label class="small al-ed">Acceso hasta<input type="date" class="al-in" id="al-p-${i}" value="${r.hasta && r.hasta > alHoy() ? dayKey(new Date(keyToNum(r.hasta) * AL_DIA + S.al.dur * AL_DIA + AL_DIA / 2)) : alSuma(S.al.dur)}" min="${alHoy()}"></label>
 <label class="casilla small" style="margin:0"><input type="checkbox" id="al-g-${i}"><span>Sin cobro (gratis): no cuenta en lo cobrado</span></label>
@@ -2572,6 +2661,7 @@ ${pend.length ? pend.map(r => alPendiente(r, r.i)).join('') : '<p class="small m
 ${activos.length ? activos.map(r => alFila(r, r.i)).join('') : '<p class="small muted">Nadie todavía.</p>'}
 ${caducados.length ? `<div class="label">Acceso terminado <span class="muted">(${caducados.length})</span></div>${caducados.map(r => alFila(r, r.i)).join('')}` : ''}
 ${alCobros()}
+${alFacturas()}
 ${alResultados()}
 <div class="label">Duración de un acceso nuevo</div>
 <div class="panel"><div class="row wrap"><label class="small grow">Días desde que lo apruebas<input type="number" class="al-in" id="al-dur" min="1" max="3650" value="${esc(S.al.dur)}"></label><button class="btn ghost" data-act="alDur">Guardar</button></div>
@@ -2660,6 +2750,9 @@ const AUTH = {
     this.go = go;
     const tok = new URLSearchParams(location.search).get('solicitud');
     if (tok && this.cfg) { this.token_sol = tok.replace(/[^a-f0-9]/g, ''); this.solicitud(); return; }
+    // enlace de invitación: rumboalexamen.es/?amigo=AMIGO-XXXX (se guarda para el formulario de alta)
+    const am = new URLSearchParams(location.search).get('amigo');
+    if (am) { try { localStorage.setItem('rumbo-amigo', am.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12)); history.replaceState(null, '', location.pathname); } catch (e) { /* */ } }
     const res = new URLSearchParams(location.search).get('resultado');
     if (res && this.cfg) { this.token_res = res.replace(/[^a-f0-9]/g, ''); this.resultado(new URLSearchParams(location.search).get('r')); return; }
     const conv = new URLSearchParams(location.search).get('convocatoria');
@@ -2683,6 +2776,8 @@ const AUTH = {
     try { const { data, error } = await this.sb.rpc('tengo_acceso'); if (!error && data === false) activo = false; } catch (e) { /* sin conexión */ }
     try { localStorage.setItem('rumbo-ya', '1'); } catch (e) { /* sin almacenamiento */ }
     if (!activo) {
+      // sin acceso todavía: entra en la PRUEBA GRATIS del curso (si la tiene); si no, pantalla de solicitud
+      if (await this.entrarPrueba(user)) return true;
       borrarLocal();
       await PPERC.clear();
       this.user = user;
@@ -2729,7 +2824,37 @@ const AUTH = {
   },
   finDe(id) { return this.fines[id] || ''; },
   /* temario: la primera vez se descarga y se recarga la app; después se usa la copia guardada y se busca una versión nueva */
+  /* prueba gratis: temario reducido (primer tema + un examen real). El progreso se queda en el dispositivo
+     y pasa a la cuenta cuando se activa el curso. */
+  prueba: false,
+  async entrarPrueba(user) {
+    const id = CURSO.id;
+    let p = null;
+    try {
+      const { data, error } = await this.sb.from('contenido_prueba').select('version, datos').eq('id', id).maybeSingle();
+      if (error) throw error;
+      if (!data) return false; // este curso no tiene prueba gratis
+      p = data;
+    } catch (e) { if (!(window.PPER_DATA && window.PPER_DATA.curso && window.PPER_DATA.curso.prueba)) return false; /* sin conexión: sigue con la prueba guardada */ }
+    if (p && p.version !== window.PPER_DATA_VERSION) {
+      this.paint('Preparando la prueba gratis', '<p>Un momento: estamos descargando el primer tema y un examen oficial en este dispositivo.</p>');
+      await PPERC.put({ version: p.version, datos: p.datos }, id);
+      location.reload();
+      return true;
+    }
+    this.user = user;
+    this.name = (user.user_metadata && user.user_metadata.full_name) || '';
+    this.prueba = true;
+    await this.misSolicitudes();
+    this.datosPago();
+    document.body.classList.remove('locked');
+    document.body.classList.add('prueba');
+    this.go();
+    return true;
+  },
   async contenido() {
+    // venía de la prueba gratis y ya tiene acceso: se descarga el temario completo
+    if (window.PPER_DATA && window.PPER_DATA.curso && window.PPER_DATA.curso.prueba) { try { await PPERC.put(null, CURSO.id); } catch (e) { /* */ } window.PPER_DATA_VERSION = null; }
     if (window.PPER_DATA_VERSION) { this.actualizaContenido(); return true; }
     this.paint('Preparando el temario', '<p>Un momento: estamos descargando el temario en este dispositivo. Solo pasa la primera vez.</p>');
     try {
@@ -2806,11 +2931,18 @@ ${pagoH}${pagoH ? `<p class="small muted">En cuanto llegue la transferencia acti
     const sig = id => (CURSOS_WEB.find(c => c.id === id) || { siglas: id.toUpperCase() }).siglas;
     const copia = v => `<button type="button" class="link small" data-copiar="${esc(v)}">Copiar</button>`;
     const varios = sols.length > 1;
+    // importe de cada solicitud: el precio menos el descuento de amigo y el saldo (lo calcula la base de datos)
+    const imp = s => (s.importe != null ? Number(s.importe) : Number(String(p.precio).replace(',', '.')));
+    const eur = n => n.toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' €';
+    const rebaja = s => [Number(s.descuento) ? `−${eur(Number(s.descuento))} por el código de tu amigo` : '', Number(s.saldo_usado) ? `−${eur(Number(s.saldo_usado))} de tu saldo` : ''].filter(Boolean).join(' · ');
+    const aPagar = sols.filter(s => imp(s) > 0);
+    if (!aPagar.length) return `<div class="pago"><p style="margin:0"><b>No tienes que pagar nada:</b> tu saldo cubre ${varios ? 'estos cursos' : 'el curso'}. Lo activamos enseguida y te avisamos por correo.</p></div>`;
+    const una = aPagar.length === 1 ? aPagar[0] : null;
     return `<div class="pago">
-<p style="margin:0 0 10px">Haz una transferencia de <b>${esc(p.precio)} €</b>${varios ? ' por cada curso' : ''} (acceso durante ${plazoTxt(p.dias)}):</p>
+<p style="margin:0 0 10px">Haz ${una ? 'una transferencia' : 'una transferencia por curso'}${una ? ` de <b>${eur(imp(una))}</b>` : ''} (acceso durante ${plazoTxt(p.dias)}):${una && rebaja(una) ? `<br><span class="small muted">Precio ${esc(p.precio)} € ${esc(rebaja(una))}</span>` : ''}</p>
 <dl class="dl"><dt>IBAN</dt><dd><span class="mono">${esc(p.iban)}</span> ${copia(p.iban.replace(/\s/g, ''))}</dd>
 <dt>Titular</dt><dd>${esc(p.titular || '')}</dd>
-${sols.map(s => `<dt>Concepto${varios ? ' ' + esc(sig(s.curso)) : ''}</dt><dd><span class="mono ref">${esc(s.ref || '')}</span> ${copia(s.ref || '')}</dd>`).join('')}</dl>
+${aPagar.map(s => `<dt>Concepto${una ? '' : ' ' + esc(sig(s.curso))}</dt><dd><span class="mono ref">${esc(s.ref || '')}</span> ${copia(s.ref || '')}${una ? '' : ` <span class="small"><b>${eur(imp(s))}</b>${rebaja(s) ? ' · ' + esc(rebaja(s)) : ''}</span>`}</dd>`).join('')}</dl>
 <p class="small" style="margin:10px 0 0">Pon <b>solo ese código</b> en el concepto: así sabemos que el pago es tuyo.</p></div>`;
   },
   /* desde dentro de la app: ventana con los datos de pago de un curso pendiente */
@@ -3043,6 +3175,7 @@ ${pedido ? `<p class="small muted">${esc(pedido.nombre)}. <button type="button" 
 <label>Correo<input name="email" type="email" autocomplete="email" required value="${e}"></label>
 <label>Contraseña <span class="small muted">(8 caracteres o más)</span><input name="pass" type="password" autocomplete="new-password" required minlength="8"></label>
 <p class="small muted">Te enviaremos un código de 6 cifras para comprobar que el correo es tuyo. Después te damos los datos para el pago${this.precioTxt() ? ` (${esc(this.precioTxt())})` : ''} y, en cuanto llegue, activamos tu curso y te avisamos por correo.</p>
+${this.precio ? `<label>Código de un amigo <span class="small muted">(opcional: ${esc(this.precio.descuento || 5)} € menos)</span><input name="amigo" autocomplete="off" maxlength="12" value="${esc((() => { try { return localStorage.getItem('rumbo-amigo') || ''; } catch (e) { return ''; } })())}" placeholder="AMIGO-XXXX" style="text-transform:uppercase"></label>` : ''}
 ${this.precio ? `<label class="casilla"><input type="checkbox" name="acepto" required><span>He leído y acepto las <a href="/legal.html#condiciones" target="_blank">condiciones de compra</a> y la <a href="/legal.html#privacidad" target="_blank">política de privacidad</a>.</span></label>
 <label class="casilla"><input type="checkbox" name="inicio" required><span>Quiero que el acceso empiece en cuanto se active y sé que, desde ese momento, pierdo el derecho de desistimiento.</span></label>`
   : `<p class="small muted">Al crear la cuenta tratamos tus datos como explica la <a href="/legal.html#privacidad" target="_blank">política de privacidad</a>.</p>`}
@@ -3089,7 +3222,8 @@ ${msg}<button class="btn wide" ${dis}>${this.busy ? 'Guardando…' : 'Guardar y 
     else if (kind === 'signup') {
       const pass = v('pass');
       const chk = n => !!(f.elements[n] && f.elements[n].checked);
-      const { ok, data } = await this.call({ action: 'signup', name: v('name').trim(), email: this.email, password: pass, curso: this.cursoPedido || '', acepto: chk('acepto'), inicio: chk('inicio') });
+      const { ok, data } = await this.call({ action: 'signup', name: v('name').trim(), email: this.email, password: pass, curso: this.cursoPedido || '', acepto: chk('acepto'), inicio: chk('inicio'), amigo: v('amigo').trim() });
+      if (ok) { try { localStorage.removeItem('rumbo-amigo'); } catch (e) { /* */ } }
       if (ok && this.cursoPedido) { try { localStorage.setItem('rumbo-curso', this.cursoPedido); } catch (e) { /* sin almacenamiento */ } }
       if (!ok) this.err = data.error || 'No se ha podido crear la cuenta. Inténtalo de nuevo.';
       else if (data.verify) { this.pass = pass; this.step = 'code'; }
@@ -3170,6 +3304,45 @@ document.addEventListener('click', e => {
   }
 });
 ACT.logout = () => confirmBox({ title: 'Cerrar sesión', text: 'Tu progreso queda guardado en tu cuenta. Para volver a entrar necesitarás tu correo y tu contraseña.', ok: 'Cerrar sesión' }, () => AUTH.logout());
+
+/* ===== Prueba gratis (solo web): primer tema completo + un examen oficial real; el resto, bloqueado ===== */
+(function () {
+  if (!(DATA.curso && DATA.curso.prueba)) return;
+  const libres = (DATA.curso.pruebaTemas || []).map(Number);
+  const conv = DATA.curso.pruebaConv;
+  const temaLibre = t => !t || libres.includes(+t);
+  const permitido = (v, p) => {
+    p = p || {};
+    if (['topic', 'lesson', 'tf', 'pairs', 'cloze', 'exam'].includes(v)) return temaLibre(p.t);
+    if (v === 'sim') return !!p.c && p.c === conv;   // solo el examen oficial incluido (no el simulacro aleatorio)
+    if (v === 'nivel') return false;                  // la prueba de nivel necesita todo el temario
+    return true;
+  };
+  const precio = () => (typeof AUTH !== 'undefined' && AUTH.precioTxt && AUTH.precioTxt()) || '';
+  // botón para activar: si ya hay solicitud pendiente, datos de pago; si no, se pide
+  ACT.pruebaActivar = () => {
+    if (AUTH.estadoDe && AUTH.estadoDe(CURSO.id) === 'pendiente') AUTH.verPago(CURSO.id);
+    else AUTH.pedir(CURSO.id);
+  };
+  const bloqueo = () => {
+    const pr = precio();
+    confirmBox({ title: 'Esto está en el curso completo', text: `En la prueba gratis tienes el primer tema y un examen oficial real. Con el curso completo${pr ? ` (${pr})` : ''} tienes todos los temas, todos los exámenes oficiales, los simulacros y el repaso de fallos.`, ok: 'Activar el curso', cancel: 'Seguir con la prueba' }, ACT.pruebaActivar);
+  };
+  const go0 = go;
+  go = (v, p) => (permitido(v, p) ? go0(v, p) : bloqueo());
+  // aviso fijo en el inicio
+  const home = VIEWS.home.render;
+  VIEWS.home.render = function (...a) {
+    const pr = precio();
+    const pend = typeof AUTH !== 'undefined' && AUTH.estadoDe && AUTH.estadoDe(CURSO.id) === 'pendiente';
+    return `<div class="prueba-aviso"><b>Prueba gratis</b><span>Tienes el primer tema completo y el examen oficial de ${esc((DATA.replicas[0] || {}).name || '')}. El resto de temas se abren con el curso completo${pr ? ` (${esc(pr)})` : ''}.</span><button class="btn" data-act="pruebaActivar">${pend ? 'Cómo pagar' : 'Activar el curso'}</button></div>` + home.apply(this, a);
+  };
+  // temas bloqueados: candado en los botones que llevan a ellos
+  const st = document.createElement('style');
+  const sel = `[data-v="topic"][data-t]${libres.map(t => `:not([data-t="${t}"])`).join('')}`;
+  st.textContent = `${sel}{opacity:.55}${sel}::after{content:"Curso completo";font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--surface-2);color:var(--ink-2);margin-left:6px;white-space:nowrap}`;
+  document.head.appendChild(st);
+})();
 
 /* ===== Arranque ===== */
 document.addEventListener('keydown', e => {
