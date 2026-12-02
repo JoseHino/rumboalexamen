@@ -556,6 +556,11 @@ label.small{display:grid;gap:4px;color:var(--ink-2)}
 .pago{margin:12px 0;padding:14px;border:1px solid var(--rule);border-radius:6px;background:var(--surface-2)}
 .pago .dl dd{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;word-break:break-all}
 .curso .precio{display:block;margin-top:2px;font-weight:600;color:var(--ink)}
+/* casillas de aceptación y enlaces legales */
+.casilla{display:flex!important;gap:10px;align-items:flex-start;font-weight:400!important;font-size:14.5px;line-height:1.4;margin:10px 0}
+.casilla input{flex:none;width:20px!important;height:20px;min-height:0!important;margin:1px 0 0;accent-color:var(--magenta)}
+.auth-legal{text-align:center;font-size:13.5px;color:var(--ink-2);margin:16px 0 28px}
+.auth-legal a{color:var(--ink-2)}
 
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
@@ -2355,7 +2360,8 @@ VIEWS.cursos = {
     if (typeof AUTH !== 'undefined' && AUTH.sb && !S.pedido) { S.pedido = true; AUTH.misCursos(); }
     const mios = (typeof AUTH !== 'undefined' && AUTH.cursos) || [CURSO.id];
     return `<p class="small muted" style="margin:16px 0 8px">Cada titulación es un curso con su temario, sus exámenes oficiales y tu progreso. Con la misma cuenta puedes pedir acceso a otro curso: te avisamos por correo cuando esté activado.</p>
-${catalogoHtml(mios)}${typeof AUTH !== 'undefined' && AUTH.admin ? `<div class="label">Administración</div><div class="curso"><span class="sig">✓</span><span class="grow"><b>Alumnos</b><span class="small muted">Aprobar solicitudes y ver hasta cuándo tiene acceso cada alumno</span></span><button class="btn" data-act="go" data-v="alumnos">Abrir</button></div>` : ''}`;
+${catalogoHtml(mios)}${typeof AUTH !== 'undefined' && AUTH.admin ? `<div class="label">Administración</div><div class="curso"><span class="sig">✓</span><span class="grow"><b>Alumnos</b><span class="small muted">Aprobar solicitudes y ver hasta cuándo tiene acceso cada alumno</span></span><button class="btn" data-act="go" data-v="alumnos">Abrir</button></div>` : ''}
+<p class="small muted" style="margin:22px 0;text-align:center"><a href="/legal.html#aviso" target="_blank">Aviso legal</a> · <a href="/legal.html#privacidad" target="_blank">Privacidad</a> · <a href="/legal.html#cookies" target="_blank">Cookies</a> · <a href="/legal.html#condiciones" target="_blank">Condiciones de compra</a></p>`;
   },
 };
 ACT.cursoAbrir = d => cambiaCurso(d.k);
@@ -2363,7 +2369,7 @@ ACT.cursoElegir = d => { AUTH.cursoPedido = d.k; AUTH.setStep('signup'); };
 ACT.cursoPedir = d => {
   const c = CURSOS_WEB.find(x => x.id === d.k) || {};
   const pr = AUTH.precioTxt ? AUTH.precioTxt() : '';
-  confirmBox({ title: 'Pedir el ' + (c.siglas || ''), text: `Enviaremos tu solicitud para el curso ${c.nombre || ''}${pr ? ` (${pr})` : ''}. Te daremos los datos para la transferencia y, en cuanto llegue, lo activamos y te avisamos por correo.`, ok: 'Pedir acceso', cancel: 'Cancelar' },
+  confirmBox({ title: 'Pedir el ' + (c.siglas || ''), text: `Enviaremos tu solicitud para el curso ${c.nombre || ''}${pr ? ` (${pr})` : ''}. Te daremos los datos para la transferencia y, en cuanto llegue, lo activamos y te avisamos por correo.${pr ? ' Al pedirlo aceptas las condiciones de compra (rumboalexamen.es/legal.html) y que el acceso empiece en cuanto se active, momento desde el que no se puede desistir.' : ''}`, ok: 'Pedir acceso', cancel: 'Cancelar' },
     () => AUTH.pedir(d.k));
 };
 ACT.cursoPago = d => AUTH.verPago(d.k);
@@ -2897,7 +2903,7 @@ ${c.enlace ? `<p class="auth-alt"><a href="${fv(c.enlace)}" target="_blank" rel=
     document.body.classList.add('locked');
     document.getElementById('top').innerHTML = '';
     document.getElementById('tabs').innerHTML = '';
-    document.getElementById('view').innerHTML = `<section class="auth"><div class="auth-head">${ICONS.rose}<h1>Rumbo al examen</h1><p class="muted">App de estudio de las titulaciones náuticas de recreo</p></div><div class="panel"><h2>${title}</h2>${html}</div></section>`;
+    document.getElementById('view').innerHTML = `<section class="auth"><div class="auth-head">${ICONS.rose}<h1>Rumbo al examen</h1><p class="muted">App de estudio de las titulaciones náuticas de recreo</p></div><div class="panel"><h2>${title}</h2>${html}</div><p class="auth-legal"><a href="/legal.html#aviso">Aviso legal</a> · <a href="/legal.html#privacidad">Privacidad</a> · <a href="/legal.html#cookies">Cookies</a>${this.precio ? ' · <a href="/legal.html#condiciones">Condiciones de compra</a>' : ''}</p></section>`;
   },
   form() {
     const e = esc(this.email), msg = (this.err ? `<p class="auth-err" role="alert">${esc(this.err)}</p>` : '') + (this.info ? `<p class="auth-info" role="status">${esc(this.info)}</p>` : '');
@@ -2919,6 +2925,9 @@ ${pedido ? `<p class="small muted">${esc(pedido.nombre)}. <button type="button" 
 <label>Correo<input name="email" type="email" autocomplete="email" required value="${e}"></label>
 <label>Contraseña <span class="small muted">(8 caracteres o más)</span><input name="pass" type="password" autocomplete="new-password" required minlength="8"></label>
 <p class="small muted">Te enviaremos un código de 6 cifras para comprobar que el correo es tuyo. Después te damos los datos para el pago${this.precioTxt() ? ` (${esc(this.precioTxt())})` : ''} y, en cuanto llegue, activamos tu curso y te avisamos por correo.</p>
+${this.precio ? `<label class="casilla"><input type="checkbox" name="acepto" required><span>He leído y acepto las <a href="/legal.html#condiciones" target="_blank">condiciones de compra</a> y la <a href="/legal.html#privacidad" target="_blank">política de privacidad</a>.</span></label>
+<label class="casilla"><input type="checkbox" name="inicio" required><span>Quiero que el acceso empiece en cuanto se active y sé que, desde ese momento, pierdo el derecho de desistimiento.</span></label>`
+  : `<p class="small muted">Al crear la cuenta tratamos tus datos como explica la <a href="/legal.html#privacidad" target="_blank">política de privacidad</a>.</p>`}
 ${msg}<button class="btn wide" ${dis}>${this.busy ? 'Creando…' : 'Crear cuenta'}</button></form>
 <p class="auth-alt">¿Ya tienes cuenta? <button class="link" data-auth-step="login">Entra</button></p>`],
       code: ['Verifica tu correo', `<form data-auth="code">
@@ -2961,7 +2970,8 @@ ${msg}<button class="btn wide" ${dis}>${this.busy ? 'Guardando…' : 'Guardar y 
     if (kind === 'login') done = await this.signIn(this.email, v('pass'));
     else if (kind === 'signup') {
       const pass = v('pass');
-      const { ok, data } = await this.call({ action: 'signup', name: v('name').trim(), email: this.email, password: pass, curso: this.cursoPedido || '' });
+      const chk = n => !!(f.elements[n] && f.elements[n].checked);
+      const { ok, data } = await this.call({ action: 'signup', name: v('name').trim(), email: this.email, password: pass, curso: this.cursoPedido || '', acepto: chk('acepto'), inicio: chk('inicio') });
       if (ok && this.cursoPedido) { try { localStorage.setItem('rumbo-curso', this.cursoPedido); } catch (e) { /* sin almacenamiento */ } }
       if (!ok) this.err = data.error || 'No se ha podido crear la cuenta. Inténtalo de nuevo.';
       else if (data.verify) { this.pass = pass; this.step = 'code'; }
