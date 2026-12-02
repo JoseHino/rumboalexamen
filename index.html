@@ -14,9 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Rumbo">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
 <style>
 :root{
   --bg:#F3F4F6;--surface:#FFFFFF;--surface-2:#EEF0F3;--water:#EEF0F3;--water-2:#DDE1E6;--land:#FFF4CC;
@@ -591,10 +589,47 @@ label.small{display:grid;gap:4px;color:var(--ink-2)}
 <main id="view" tabindex="-1"></main>
 <nav class="tabs" id="tabs" aria-label="Secciones"></nav>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="vendor/supabase.min.js"></script>
+<script src="vendor/sentry.min.js"></script>
 <script>window.PPER_WEB = true; window.PPER_SUPA = {"url":"https://fcmestnnsmfkatrjfayf.supabase.co","key":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZjbWVzdG5uc21ma2F0cmpmYXlmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0NTQyMDYsImV4cCI6MjExMTAzMDIwNn0.2h775Xg7dxfaylb6t_dItn-nNj7wKCxgBqWCHkJRO4w"}; window.CURSOS_WEB = [{"id":"pnb","siglas":"PNB","nombre":"Patrón para Navegación Básica","desc":"Motor y vela hasta 8 m, a 5 millas de un puerto.","estado":"preparacion","siguiente":"per"},{"id":"per","siglas":"PER","nombre":"Patrón de Embarcaciones de Recreo","desc":"Hasta 15 m y 12 millas de la costa.","estado":"preparacion","siguiente":"py"},{"id":"py","siglas":"PY","nombre":"Patrón de Yate","desc":"Hasta 24 m y 150 millas de la costa.","estado":"preparacion","siguiente":"cy"},{"id":"cy","siglas":"CY","nombre":"Capitán de Yate","desc":"Hasta 24 m y sin límite de distancia.","estado":"preparacion","siguiente":"pper"},{"id":"pper","siglas":"PPER","nombre":"Patrón Profesional de Embarcaciones de Recreo","desc":"Para trabajar como patrón de recreo. Requiere Capitán de Yate.","estado":"activo"}];</script>
 <script type="text/plain" id="pper-app">
 "use strict";
+/* ===== Avisos de errores con Sentry (solo web publicada, región UE) =====
+   Solo errores técnicos: sin grabar sesiones, sin IP ni datos personales, sin tokens de las URL.
+   La biblioteca se sirve desde la propia web (vendor/sentry.min.js). */
+(function () {
+  if (!window.Sentry || !/(^|\.)rumboalexamen\.es$/.test(location.hostname)) return;
+  const limpiar = s => (s ? String(s).replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[correo]').replace(/\+?\d[\d\s-]{7,}\d/g, '[teléfono]').replace(/\b[a-f0-9]{32,}\b/g, '[token]') : s);
+  const sinQuery = u => (u ? String(u).split('?')[0].split('#')[0] : u);
+  try {
+    window.Sentry.init({
+      dsn: 'https://c41a74d9b6658c94f2fd6c01683aa0ba@o4512527687942144.ingest.de.sentry.io/4512527878258768',
+      environment: 'web',
+      sendDefaultPii: false,
+      tracesSampleRate: 0,
+      // ruido de extensiones del navegador y cortes de red que no son fallos de la app
+      ignoreErrors: ['ResizeObserver loop', 'Non-Error promise rejection captured', 'Load failed', 'Failed to fetch', 'NetworkError', 'No hay conexión'],
+      denyUrls: [/extensions\//i, /^chrome:\/\//i, /^moz-extension:\/\//i, /^safari-extension:\/\//i],
+      beforeSend(event) {
+        delete event.user;
+        if (event.request) { delete event.request.cookies; delete event.request.headers; delete event.request.query_string; event.request.url = sinQuery(event.request.url); }
+        if (event.message) event.message = limpiar(event.message);
+        (event.exception && event.exception.values || []).forEach(v => { v.value = limpiar(v.value); });
+        return event;
+      },
+      beforeBreadcrumb(b) {
+        if (b.category === 'ui.input') return null; // nunca lo que se escribe
+        if (b.data && b.data.url) b.data.url = sinQuery(b.data.url);
+        if (b.data && b.data.to) b.data.to = sinQuery(b.data.to);
+        if (b.data && b.data.from) b.data.from = sinQuery(b.data.from);
+        if (b.message) b.message = limpiar(b.message);
+        return b;
+      },
+    });
+    if (window.PPER_DATA && window.PPER_DATA.curso) window.Sentry.setTag('curso', window.PPER_DATA.curso.id + (window.PPER_DATA.curso.prueba ? '-prueba' : ''));
+  } catch (e) { /* sin Sentry: la app sigue */ }
+})();
+
 /* ===== Banderas del Código Internacional de Señales (A–S) e iconos ===== */
 const FC = { R: '#C8102E', Y: '#F6C700', B: '#0B4EA2', W: '#FFFFFF', K: '#151515' };
 const rect = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${FC[c]}"/>`;

@@ -1,8 +1,8 @@
 /* Rumbo al PPER: funciona sin conexión.
    La app se pide primero a la red (así llegan las actualizaciones) y, si no hay red, sale de la caché.
    Las fuentes de Google se guardan la primera vez que se descargan. */
-const CACHE = 'rumbo-pper-v27';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/icon-512-maskable.png'];
+const CACHE = 'rumbo-pper-v29';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/icon-512-maskable.png', './vendor/supabase.min.js', './vendor/sentry.min.js', './vendor/fonts/fonts.css'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
