@@ -2378,7 +2378,8 @@ VIEWS.cursos = {
     const mios = (typeof AUTH !== 'undefined' && AUTH.cursos) || [CURSO.id];
     return `<p class="small muted" style="margin:16px 0 8px">Cada titulación es un curso con su temario, sus exámenes oficiales y tu progreso. Con la misma cuenta puedes pedir acceso a otro curso: te avisamos por correo cuando esté activado.</p>
 ${catalogoHtml(mios)}${typeof AUTH !== 'undefined' && AUTH.admin ? `<div class="label">Administración</div><div class="curso"><span class="sig">✓</span><span class="grow"><b>Alumnos</b><span class="small muted">Aprobar solicitudes y ver hasta cuándo tiene acceso cada alumno</span></span><button class="btn" data-act="go" data-v="alumnos">Abrir</button></div>` : ''}
-<p class="small muted" style="margin:22px 0;text-align:center"><a href="/legal.html#aviso" target="_blank">Aviso legal</a> · <a href="/legal.html#privacidad" target="_blank">Privacidad</a> · <a href="/legal.html#cookies" target="_blank">Cookies</a> · <a href="/legal.html#condiciones" target="_blank">Condiciones de compra</a></p>`;
+<p class="small muted" style="margin:22px 0;text-align:center"><a href="/legal.html#aviso" target="_blank">Aviso legal</a> · <a href="/legal.html#privacidad" target="_blank">Privacidad</a> · <a href="/legal.html#cookies" target="_blank">Cookies</a> · <a href="/legal.html#condiciones" target="_blank">Condiciones de compra</a></p>
+${typeof AUTH !== 'undefined' && AUTH.sb ? '<p class="small" style="margin:-8px 0 26px;text-align:center"><button class="link small" data-act="borrarCuenta" style="color:var(--bad)">Borrar mi cuenta</button></p>' : ''}`;
   },
 };
 ACT.cursoAbrir = d => cambiaCurso(d.k);
@@ -2395,6 +2396,7 @@ ACT.cursoPedir = d => {
     () => AUTH.pedir(d.k));
 };
 ACT.cursoPago = d => AUTH.verPago(d.k);
+ACT.borrarCuenta = () => confirmBox({ title: 'Borrar mi cuenta', text: 'Se borran para siempre tu cuenta, tu progreso de todos los cursos y tus accesos, también los que tengas pagados. No se puede deshacer.', ok: 'Borrar para siempre', cancel: 'Cancelar', danger: true }, () => AUTH.borrar());
 
 /* ===== Convocatorias publicadas: fecha, sede y matrícula de cada administración =====
    Las propone el vigilante semanal y las publica el administrador; la app las lee de Supabase
@@ -2472,9 +2474,9 @@ function alUso(ts) {
 async function alCargar() {
   S.al = Object.assign(S.al || {}, { cargando: true });
   try {
-    const [a, d, c] = await Promise.all([AUTH.sb.rpc('admin_alumnos'), AUTH.sb.rpc('admin_duracion', {}), AUTH.sb.rpc('admin_cobros')]);
+    const [a, d, c, rs] = await Promise.all([AUTH.sb.rpc('admin_alumnos'), AUTH.sb.rpc('admin_duracion', {}), AUTH.sb.rpc('admin_cobros'), AUTH.sb.rpc('admin_resultados')]);
     if (a.error) throw a.error;
-    S.al = { filas: a.data || [], dur: d.error ? 180 : d.data, cobros: c.error ? null : (c.data || []), ed: null, q: (S.al && S.al.q) || '' };
+    S.al = { filas: a.data || [], dur: d.error ? 180 : d.data, cobros: c.error ? null : (c.data || []), res: rs.error ? null : (rs.data || []), ed: null, q: (S.al && S.al.q) || '' };
   } catch (e) {
     S.al = { filas: [], dur: 180, err: (e && e.code === '42501') ? 'Este panel es solo para el administrador.' : 'No se han podido cargar los alumnos. Comprueba la conexión.' };
   }
@@ -2517,6 +2519,18 @@ function alCobros() {
 <div class="panel"><div class="al-cifras"><div><span class="small muted">Este mes</span><b>${eur(sum(deMes))}</b><span class="small muted">${al(cnt(deMes))}</span></div><div><span class="small muted">Desde el principio</span><b>${eur(sum(C))}</b><span class="small muted">${al(cnt(C))}</span></div></div>
 ${C.length ? `<table class="al-tabla"><thead><tr><th>Mes</th><th>Curso</th><th>Alumnos</th><th>Importe</th></tr></thead><tbody>${C.map(r => `<tr><td>${esc(nombreMes(r.mes))}</td><td>${esc(alSiglas(r.curso))}</td><td>${r.n}</td><td>${eur(r.total)}</td></tr>`).join('')}</tbody></table>` : '<p class="small muted" style="margin:8px 0 0">Aún no hay cobros. Cada solicitud que apruebes (salvo las marcadas como gratis) se apunta aquí con el precio de ese momento.</p>'}</div>`;
 }
+/* resultados de examen que cuentan los alumnos («¿Cómo te fue?») y sus opiniones */
+function alResultados() {
+  const R = S.al.res;
+  if (!R || !R.length) return '';
+  const pct = (a, b) => (b ? Math.round(100 * a / b) + ' %' : '—');
+  return `<div class="label">Resultados de examen</div>${R.map(r => {
+    const resp = r.aptos + r.no_aptos, op = r.opiniones || [];
+    return `<div class="panel" style="margin-bottom:8px"><b>${esc(r.conv)}</b><span class="small muted"> · ${esc(alFecha(r.fecha))}</span>
+<div class="al-cifras" style="margin-top:8px"><div><span class="small muted">Aprobados</span><b>${r.aptos} <span class="small muted">de ${resp}</span></b><span class="small muted">${pct(r.aptos, resp)} de los que se presentaron</span></div><div><span class="small muted">Han contestado</span><b>${r.aptos + r.no_aptos + r.no_presentados} <span class="small muted">de ${r.enviados}</span></b><span class="small muted">${r.no_presentados} no se presentaron</span></div></div>
+${op.length ? `<details style="margin-top:10px"><summary class="small">Opiniones (${op.length})</summary>${op.map(o => `<p class="small" style="margin:8px 0 0"><b>${esc(o.nombre || '')}</b> ${o.permiso ? '<span class="tag ok">Se puede publicar</span>' : '<span class="tag off">Solo para ti</span>'}<br>${esc(o.texto || '')}</p>`).join('')}</details>` : ''}</div>`;
+  }).join('')}`;
+}
 function alPendiente(r, i) {
   return `<div class="al-fila">
 ${alQuien(r)}
@@ -2558,6 +2572,7 @@ ${pend.length ? pend.map(r => alPendiente(r, r.i)).join('') : '<p class="small m
 ${activos.length ? activos.map(r => alFila(r, r.i)).join('') : '<p class="small muted">Nadie todavía.</p>'}
 ${caducados.length ? `<div class="label">Acceso terminado <span class="muted">(${caducados.length})</span></div>${caducados.map(r => alFila(r, r.i)).join('')}` : ''}
 ${alCobros()}
+${alResultados()}
 <div class="label">Duración de un acceso nuevo</div>
 <div class="panel"><div class="row wrap"><label class="small grow">Días desde que lo apruebas<input type="number" class="al-in" id="al-dur" min="1" max="3650" value="${esc(S.al.dur)}"></label><button class="btn ghost" data-act="alDur">Guardar</button></div>
 <p class="small muted" style="margin:8px 0 0">Es la fecha que sale propuesta al aprobar. Puedes cambiarla en cada alumno.</p></div>
@@ -2645,6 +2660,8 @@ const AUTH = {
     this.go = go;
     const tok = new URLSearchParams(location.search).get('solicitud');
     if (tok && this.cfg) { this.token_sol = tok.replace(/[^a-f0-9]/g, ''); this.solicitud(); return; }
+    const res = new URLSearchParams(location.search).get('resultado');
+    if (res && this.cfg) { this.token_res = res.replace(/[^a-f0-9]/g, ''); this.resultado(new URLSearchParams(location.search).get('r')); return; }
     const conv = new URLSearchParams(location.search).get('convocatoria');
     if (conv && this.cfg) { this.token_conv = conv.replace(/[^a-f0-9]/g, ''); this.convocatoria(); return; }
     if (this.cfg) this.precioPublico();
@@ -2842,6 +2859,41 @@ ${sols.map(s => `<dt>Concepto${varios ? ' ' + esc(sig(s.curso)) : ''}</dt><dd><s
       + '<div class="btnrow"><button class="btn ghost" data-auth-do="rechazar">Quitarle el acceso</button></div>'
       : '<div class="btnrow"><button class="btn" data-auth-do="aprobar">Aprobar</button></div>';
     this.paint('Solicitud de curso', `<dl class="dl"><dt>Nombre</dt><dd>${esc(s.nombre || '')}</dd><dt>Correo</dt><dd>${esc(s.email || '')}</dd><dt>Curso</dt><dd>${esc(s.siglas)}</dd>${s.ref ? `<dt>Concepto</dt><dd class="mono">${esc(s.ref)}</dd>` : ''}<dt>Pedido el</dt><dd>${esc(new Date(s.creada).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' }))}</dd><dt>Estado</dt><dd>${est}</dd></dl>${btns}`);
+  },
+  /* «¿Cómo te fue?»: el alumno contesta desde el correo (r = apto | no_apto | no_presentado) */
+  async resultado(r, extra) {
+    const R = ['apto', 'no_apto', 'no_presentado'];
+    let x = await this.call({ action: 'res_ver', token: this.token_res });
+    if (x.ok && ((r && R.includes(r) && x.data.resultado !== r) || extra)) x = await this.call(Object.assign({ action: 'res_guardar', token: this.token_res }, r && R.includes(r) ? { resultado: r } : {}, extra || {}));
+    if (!x.ok) { this.paint('¿Cómo te fue?', `<p>${esc(x.data.error || 'Este enlace no es válido.')}</p>`); return; }
+    const d = x.data;
+    try { history.replaceState(null, '', location.pathname + '?resultado=' + this.token_res); } catch (e) { /* */ }
+    const cab = { apto: '<p style="font-size:20px;margin:0 0 6px"><b>¡Enhorabuena, patrón!</b></p><p>Nos alegra muchísimo. Gracias por contárnoslo.</p>', no_apto: '<p style="font-size:20px;margin:0 0 6px"><b>Ánimo: la próxima es tuya</b></p><p>Tu progreso sigue guardado. Repasa «Tus fallos» y apúntate a la siguiente convocatoria.</p>', no_presentado: '<p>Gracias por contárnoslo. Cuando quieras, tu progreso sigue ahí para la próxima convocatoria.</p>' }[d.resultado] || '';
+    const elegir = `<div class="btnrow" style="flex-wrap:wrap">${R.map(k => `<button class="btn ${d.resultado === k ? '' : 'ghost'}" data-res="${k}">${{ apto: 'Aprobé', no_apto: 'No aprobé', no_presentado: 'No me presenté' }[k]}</button>`).join('')}</div>`;
+    this.paint('¿Cómo te fue?', `<p class="small muted">${esc(d.titulo)}${d.fecha ? ' · ' + esc(fmtDate(d.fecha)) : ''}</p>${cab}${elegir}
+${d.resultado ? `<form data-res-form onsubmit="return false"><label>¿Quieres contarnos algo? <span class="small muted">(opcional)</span><textarea name="t" rows="4" maxlength="1000" style="width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)" placeholder="Qué te ayudó, qué echaste de menos…">${esc(d.testimonio || '')}</textarea></label>
+<label class="casilla"><input type="checkbox" name="p" ${d.permiso ? 'checked' : ''}><span>Podéis publicar mi opinión en la web con mi nombre de pila.</span></label>
+${this.resOk ? '<p class="auth-info" role="status">Guardado. ¡Gracias!</p>' : ''}<button type="button" class="btn wide" data-res-guardar>Guardar</button></form>` : ''}
+<p class="auth-alt"><a href="/">Ir a Rumbo al examen</a></p>`);
+  },
+  /* borrar la cuenta (desde Tus cursos) */
+  async borrar() {
+    let r;
+    try {
+      const res = await fetch(this.cfg.url + '/functions/v1/registro', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: this.cfg.key, Authorization: 'Bearer ' + this.cfg.key, 'x-user-token': this.token || '' },
+        body: JSON.stringify({ action: 'borrar' }),
+      });
+      r = { ok: res.ok, data: await res.json().catch(() => ({})) };
+    } catch (e) { r = { ok: false, data: { error: 'No hay conexión. Inténtalo cuando tengas cobertura.' } }; }
+    if (!r.ok) { toast(r.data.error || 'No se ha podido borrar'); return; }
+    try { await this.sb.auth.signOut({ scope: 'local' }); } catch (e) { /* */ }
+    borrarLocal();
+    try { localStorage.removeItem('rumbo-cursos'); localStorage.removeItem('rumbo-ya'); } catch (e) { /* */ }
+    await PPERC.clear();
+    this.user = null;
+    this.paint('Cuenta borrada', '<p>Hemos borrado tu cuenta y todos sus datos. Te hemos enviado un correo para confirmarlo.</p><p class="auth-alt"><a href="/">Volver al inicio</a></p>');
   },
   /* enlace del correo del vigilante: el administrador revisa, corrige y publica una convocatoria */
   async convocatoria(estado) {
@@ -3086,6 +3138,15 @@ document.addEventListener('click', e => {
   const s = e.target.closest('[data-auth-step]');
   if (s) { e.preventDefault(); AUTH.setStep(s.dataset.authStep); return; }
   if (e.target.closest('[data-auth-do="recargar"]')) { e.preventDefault(); location.reload(); return; }
+  const rb = e.target.closest('[data-res]');
+  if (rb) { e.preventDefault(); AUTH.resOk = false; AUTH.resultado(rb.dataset.res); return; }
+  if (e.target.closest('[data-res-guardar]')) {
+    e.preventDefault();
+    const f = document.querySelector('form[data-res-form]');
+    AUTH.resOk = true;
+    AUTH.resultado(null, { testimonio: f.elements.t.value, permiso: f.elements.p.checked });
+    return;
+  }
   const cp = e.target.closest('[data-copiar]');
   if (cp) {
     e.preventDefault();
