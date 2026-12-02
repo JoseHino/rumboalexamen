@@ -561,6 +561,17 @@ label.small{display:grid;gap:4px;color:var(--ink-2)}
 .casilla input{flex:none;width:20px!important;height:20px;min-height:0!important;margin:1px 0 0;accent-color:var(--magenta)}
 .auth-legal{text-align:center;font-size:13.5px;color:var(--ink-2);margin:16px 0 28px}
 .auth-legal a{color:var(--ink-2)}
+/* panel: correo visible, buscador y cobros */
+.al-mail{font-size:15px;color:var(--ink);overflow-wrap:anywhere}
+.al-quien .tag{align-self:flex-start;margin:2px 0}
+.al-buscar{max-width:none!important;width:100%;margin:14px 0 4px}
+.al-cifras{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.al-cifras div{display:flex;flex-direction:column}
+.al-cifras b{font-size:26px;line-height:1.2}
+.al-tabla{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:12px}
+.al-tabla th,.al-tabla td{text-align:left;padding:6px 6px 6px 0;border-bottom:1px solid var(--rule)}
+.al-tabla th{color:var(--ink-2);font-weight:600}
+.al-tabla td:last-child,.al-tabla th:last-child{text-align:right}
 
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
@@ -2350,6 +2361,12 @@ function catalogoHtml(mios, fuera) {
     const quedan = finK ? keyToNum(finK) - today() : null;
     const fin = finK ? `<span class="small fin ${quedan <= 14 ? 'tag warn' : 'muted'}">Acceso hasta el ${fmtDate(finK)}${quedan <= 14 ? (quedan <= 0 ? ' (último día)' : quedan === 1 ? ' (queda 1 día)' : ` (quedan ${quedan} días)`) : ''}</span>` : '';
     const precio = !mio && c.estado === 'activo' && A && A.precioTxt && A.precioTxt() ? `<span class="small precio">${esc(A.precioTxt())}</span>` : '';
+    // renovar: cuando quedan 30 días o menos (la renovación se suma a lo que queda)
+    if (mio && !fuera && finK && quedan !== null && quedan <= 30 && c.estado === 'activo') {
+      btn += est === 'pendiente'
+        ? `<button class="btn ghost" data-act="cursoPago" data-k="${c.id}">Renovación pendiente · cómo pagar</button>`
+        : `<button class="btn ghost" data-act="cursoPedir" data-k="${c.id}" data-renovar="1">Renovar</button>`;
+    }
     return `<div class="curso ${activo ? 'on' : ''} ${c.estado !== 'activo' && !mio ? 'off' : ''}"><span class="sig">${esc(c.siglas)}</span><span class="grow"><b>${esc(c.nombre)}</b><span class="small muted">${esc(c.desc || '')}</span>${fin}${precio}</span>${btn}</div>`;
   }).join('')}</div>`;
 }
@@ -2369,6 +2386,11 @@ ACT.cursoElegir = d => { AUTH.cursoPedido = d.k; AUTH.setStep('signup'); };
 ACT.cursoPedir = d => {
   const c = CURSOS_WEB.find(x => x.id === d.k) || {};
   const pr = AUTH.precioTxt ? AUTH.precioTxt() : '';
+  if (d.renovar) {
+    confirmBox({ title: 'Renovar el ' + (c.siglas || ''), text: `Pedimos la renovación${pr ? ` (${pr})` : ''}. El tiempo nuevo se suma al que te queda, así que no pierdes ningún día. Te daremos los datos para la transferencia y, en cuanto llegue, lo renovamos y te avisamos por correo.${pr ? ' Al pedirlo aceptas las condiciones de compra (rumboalexamen.es/legal.html).' : ''}`, ok: 'Renovar', cancel: 'Cancelar' },
+      () => AUTH.pedir(d.k));
+    return;
+  }
   confirmBox({ title: 'Pedir el ' + (c.siglas || ''), text: `Enviaremos tu solicitud para el curso ${c.nombre || ''}${pr ? ` (${pr})` : ''}. Te daremos los datos para la transferencia y, en cuanto llegue, lo activamos y te avisamos por correo.${pr ? ' Al pedirlo aceptas las condiciones de compra (rumboalexamen.es/legal.html) y que el acceso empiece en cuanto se active, momento desde el que no se puede desistir.' : ''}`, ok: 'Pedir acceso', cancel: 'Cancelar' },
     () => AUTH.pedir(d.k));
 };
@@ -2450,9 +2472,9 @@ function alUso(ts) {
 async function alCargar() {
   S.al = Object.assign(S.al || {}, { cargando: true });
   try {
-    const [a, d] = await Promise.all([AUTH.sb.rpc('admin_alumnos'), AUTH.sb.rpc('admin_duracion', {})]);
+    const [a, d, c] = await Promise.all([AUTH.sb.rpc('admin_alumnos'), AUTH.sb.rpc('admin_duracion', {}), AUTH.sb.rpc('admin_cobros')]);
     if (a.error) throw a.error;
-    S.al = { filas: a.data || [], dur: d.error ? 180 : d.data, ed: null };
+    S.al = { filas: a.data || [], dur: d.error ? 180 : d.data, cobros: c.error ? null : (c.data || []), ed: null, q: (S.al && S.al.q) || '' };
   } catch (e) {
     S.al = { filas: [], dur: 180, err: (e && e.code === '42501') ? 'Este panel es solo para el administrador.' : 'No se han podido cargar los alumnos. Comprueba la conexión.' };
   }
@@ -2467,18 +2489,41 @@ function alFila(r, i) {
   const ed = S.al.ed === i;
   const caducado = q !== null && q < 0;
   return `<div class="al-fila${caducado ? ' off' : ''}">
-<div class="al-quien"><b>${esc(r.nombre || r.email || '')}</b><span class="small muted">${esc(r.email || '')}</span></div>
+${alQuien(r)}
 <div class="al-datos"><span class="sig">${esc(alSiglas(r.curso))}</span>${fin}<span class="small muted">${alUso(r.ultimo)}${r.tipo === 'lista' ? ' · lista de alumnos' : ''}</span></div>
 ${ed ? `<div class="al-ed"><label class="small">Acceso hasta<input type="date" class="al-in" id="al-h" value="${esc(r.hasta || alSuma(S.al.dur))}" min="${alHoy()}"></label>
 <div class="row wrap"><button class="btn ghost" data-act="alSinFin" data-i="${i}">Sin fecha de fin</button><button class="btn ghost" data-act="alCancelar">Cancelar</button><button class="btn" data-act="alGuardar" data-i="${i}">Guardar</button></div></div>`
     : `<div class="row wrap al-btns"><button class="btn ghost" data-act="alEditar" data-i="${i}">${caducado ? 'Renovar' : 'Cambiar fecha'}</button><button class="btn ghost" data-act="alQuitar" data-i="${i}">Quitar acceso</button></div>`}
 </div>`;
 }
+/* nombre + correo bien visible; aviso si otra cuenta se llama igual */
+function alQuien(r) {
+  const n = (r.nombre || '').trim().toLowerCase();
+  const dup = n && S.al.dup && S.al.dup.has(n);
+  return `<div class="al-quien"><b>${esc(r.nombre || r.email || '')}</b>${dup ? ' <span class="tag warn">Mismo nombre que otra cuenta</span>' : ''}<span class="al-mail">${esc(r.email || '')}</span></div>`;
+}
+/* cobros: este mes, desde el principio y por mes y curso */
+function alCobros() {
+  const C = S.al.cobros;
+  if (!C) return '';
+  const mes = dayKey().slice(0, 7);
+  const eur = v => Number(v).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+  const sum = rows => rows.reduce((t, r) => t + Number(r.total), 0);
+  const cnt = rows => rows.reduce((t, r) => t + r.n, 0);
+  const al = k => `${k} ${k === 1 ? 'alumno' : 'alumnos'}`;
+  const deMes = C.filter(r => r.mes === mes);
+  const nombreMes = m => new Date(m + '-15T12:00:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  return `<div class="label">Cobrado</div>
+<div class="panel"><div class="al-cifras"><div><span class="small muted">Este mes</span><b>${eur(sum(deMes))}</b><span class="small muted">${al(cnt(deMes))}</span></div><div><span class="small muted">Desde el principio</span><b>${eur(sum(C))}</b><span class="small muted">${al(cnt(C))}</span></div></div>
+${C.length ? `<table class="al-tabla"><thead><tr><th>Mes</th><th>Curso</th><th>Alumnos</th><th>Importe</th></tr></thead><tbody>${C.map(r => `<tr><td>${esc(nombreMes(r.mes))}</td><td>${esc(alSiglas(r.curso))}</td><td>${r.n}</td><td>${eur(r.total)}</td></tr>`).join('')}</tbody></table>` : '<p class="small muted" style="margin:8px 0 0">Aún no hay cobros. Cada solicitud que apruebes (salvo las marcadas como gratis) se apunta aquí con el precio de ese momento.</p>'}</div>`;
+}
 function alPendiente(r, i) {
   return `<div class="al-fila">
-<div class="al-quien"><b>${esc(r.nombre || '')}</b><span class="small muted">${esc(r.email || '')}</span></div>
+${alQuien(r)}
 <div class="al-datos"><span class="sig">${esc(alSiglas(r.curso))}</span>${r.ref ? `<span class="small">Concepto <b class="mono ref">${esc(r.ref)}</b></span>` : ''}<span class="small muted">Lo pidió el ${alFecha(dayKey(new Date(r.desde)))}</span></div>
-<label class="small al-ed">Acceso hasta<input type="date" class="al-in" id="al-p-${i}" value="${alSuma(S.al.dur)}" min="${alHoy()}"></label>
+${r.hasta ? `<span class="small"><span class="tag">Renovación</span> Ahora tiene acceso hasta el ${alFecha(r.hasta)}</span>` : ''}
+<label class="small al-ed">Acceso hasta<input type="date" class="al-in" id="al-p-${i}" value="${r.hasta && r.hasta > alHoy() ? dayKey(new Date(keyToNum(r.hasta) * AL_DIA + S.al.dur * AL_DIA + AL_DIA / 2)) : alSuma(S.al.dur)}" min="${alHoy()}"></label>
+<label class="casilla small" style="margin:0"><input type="checkbox" id="al-g-${i}"><span>Sin cobro (gratis): no cuenta en lo cobrado</span></label>
 <div class="row wrap al-btns"><button class="btn ghost" data-act="alRechazar" data-i="${i}">Rechazar</button><button class="btn" data-act="alAprobar" data-i="${i}">Aprobar</button></div>
 </div>`;
 }
@@ -2490,18 +2535,29 @@ VIEWS.alumnos = {
     if (S.al.cargando && !S.al.filas) return '<p class="muted" style="margin:20px 0">Cargando alumnos…</p>';
     if (S.al.err) return `<div class="panel" style="margin-top:16px"><p>${esc(S.al.err)}</p><button class="btn" data-act="alRecargar">Reintentar</button></div>`;
     const yo = ((AUTH.user && AUTH.user.email) || '').toLowerCase();
-    const F = S.al.filas.map((r, i) => Object.assign({ i }, r)).filter(r => (r.email || '').toLowerCase() !== yo || r.tipo === 'pendiente'); // tu propia cuenta no sale
+    const todas = S.al.filas.map((r, i) => Object.assign({ i }, r)).filter(r => (r.email || '').toLowerCase() !== yo || r.tipo === 'pendiente'); // tu propia cuenta no sale
+    // nombres repetidos en cuentas distintas
+    const porNombre = {};
+    todas.forEach(r => { const n = (r.nombre || '').trim().toLowerCase(); if (n) (porNombre[n] = porNombre[n] || new Set()).add((r.email || '').toLowerCase()); });
+    S.al.dup = new Set(Object.keys(porNombre).filter(n => porNombre[n].size > 1));
+    // buscador: nombre, correo o concepto (RAE-XXXX, con o sin guion)
+    const q = (S.al.q || '').trim().toLowerCase(), qs = q.replace(/[^a-z0-9]/g, '');
+    const F = !q ? todas : todas.filter(r => (r.nombre || '').toLowerCase().includes(q) || (r.email || '').toLowerCase().includes(q)
+      || (qs.length >= 3 && (r.ref || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(qs)));
     const pend = F.filter(r => r.tipo === 'pendiente');
     const orden = (a, b) => (a.hasta || '9999') < (b.hasta || '9999') ? -1 : (a.hasta || '9999') > (b.hasta || '9999') ? 1 : 0;
     const acc = F.filter(r => r.tipo !== 'pendiente');
     const activos = acc.filter(r => !r.hasta || alQuedan(r.hasta) >= 0).sort(orden);
     const caducados = acc.filter(r => r.hasta && alQuedan(r.hasta) < 0).sort((a, b) => -orden(a, b));
     return `<p class="small muted" style="margin:16px 0 4px">Cuando veas en tu banco una transferencia con el concepto de una solicitud (RAE-…), apruébala aquí. Cada acceso dura hasta la fecha que pongas: ese día deja de poder entrar y, si quiere seguir, vuelve a pedirlo desde la app.</p>
+<input type="search" class="al-in al-buscar" id="al-q" placeholder="Buscar por nombre, correo o concepto (RAE-…)" value="${esc(S.al.q || '')}" autocomplete="off">
+${q && !F.length ? '<p class="small muted">Nadie coincide con la búsqueda.</p>' : ''}
 <div class="label">Pendientes de aprobar <span class="muted">(${pend.length})</span></div>
 ${pend.length ? pend.map(r => alPendiente(r, r.i)).join('') : '<p class="small muted">No hay solicitudes pendientes.</p>'}
 <div class="label">Con acceso <span class="muted">(${activos.length})</span></div>
 ${activos.length ? activos.map(r => alFila(r, r.i)).join('') : '<p class="small muted">Nadie todavía.</p>'}
 ${caducados.length ? `<div class="label">Acceso terminado <span class="muted">(${caducados.length})</span></div>${caducados.map(r => alFila(r, r.i)).join('')}` : ''}
+${alCobros()}
 <div class="label">Duración de un acceso nuevo</div>
 <div class="panel"><div class="row wrap"><label class="small grow">Días desde que lo apruebas<input type="number" class="al-in" id="al-dur" min="1" max="3650" value="${esc(S.al.dur)}"></label><button class="btn ghost" data-act="alDur">Guardar</button></div>
 <p class="small muted" style="margin:8px 0 0">Es la fecha que sale propuesta al aprobar. Puedes cambiarla en cada alumno.</p></div>
@@ -2530,7 +2586,8 @@ ACT.alQuitar = d => {
 };
 ACT.alAprobar = async d => {
   const r = alR(d), h = (document.getElementById('al-p-' + d.i) || {}).value || null;
-  const { ok, data } = await AUTH.call({ action: 'resolver', token: r.clave, aprobar: true, hasta: h });
+  const gratis = !!(document.getElementById('al-g-' + d.i) || {}).checked;
+  const { ok, data } = await AUTH.call({ action: 'resolver', token: r.clave, aprobar: true, hasta: h, gratis });
   if (!ok) { toast(data.error || 'No se ha podido aprobar'); return; }
   alOk(`Aprobado${data.hasta ? ' hasta el ' + data.hasta : ''}: le hemos avisado por correo`);
 };
@@ -2549,6 +2606,15 @@ ACT.alDur = async () => {
   if (error) { toast('No se ha podido guardar'); return; }
   S.al.dur = data; toast(`Los accesos nuevos durarán ${data} días`); rerender();
 };
+/* buscador del panel: filtra mientras escribes sin perder el foco */
+document.addEventListener('input', e => {
+  if (e.target.id !== 'al-q' || !S.al) return;
+  S.al.q = e.target.value;
+  const pos = e.target.selectionStart;
+  rerender();
+  const x = document.getElementById('al-q');
+  if (x) { x.focus(); try { x.setSelectionRange(pos, pos); } catch (er) { /* */ } }
+});
 
 /* ===== Cuentas (solo versión web): registro con verificación del correo y progreso en la nube ===== */
 const plazoTxt = d => (d % 365 === 0 ? (d === 365 ? '1 año' : `${d / 365} años`) : d % 30 === 0 ? `${d / 30} meses` : `${d} días`);
