@@ -580,6 +580,43 @@ label.small{display:grid;gap:4px;color:var(--ink-2)}
 .amigo-cod{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .amigo-cod .ref{font-size:20px;margin-right:auto}
 
+/* ===== Ordenador ancho: aprovechar la pantalla ===== */
+.auth-pros{display:none}
+@media (min-width:1000px){
+.auth{max-width:1040px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,500px);grid-template-rows:auto auto;column-gap:80px;align-items:center;align-content:center;min-height:100vh;min-height:100dvh;padding:48px 0}
+.auth-head{grid-column:1;grid-row:1 / span 2;align-self:center;text-align:left;margin:0}
+.auth-head svg{width:72px;height:72px}
+.auth-head h1{margin:18px 0 8px;font-size:48px;line-height:1.05}
+.auth-head p{font-size:18px}
+.auth-pros{display:block;list-style:none;margin:28px 0 0;padding:0}
+.auth-pros li{position:relative;padding:12px 0 12px 30px;border-top:1px solid var(--rule);font-size:16px;color:var(--ink)}
+.auth-pros li:last-child{border-bottom:1px solid var(--rule)}
+.auth-pros li::before{content:'';position:absolute;left:4px;top:19px;width:10px;height:10px;border-radius:50%;border:2px solid var(--magenta)}
+.auth>.panel{grid-column:2;grid-row:1;padding:24px}
+.auth-legal{grid-column:2;grid-row:2;margin:14px 0 0}
+}
+@media (min-width:1100px){
+#app{grid-template-columns:240px minmax(0,1fr)}
+.top,main{max-width:1080px}
+/* fichas y preguntas: ancho de lectura cómodo */
+#app:has(main .q,main .lcard,main .tfcard,main .opt)>:is(.top,main){max-width:820px}
+/* listas de etapas, repaso y exámenes en dos columnas */
+main:has(> .stage){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-content:start}
+main:has(> .stage)>:not(.stage){grid-column:1 / -1}
+/* portada: primeros pasos y sesión de hoy lado a lado; temas en dos columnas */
+main:has(> .guia):has(> .hoy){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-content:start}
+main:has(> .guia):has(> .hoy)>*{grid-column:1 / -1}
+main:has(> .guia):has(> .hoy)>.guia,main:has(> .guia):has(> .hoy)>.hoy{grid-column:auto;margin-top:16px;align-self:stretch}
+.route{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
+.route>.wp:nth-child(2){border-top:0}
+/* claves: filas en dos columnas */
+.panel.crows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
+.panel.crows>.crow:nth-child(2){border-top:0}
+/* hoja de respuestas del simulacro: casillas pequeñas */
+.qgrid{grid-template-columns:repeat(auto-fill,minmax(46px,1fr))}
+.qgrid button{aspect-ratio:auto;height:44px}
+}
+
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
 </head>
@@ -3188,7 +3225,7 @@ ${c.enlace ? `<p class="auth-alt"><a href="${fv(c.enlace)}" target="_blank" rel=
     document.body.classList.add('locked');
     document.getElementById('top').innerHTML = '';
     document.getElementById('tabs').innerHTML = '';
-    document.getElementById('view').innerHTML = `<section class="auth"><div class="auth-head">${ICONS.rose}<h1>Rumbo al examen</h1><p class="muted">App de estudio de las titulaciones náuticas de recreo</p></div><div class="panel"><h2>${title}</h2>${html}</div><p class="auth-legal"><a href="/legal.html#aviso">Aviso legal</a> · <a href="/legal.html#privacidad">Privacidad</a> · <a href="/legal.html#cookies">Cookies</a>${this.precio ? ' · <a href="/legal.html#condiciones">Condiciones de compra</a>' : ''}</p></section>`;
+    document.getElementById('view').innerHTML = `<section class="auth"><div class="auth-head">${ICONS.rose}<h1>Rumbo al examen</h1><p class="muted">App de estudio de las titulaciones náuticas de recreo</p><ul class="auth-pros"><li>Temario redactado con la normativa vigente del BOE</li><li>Preguntas oficiales de examen con su plantilla de respuestas</li><li>Simulacros cronometrados y repaso de tus fallos</li><li>Tu progreso, sincronizado entre el móvil y el ordenador</li></ul></div><div class="panel"><h2>${title}</h2>${html}</div><p class="auth-legal"><a href="/legal.html#aviso">Aviso legal</a> · <a href="/legal.html#privacidad">Privacidad</a> · <a href="/legal.html#cookies">Cookies</a>${this.precio ? ' · <a href="/legal.html#condiciones">Condiciones de compra</a>' : ''}</p></section>`;
   },
   form() {
     const e = esc(this.email), msg = (this.err ? `<p class="auth-err" role="alert">${esc(this.err)}</p>` : '') + (this.info ? `<p class="auth-info" role="status">${esc(this.info)}</p>` : '');
