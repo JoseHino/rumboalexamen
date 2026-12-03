@@ -3,8 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Rumbo al examen</title>
-<meta name="description" content="App de estudio no oficial de las titulaciones náuticas de recreo (PNB, PER, Patrón de Yate, Capitán de Yate y PPER): temas jugables, preguntas oficiales y simulacros.">
+<title>Rumbo al examen · App para estudiar exámenes náuticos</title>
+<meta name="description" content="App de estudio no oficial de las titulaciones náuticas de recreo (PNB, PER y PPER; Patrón de Yate y Capitán de Yate, próximamente): temas jugables, preguntas oficiales de examen y simulacros.">
+<link rel="canonical" href="https://rumboalexamen.es/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rumbo al examen">
+<meta property="og:title" content="Rumbo al examen · App para estudiar exámenes náuticos">
+<meta property="og:description" content="Temario, preguntas oficiales de examen y simulacros cronometrados para las titulaciones náuticas de recreo.">
+<meta property="og:url" content="https://rumboalexamen.es/">
+<meta property="og:image" content="https://rumboalexamen.es/captura-pper.jpg">
+<meta property="og:locale" content="es_ES">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Rumbo al examen", "url": "https://rumboalexamen.es/", "applicationCategory": "EducationalApplication", "operatingSystem": "Web, Android, iOS", "inLanguage": "es", "description": "App de estudio no oficial para los exámenes de titulaciones náuticas de recreo (PNB, PER y PPER): temario, preguntas oficiales de examen y simulacros."}</script>
 <meta name="theme-color" content="#F3F4F6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111315" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -583,8 +592,8 @@ label.small{display:grid;gap:4px;color:var(--ink-2)}
 /* ===== Ordenador ancho: aprovechar la pantalla ===== */
 .auth-pros{display:none}
 @media (min-width:1000px){
-.auth{max-width:1040px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,500px);grid-template-rows:auto auto;column-gap:80px;align-items:center;align-content:center;min-height:100vh;min-height:100dvh;padding:48px 0}
-.auth-head{grid-column:1;grid-row:1 / span 2;align-self:center;text-align:left;margin:0}
+.auth{max-width:1040px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,500px);grid-template-rows:auto auto auto;column-gap:80px;align-items:center;align-content:center;min-height:100vh;min-height:100dvh;padding:48px 0}
+.auth-head{grid-column:1;grid-row:1 / span 3;align-self:center;text-align:left;margin:0}
 .auth-head svg{width:72px;height:72px}
 .auth-head h1{margin:18px 0 8px;font-size:48px;line-height:1.05}
 .auth-head p{font-size:18px}
@@ -593,7 +602,8 @@ label.small{display:grid;gap:4px;color:var(--ink-2)}
 .auth-pros li:last-child{border-bottom:1px solid var(--rule)}
 .auth-pros li::before{content:'';position:absolute;left:4px;top:19px;width:10px;height:10px;border-radius:50%;border:2px solid var(--magenta)}
 .auth>.panel{grid-column:2;grid-row:1;padding:24px}
-.auth-legal{grid-column:2;grid-row:2;margin:14px 0 0}
+.auth-legal{grid-column:2;grid-row:3;margin:6px 0 0}
+.auth-guias{grid-row:2;margin-top:14px}
 }
 @media (min-width:1100px){
 #app{grid-template-columns:240px minmax(0,1fr)}
@@ -616,6 +626,9 @@ main:has(> .guia):has(> .hoy)>.guia,main:has(> .guia):has(> .hoy)>.hoy{grid-colu
 .qgrid{grid-template-columns:repeat(auto-fill,minmax(46px,1fr))}
 .qgrid button{aspect-ratio:auto;height:44px}
 }
+
+.auth-guias{margin-bottom:0}
+.auth-guias+.auth-legal{margin-top:6px}
 
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
@@ -3225,7 +3238,7 @@ ${c.enlace ? `<p class="auth-alt"><a href="${fv(c.enlace)}" target="_blank" rel=
     document.body.classList.add('locked');
     document.getElementById('top').innerHTML = '';
     document.getElementById('tabs').innerHTML = '';
-    document.getElementById('view').innerHTML = `<section class="auth"><div class="auth-head">${ICONS.rose}<h1>Rumbo al examen</h1><p class="muted">App de estudio de las titulaciones náuticas de recreo</p><ul class="auth-pros"><li>Temario redactado con la normativa vigente del BOE</li><li>Preguntas oficiales de examen con su plantilla de respuestas</li><li>Simulacros cronometrados y repaso de tus fallos</li><li>Tu progreso, sincronizado entre el móvil y el ordenador</li></ul></div><div class="panel"><h2>${title}</h2>${html}</div><p class="auth-legal"><a href="/legal.html#aviso">Aviso legal</a> · <a href="/legal.html#privacidad">Privacidad</a> · <a href="/legal.html#cookies">Cookies</a>${this.precio ? ' · <a href="/legal.html#condiciones">Condiciones de compra</a>' : ''}</p></section>`;
+    document.getElementById('view').innerHTML = `<section class="auth"><div class="auth-head">${ICONS.rose}<h1>Rumbo al examen</h1><p class="muted">App de estudio de las titulaciones náuticas de recreo</p><ul class="auth-pros"><li>Temario redactado con la normativa vigente del BOE</li><li>Preguntas oficiales de examen con su plantilla de respuestas</li><li>Simulacros cronometrados y repaso de tus fallos</li><li>Tu progreso, sincronizado entre el móvil y el ordenador</li></ul></div><div class="panel"><h2>${title}</h2>${html}</div><p class="auth-legal auth-guias">Guías del examen: <a href="/pnb/">PNB</a> · <a href="/per/">PER</a> · <a href="/pper/">PPER</a></p><p class="auth-legal"><a href="/legal.html#aviso">Aviso legal</a> · <a href="/legal.html#privacidad">Privacidad</a> · <a href="/legal.html#cookies">Cookies</a>${this.precio ? ' · <a href="/legal.html#condiciones">Condiciones de compra</a>' : ''}</p></section>`;
   },
   form() {
     const e = esc(this.email), msg = (this.err ? `<p class="auth-err" role="alert">${esc(this.err)}</p>` : '') + (this.info ? `<p class="auth-info" role="status">${esc(this.info)}</p>` : '');
