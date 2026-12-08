@@ -801,6 +801,9 @@ main:has(> .guia):has(> .hoy)>.guia,main:has(> .guia):has(> .hoy)>.hoy{grid-colu
 .auth select:focus{outline:2px solid var(--magenta);outline-offset:1px}
 .ccsel{margin-top:16px;border-color:var(--magenta)}
 .parte-cab{margin:4px 0 6px;font-weight:700;font-size:16px}.parte-cab span{display:inline-block;background:var(--magenta-soft);color:var(--magenta);font-size:12px;padding:2px 8px;border-radius:5px;margin-right:6px;vertical-align:1px}
+.vercomo{margin-top:16px;border-style:dashed}
+.ctop{margin:0;padding-left:20px}.ctop li{padding:6px 0;border-bottom:1px solid var(--rule)}.ctop li:last-child{border:0}
+.ctop li{display:list-item}.ctop li>.grow{display:inline-block;width:calc(100% - 4px)}
 
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
@@ -1211,7 +1214,7 @@ function tab(v) {
   if (v === 'log') v = 'home';
   leave(() => { clearTimers(); S = {}; NAV.stack = [{ v, p: {} }]; render(true); }); }
 const TABS = [['home', 'Inicio', 'home'], ['temario', 'Temario', 'route'], ['claves', 'Claves', 'key'], ['tests', 'Tests', 'review'], ['info', 'Examen', 'info']]
-  .filter(t => t[0] !== 'claves' || (DATA.claves && DATA.claves.length));
+  .filter(t => t[0] !== 'claves' || (DATA.claves && DATA.claves.length) || CCAAS.length);
 function tabOf(v, p) { const t = VIEWS[v] && VIEWS[v].tab; return (typeof t === 'function' ? t(p || {}) : t) || v; }
 function topChip() { return S.clock ? `<span class="chip clock" id="clock">${S.clock}</span>` : `<span class="chip" id="xpchip" title="Nota estimada sobre ${EXAM.questions}">${chipTxt()}</span>`; }
 function updateTopChip() { const c = document.getElementById('xpchip'); if (c) c.textContent = chipTxt(); }
@@ -1260,7 +1263,7 @@ function confirmBox(o, onOk) {
 /* --- acciones comunes --- */
 ACT.back = () => back();
 ACT.tab = d => tab(d.v);
-ACT.go = d => go(d.v, { t: d.t ? +d.t : undefined, c: d.c, k: d.k, ...(d.parte != null ? { parte: +d.parte } : {}) });
+ACT.go = d => go(d.v, { t: d.t ? +d.t : undefined, c: d.c, k: d.k, ...(d.parte != null ? { parte: +d.parte } : {}), ...(d.i != null ? { i: +d.i } : {}) });
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (!el || el.disabled) return;
@@ -1314,6 +1317,7 @@ VIEWS.home = {
   </div>
   <p class="rank">${notaTexto(ne)}</p>
 </section>
+${typeof verComoBar === 'function' ? verComoBar() : ''}
 ${bienvenida()}
 ${sesionHoy()}
 ${planResumen()}
@@ -1455,6 +1459,7 @@ VIEWS.lesson = {
   render(p) {
     const t = TOPIC[p.t];
     // un tema con partes se lee por partes: si no se dice cuál, la primera sin terminar
+    if (p.i != null && S.i == null && t.cards[p.i]) { S.i = p.i; if (t.partes) p.parte = t.cards[p.i].parte; } // abrir en una ficha concreta (desde Claves)
     if (t.partes && p.parte == null) { const j = t.partes.findIndex(x => vistasEn(p.t, x.desde, x.hasta) < x.hasta - x.desde + 1); p.parte = j < 0 ? 0 : j; }
     const R = rango(p.t, p.parte), n = R.n;
     if (S.end) return lessonEnd(p.t);
@@ -2145,6 +2150,7 @@ function pickReview(k, t) {
     const box = q => (P.L[q.id] ? P.L[q.id][0] : 0);
     return shuffle(vigentesDe(t)).sort((a, b) => box(a) - box(b)).slice(0, TANDA);
   }
+  if (k === 'repc') { const box = q => (P.L[q.id] ? P.L[q.id][0] : 0); return shuffle(repcIds(t)).sort((a, b) => box(a) - box(b)).slice(0, 20); }
   if (k === 'rep' || k === 'tema' || k === 'doble') {
     const box = q => (P.L[q.id] ? P.L[q.id][0] : 0);
     return shuffle(clavePickIds(k, t)).sort((a, b) => box(a) - box(b)).slice(0, 20);
@@ -2158,7 +2164,7 @@ function pickReview(k, t) {
 }
 VIEWS.reviewRun = {
   tab: p => (['rep', 'tema', 'doble'].includes(p.k) ? 'claves' : 'tests'),
-  title: p => (p.k === 'mk' ? 'Preguntas marcadas' : p.k === 'fallos' ? (p.t ? 'Fallos del tema ' + p.t : 'Mis fallos') : p.k === 'vig' ? 'Tema ' + p.t + ' · Test oficial' : p.k === 'rep' ? 'Las que se repiten' : p.k === 'doble' ? 'Temas que valen 2' : p.k === 'tema' ? 'Oficiales del tema ' + p.t : p.k === 'bank' ? 'Banco oficial' : p.k === 'fails' ? 'Repaso de fallos' : 'Repaso'),
+  title: p => (p.k === 'mk' ? 'Preguntas marcadas' : p.k === 'fallos' ? (p.t ? 'Fallos del tema ' + p.t : 'Mis fallos') : p.k === 'vig' ? 'Tema ' + p.t + ' · Test oficial' : p.k === 'rep' || p.k === 'repc' ? 'Las que se repiten' : p.k === 'doble' ? 'Temas que valen 2' : p.k === 'tema' ? 'Oficiales del tema ' + p.t : p.k === 'bank' ? 'Banco oficial' : p.k === 'fails' ? 'Repaso de fallos' : 'Repaso'),
   render(p) {
     if (!S.items) Object.assign(S, { kind: 'review', items: pickReview(p.k, p.t).map(q => present(q)), i: 0, ok: 0 });
     if (!S.items.length) return `<div class="empty">${ICONS.anchor}<p>${p.k === 'mk' ? 'No tienes preguntas marcadas.' : p.k === 'fallos' ? 'No te quedan fallos pendientes. ¡Buen trabajo!' : 'Este tema no tiene preguntas oficiales vigentes.'}</p></div>`;
@@ -4310,6 +4316,125 @@ ${c.lugar ? `<dt>Lugar</dt><dd>${esc(c.lugar)}</dd>` : ''}
 ${c.matricula_desde ? `<dt>Matrícula</dt><dd>Del ${d(c.matricula_desde)} al ${d(c.matricula_hasta)}</dd>` : ''}
 ${c.enlace ? `<dt>Fuente</dt><dd>${ext(c.enlace, 'Publicación oficial')}</dd>` : ''}</dl></div>`).join('')}`;
 }
+
+/* ===== Claves por comunidad: lo que más cae en los exámenes de cada administración =====
+   Se calcula en la app con los exámenes oficiales de la comunidad del alumno (no hay nada escrito a mano):
+   · cada pregunta oficial se asigna a la ficha del temario que mejor la explica (palabras en común);
+   · se cuenta en cuántos exámenes de la comunidad ha salido cada ficha y cada respuesta;
+   · «sube» = pesa bastante más en los exámenes de los dos últimos años que en los anteriores. */
+const CLV = {};
+const VACIA_CL = new Set('para como esta este esto estos estas entre sobre desde hasta cuando donde cual cuales debe deben puede pueden tiene tienen otra otro otras otros todas todos cada mismo misma segun siguiente siguientes respuesta correcta indique señale señala cuál qué será serán dicho dicha caso casos forma manera parte partes según'.split(' '));
+const tokCl = s => new Set(normEx(s).split(' ').filter(w => (w.length > 3 && !VACIA_CL.has(w)) || /\d/.test(w)));
+function clavesDe(cc) {
+  if (CLV[cc]) return CLV[cc];
+  // se cuenta por convocatoria (fecha de examen): los modelos A/B, turnos o islas de una misma convocatoria son un solo examen
+  const reps = DATA.replicas.filter(r => r.ccaa === cc);
+  const ses = r => String(r.fecha || r.conv);
+  const exQ = {}; // id de pregunta -> convocatorias de la comunidad en que salió
+  reps.forEach(r => r.ids.forEach(id => (exQ[id] = exQ[id] || new Set()).add(ses(r))));
+  const anio = Object.fromEntries(reps.map(r => [ses(r), +String(r.fecha || '').slice(0, 4) || 0]));
+  const ult = Math.max(0, ...Object.values(anio)), corte = ult - 1; // «recientes»: los dos últimos años con exámenes
+  const temas = {};
+  for (const T of TOPICS) {
+    const qs = (BYT[T.id] || []).filter(q => q.src === 'oficial' && sirve(q) && exQ[q.id]);
+    const exT = new Set(qs.flatMap(q => [...exQ[q.id]]));
+    const fT = T.cards.map(c => tokCl(c.t + ' ' + c.b + ' ' + (c.tip || '')));
+    const fichas = T.cards.map(() => ({ n: 0, rec: 0, ant: 0, ids: [] }));
+    let tot = 0, totRec = 0, totAnt = 0;
+    const resp = {};
+    for (const q of qs) {
+      const tq = tokCl(q.q + ' ' + q.o[q.a]);
+      let mejor = -1, sc = 0;
+      fT.forEach((f, i) => { let k = 0; tq.forEach(w => { if (f.has(w)) k++; }); const s = k / Math.sqrt(tq.size || 1); if (k >= 2 && s > sc) { sc = s; mejor = i; } });
+      const ex = [...exQ[q.id]], n = ex.length, nr = ex.filter(c => anio[c] >= corte).length;
+      tot += n; totRec += nr; totAnt += n - nr;
+      if (mejor >= 0) { const f = fichas[mejor]; f.n += n; f.rec += nr; f.ant += n - nr; f.ids.push(q.id); }
+      // respuestas genéricas («todas las anteriores», «ninguna»…): solo cuentan si se repite la misma pregunta
+      const a0 = normEx(q.o[q.a]), gen = /anterior|todas las|ninguna de|ambas|las dos|son correctas|es correcta/.test(a0);
+      const k = gen ? normEx(q.q).slice(0, 90) + ' | ' + a0 : a0;
+      if (a0.length >= 3) { const r = resp[k] = resp[k] || { ex: new Set(), qs: [] }; ex.forEach(c => r.ex.add(c)); r.qs.push(q); }
+    }
+    const top = fichas.map((f, i) => ({ i, ...f, pct: tot ? f.n / tot : 0, sube: totRec >= 6 && totAnt >= 6 && f.rec / totRec - f.ant / totAnt > 0.07 }))
+      .filter(f => f.n).sort((a, b) => b.n - a.n);
+    const rs = Object.values(resp).map(r => ({ n: r.ex.size, q: r.qs.sort((a, b) => (exQ[b.id].size - exQ[a.id].size))[0], qs: r.qs }))
+      .filter(r => r.n >= 2).sort((a, b) => b.n - a.n);
+    temas[T.id] = { nEx: exT.size, nQ: qs.length, top, rs, rep: qs.filter(q => exQ[q.id].size >= 2) };
+  }
+  const anios = Object.values(anio).filter(Boolean);
+  return (CLV[cc] = { cc, nEx: new Set(reps.map(ses)).size, nMod: reps.length, desde: anios.length ? Math.min(...anios) : null, hasta: ult || null, temas, exQ });
+}
+// números de pregunta de cada tema en el examen (los temas van en el orden del examen)
+function posTema(t) {
+  let a = 1; for (const T of TOPICS) { if (T.id === t) return T.weight > 1 ? `${a}-${a + T.weight - 1}` : `${a}`; a += T.weight; }
+  return '';
+}
+const pctTxt = x => `${Math.round(x * 100)} %`;
+const barCl = x => `<span class="cbar" aria-hidden="true"><i style="width:${Math.max(3, Math.round(x * 100))}%"></i></span>`;
+const esAdminApp = () => typeof AUTH !== 'undefined' && AUTH && AUTH.admin;
+// el administrador ve la app como la vería un alumno de cada comunidad
+function verComoBar() {
+  if (!esAdminApp() || !CCAAS.length) return '';
+  const orden = Object.keys(ADMIN_NOMBRE).sort((a, b) => ccaaNombre(a).localeCompare(ccaaNombre(b), 'es'));
+  return `<div class="panel vercomo"><b>Ver como</b> <span class="small muted">(solo lo ves tú, como administrador)</span>
+<div class="ccrow" role="group" aria-label="Ver la app como un alumno de">${orden.map(c => `<button class="chip${c === P.ccaa ? ' on' : ''}" data-act="convCcaa" data-k="${c}" aria-pressed="${c === P.ccaa}">${esc(ccaaNombre(c))}${CCAAS.includes(c) ? '' : ' ·'}</button>`).join('')}</div>
+<p class="small muted" style="margin:6px 0 0">Las marcadas con · no tienen exámenes publicados de este curso.</p></div>`;
+}
+function clavesHoja() {
+  const cc = miCcaa();
+  if (!cc) return `${verComoBar()}<div class="panel" style="margin-top:16px"><p style="margin:0">${tieneCcaa() ? `${esc(ccaaNombre(P.ccaa))} no publica sus exámenes, así que no hay estadística de lo que cae allí.` : 'Elige dónde te examinas para ver lo que cae en tu comunidad.'} Puedes cambiar la comunidad en Tu progreso y ajustes.</p></div>`;
+  const D = clavesDe(cc);
+  const top10 = TOPICS.flatMap(T => D.temas[T.id].rs.slice(0, 4).map(r => ({ t: T.id, ...r }))).sort((a, b) => b.n - a.n).slice(0, 10);
+  const nRep = TOPICS.reduce((s, T) => s + D.temas[T.id].rep.length, 0);
+  return `${verComoBar()}
+<div class="panel" style="margin-top:16px">
+  <p class="lead" style="margin:0">Lo que cae en los exámenes de <b>${esc(ccaaNombre(cc))}</b>, sacado de sus <b>${D.nEx} convocatorias</b>${D.desde ? ` (${D.desde === D.hasta ? D.desde : `${D.desde}-${D.hasta}`})` : ''}${D.nMod > D.nEx ? `, ${D.nMod} exámenes contando sus modelos` : ''}. Tema a tema, en el orden del examen: qué parte del temario pesa más y qué respuestas se repiten.</p>
+  ${nRep ? `<div class="btnrow" style="margin-top:12px"><button class="btn mag" data-act="go" data-v="reviewRun" data-k="repc">Practicar las que se repiten (${nRep})</button></div>` : ''}
+</div>
+${top10.length ? `<div class="label">Las 10 respuestas que más se repiten en ${esc(ccaaNombre(cc))}</div>
+<div class="panel"><ol class="ctop">${top10.map(r => `<li><span class="grow"><span class="small muted">Tema ${r.t} · ${esc(stemShort(r.q.q))}</span><br><b>${esc(ansShort(r.q.o[r.q.a]))}</b></span><span class="cn">${barCl(r.n / Math.max(1, D.temas[r.t].nEx))}${r.n} de ${D.temas[r.t].nEx}</span></li>`).join('')}</ol></div>` : ''}
+<div class="label">Pregunta a pregunta</div>
+<div class="hoja">${TOPICS.map(T => {
+  const x = D.temas[T.id], f = x.top.slice(0, 2), r = x.rs[0];
+  return `<button class="hq" data-act="go" data-v="claveC" data-t="${T.id}">
+  <span class="hq-n" aria-label="Pregunta ${posTema(T.id)}">${posTema(T.id)}</span>
+  <span class="grow"><span class="hq-t">Tema ${T.id} · <b>${esc(T.title)}</b>${T.weight > 1 ? ` <span class="tag">${T.weight} preguntas</span>` : ''}</span>
+  ${f.length ? `<span class="hq-k">Lo que más cae:</span><ul class="hq-l">${f.map(y => `<li>${esc(T.cards[y.i].t)} <span class="hq-f">${pctTxt(y.pct)}${y.sube ? ' · sube' : ''}</span></li>`).join('')}</ul>` : '<span class="small muted">Sin preguntas de este tema en sus exámenes.</span>'}
+  ${r ? `<span class="hq-r">Se repite: ${esc(ansShort(r.q.o[r.q.a]))} (${r.n} de ${x.nEx})</span>` : ''}</span>
+  <span class="chev" aria-hidden="true">›</span></button>`;
+}).join('')}</div>`;
+}
+VIEWS.claveC = {
+  tab: 'claves',
+  title: p => `Pregunta ${posTema(p.t)}`,
+  render(p) {
+    const cc = miCcaa(); if (!cc) return clavesHoja();
+    const T = TOPIC[p.t], x = clavesDe(cc).temas[p.t], nom = ccaaNombre(cc);
+    const prev = TOPIC[p.t - 1], next = TOPIC[p.t + 1];
+    return `<div class="panel" style="margin-top:16px"><div class="row" style="align-items:flex-start"><span class="cpos lg">${posTema(p.t)}</span><div class="grow"><h2 class="ctitle">${esc(T.title)}</h2>
+<p class="small muted" style="margin:0">${x.nEx} convocatorias de ${esc(nom)} con preguntas de este tema · ${plural(x.nQ, 'pregunta distinta', 'preguntas distintas')}</p></div></div></div>
+<div class="label">Qué parte del temario cae más</div>
+${x.top.length ? `<div class="panel"><ul class="ckeys">${x.top.slice(0, 8).map(y => `<li><span class="grow"><b>${esc(T.cards[y.i].t)}</b>${y.sube ? ' <span class="tag">sube</span>' : ''}<span class="cn">${barCl(y.pct)}${pctTxt(y.pct)} de lo que cae en este tema</span>
+<button class="link small" data-act="go" data-v="lesson" data-t="${p.t}" data-i="${y.i}">Ver la ficha ›</button></span></li>`).join('')}</ul>
+<p class="small muted" style="margin:8px 0 0">Porcentaje de las veces que ha salido algo de este tema en ${esc(nom)}. «Sube»: pesa más en los dos últimos años.</p></div>` : '<p class="small muted">No hay preguntas de este tema en sus exámenes.</p>'}
+<div class="label">Respuestas que se repiten</div>
+${x.rs.length ? x.rs.slice(0, 12).map(r => `<div class="panel cgrp"><div class="cq-q">${esc(r.q.q)}</div><div class="cq-a"><span aria-hidden="true">✓</span> ${esc(r.q.o[r.q.a])}</div>
+<p class="small muted" style="margin:6px 0 0">${barCl(r.n / Math.max(1, x.nEx))}En ${r.n} de ${x.nEx} convocatorias${r.qs.length > 1 ? ` · preguntada de ${r.qs.length} formas` : ''}</p></div>`).join('') : '<p class="small muted">Ninguna respuesta se repite todavía en sus exámenes.</p>'}
+<div class="stack" style="margin-top:12px">
+  ${x.rep.length ? `<button class="btn mag wide" data-act="go" data-v="reviewRun" data-k="repc" data-t="${p.t}">Practicar las ${x.rep.length} que se repiten</button>` : ''}
+  <button class="btn ghost wide" data-act="go" data-v="reviewRun" data-k="vig" data-t="${p.t}">Test con todas sus preguntas oficiales</button>
+</div>
+<div class="cnav">${prev ? `<button class="btn ghost" data-act="cgoC" data-t="${prev.id}">‹ Pregunta ${posTema(prev.id)}</button>` : '<span></span>'}${next ? `<button class="btn ghost" data-act="cgoC" data-t="${next.id}">Pregunta ${posTema(next.id)} ›</button>` : '<span></span>'}</div>`;
+  },
+};
+ACT.cgoC = d => { clearTimers(); S = {}; NAV.stack[NAV.stack.length - 1] = { v: 'claveC', p: { t: +d.t } }; render(true); };
+// preguntas de su comunidad que han salido en dos o más de sus convocatorias
+function repcIds(t) {
+  const cc = miCcaa(); if (!cc) return [];
+  const D = clavesDe(cc);
+  return TOPICS.filter(T => !t || T.id === t).flatMap(T => D.temas[T.id].rep);
+}
+// en los cursos por comunidades, «Claves» es esta hoja
+if (CCAAS.length) { const r0 = VIEWS.claves.render; VIEWS.claves.render = function () { return CCAAS.length ? clavesHoja() : r0.apply(this, arguments); }; VIEWS.claves.title = 'Claves de tu examen'; }
 
 /* ===== Panel de alumnos (solo administrador): aprobar solicitudes y controlar hasta cuándo tiene acceso cada uno ===== */
 const AL_DIA = 864e5;
