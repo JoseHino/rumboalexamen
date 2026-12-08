@@ -681,6 +681,126 @@ main:has(> .guia):has(> .hoy)>.guia,main:has(> .guia):has(> .hoy)>.hoy{grid-colu
 .esq-flujo span{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:6px 9px;font-weight:600}
 .esq-flujo b{color:var(--magenta)}
 
+/* ===== Entrenador de carta ===== */
+.cenun{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.cenun p{margin:0;font-size:15.5px;line-height:1.55}
+.cmapbox{position:relative;width:100%;height:min(58vh,560px);border:1px solid #9aa3ad;border-radius:8px;overflow:hidden;background:#f4f8fb;touch-action:none;user-select:none;-webkit-user-select:none}
+.carta .cmap{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.carta .cmarco{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.carta .agua{fill:#f2f7fb}
+.carta .tierra path{fill:#efe3c2;stroke:#7a6a48;stroke-width:1;vector-effect:non-scaling-stroke}
+.carta .iso path{fill:none;stroke-width:.8;vector-effect:non-scaling-stroke}
+.carta .iso .z10 path{stroke:#9cc4e4}.carta .iso .z20 path{stroke:#a9cbe6;stroke-dasharray:4 3}
+.carta .iso .z50 path{stroke:#b4d2ea}.carta .iso .z100 path{stroke:#c3dbee}.carta .iso .z200 path{stroke:#cfe2f1;stroke-dasharray:6 3}.carta .iso .z500 path{stroke:#dbe8f4}
+.carta .faro .dest{fill:#c2007a;opacity:.9}
+.carta .faro .pto{fill:#fff;stroke:#111;stroke-width:1}
+.carta .faro .fn{font-family:var(--f-ui);fill:#1d2228;paint-order:stroke;stroke:#f2f7fb;stroke-width:3px;stroke-linejoin:round}
+.carta .faro .fn .n{font-size:10.5px;font-weight:700}.carta .faro .fn .l{font-size:8.5px;fill:#a1005f;font-style:italic}
+.carta .rosa .rc{fill:none;stroke:#7d2a7a;stroke-width:1;vector-effect:non-scaling-stroke}.carta .rosa .rc2{fill:none;stroke:#7d2a7a;stroke-width:.6;vector-effect:non-scaling-stroke}
+.carta .rosa .rt{stroke:#7d2a7a;stroke-width:.8;vector-effect:non-scaling-stroke}.carta .rosa .rl{fill:#7d2a7a;font-weight:700;font-family:var(--f-ui)}.carta .rosa .rn{fill:#7d2a7a}
+.carta .cmarco .mf{fill:rgba(255,255,255,.92)}
+.carta .cmarco .mb{fill:#1d2228}.carta .cmarco .mt{stroke:#1d2228;stroke-width:1}
+.carta .cmarco .ml{font:600 10px var(--f-mono);fill:#1d2228;paint-order:stroke;stroke:rgba(255,255,255,.9);stroke-width:3px}
+.carta .cmarco .lv text{font:700 12px var(--f-mono);fill:#fff}.carta .cmarco .lv rect{fill:#c2007a}
+/* trazos */
+.carta .ln{stroke-width:2.2;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke:#1d2228}
+.carta .ln.dem{stroke:#0b4ea2}.carta .ln.dem2{stroke:#7a3fc4}.carta .ln.rv{stroke:#c0262d}.carta .ln.cor{stroke:#0f8a5f}.carta .ln.ef{stroke:#e07a00}
+.carta .ln.aux{stroke:#6b7480;stroke-width:1.3}.carta .ln.nv{stroke:#1d2228}.carta .ln.nm{stroke:#0f8a5f}.carta .ln.na{stroke:#c2007a}
+.carta .ah path{fill:#1d2228}.carta .ah.rv path{fill:#c0262d}.carta .ah.cor path{fill:#0f8a5f}.carta .ah.ef path{fill:#e07a00}.carta .ah.nm path{fill:#0f8a5f}.carta .ah.na path{fill:#c2007a}
+.carta .arc{fill:none;stroke:#1d2228;stroke-width:1.6;vector-effect:non-scaling-stroke}.carta .arc.aux{stroke:#6b7480;stroke-dasharray:4 3}
+.carta .tx text{font:700 11px var(--f-mono);fill:#1d2228}.carta .tx .txb{fill:rgba(255,255,255,.88)}
+.carta .tx.dem text{fill:#0b4ea2}.carta .tx.dem2 text{fill:#7a3fc4}.carta .tx.rv text{fill:#c0262d}.carta .tx.cor text{fill:#0f8a5f}.carta .tx.ef text{fill:#e07a00}.carta .tx.nm text{fill:#0f8a5f}.carta .tx.na text{fill:#c2007a}
+.carta .mk .mkc{fill:none;stroke:#1d2228;stroke-width:1.5}.carta .mk .mkp{fill:#1d2228}
+.carta .mk.sol .mkc{stroke:#c2007a;stroke-width:2.2}.carta .mk.sol .mkp{fill:#c2007a}
+.carta .mk .mkl{font:700 12px var(--f-ui);fill:#1d2228;paint-order:stroke;stroke:#fff;stroke-width:3px}
+/* instrumentos */
+.carta .transp .tb{fill:rgba(255,255,255,.55);stroke:#5b6670;stroke-width:1}
+.carta .transp .tt{stroke:#3b444d;stroke-width:.8}.carta .transp .tl{font:600 8px var(--f-mono);fill:#3b444d}
+.carta .transp .tax{stroke:#3b444d;stroke-width:.5;stroke-dasharray:2 2}
+.carta .transp .tag{stroke:#c2007a;stroke-width:1.8}.carta .transp .tlv{font:700 13px var(--f-mono);fill:#c2007a;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.carta .compas .cpa,.carta .compas .cpb{stroke:#59616a;stroke-width:3.2;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.carta .compas .cpb{stroke:#c2007a}.carta .compas .cph{fill:#2b3138}
+.carta .compas .cpt{font-family:var(--f-mono);font-weight:700;fill:#c2007a}
+.carta .lect .lec{stroke:#c2007a;stroke-width:1.2;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.cbtns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.cbtns .chip{cursor:pointer;color:var(--ink);font-size:12.5px;padding:6px 10px}
+.copts{display:grid;gap:8px;margin-top:6px}
+.copts .opt{font-family:var(--f-mono);font-size:13.5px;text-align:left}
+.cpaso{background:var(--surface);border:1px solid var(--rule);border-left:4px solid #c2007a;border-radius:8px;padding:10px 12px;margin-top:6px;min-height:52px}
+.cpaso .cpn{font:600 11px var(--f-mono);color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.cpaso .cpt{font-size:15px;line-height:1.55}
+.linkbtn{background:none;border:0;padding:0;color:var(--magenta);text-decoration:underline;font:inherit;cursor:pointer}
+@media (prefers-color-scheme:dark){.cmapbox{border-color:#3a4148}}
+/* herramientas del alumno */
+.herr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:0 0 6px;padding:4px;background:var(--surface);border:1px solid var(--rule);border-radius:10px}
+.herr .hb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border:0;border-radius:7px;background:transparent;color:var(--ink-2);font-size:10.5px;font-weight:600;cursor:pointer;min-height:48px}
+.herr .hb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.herr .hb.on{background:var(--magenta);color:var(--on-accent)}
+.herr .hb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.clee{font-size:14px;line-height:1.45;background:var(--surface-2);border-radius:8px;padding:7px 10px;margin:0 0 6px;min-height:38px}
+.clee .tbtn{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.clee .chip{cursor:pointer;color:var(--ink);font-size:13px;padding:6px 10px}
+.clee .chip.on{background:var(--magenta);border-color:var(--magenta);color:var(--on-accent)}
+.clee .cr{display:block;margin-top:6px;font-size:13.5px}.clee .cr input{width:4.5em;font-size:16px;padding:4px 6px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);color:var(--ink)}
+.carta .cmap.conherr{cursor:crosshair}
+.carta .user .uln{stroke:#3d4650;stroke-width:1.6;vector-effect:non-scaling-stroke}
+.carta .user .ucir{fill:none;stroke:#3d4650;stroke-width:1.4;stroke-dasharray:5 3;vector-effect:non-scaling-stroke}
+.carta .user .upt circle{fill:none;stroke:#0b4ea2;stroke-width:2}.carta .user .upt line{stroke:#0b4ea2;stroke-width:1.2}
+.carta .user .upt text{font:700 11px var(--f-mono);fill:#0b4ea2;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.carta .ut .prev{fill:none;stroke:#c2007a;stroke-width:1.6;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+.carta .ut .utr .tag2{stroke:#c2007a;stroke-width:2}.carta .ut .utr .tcen{fill:rgba(194,0,122,.15);stroke:#c2007a;stroke-width:1.5}
+.carta .ut .utr{cursor:grab}
+@media (max-width:380px){.herr .hb span{font-size:9.5px}}
+/* escuadra y lupas de lectura */
+.carta .cmarco .esc .etri{fill:rgba(194,0,122,.05);stroke:rgba(194,0,122,.35);stroke-width:1}
+.carta .cmarco .esc .eleg{stroke:#c2007a;stroke-width:2.4;stroke-linecap:round}
+.carta .cmarco .esc .erect{fill:none;stroke:#c2007a;stroke-width:1.6}
+.carta .cmarco .lupa .lb{fill:#fff;stroke:#c2007a;stroke-width:1.6;filter:drop-shadow(0 2px 6px rgba(0,0,0,.22))}
+.carta .cmarco .lupa .lbar{fill:#1d2228}.carta .cmarco .lupa .ltk{stroke:#1d2228;stroke-width:1.2}
+.carta .cmarco .lupa .llb{font:600 11px var(--f-mono);fill:#1d2228}.carta .cmarco .lupa .lgr{font:700 9.5px var(--f-mono);fill:#7d858e}
+.carta .cmarco .lupa .lval{stroke:#c2007a;stroke-width:2}
+.carta .cmarco .lupa .lcon{stroke:rgba(194,0,122,.5);stroke-width:1;stroke-dasharray:3 3}
+.carta .cmarco .lupa .lv text{font:700 12.5px var(--f-mono);fill:#fff}.carta .cmarco .lupa .lv rect{fill:#c2007a}
+.clee .sitf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px;padding-top:8px;border-top:1px solid var(--rule)}
+.clee .sitr{white-space:nowrap;font-family:var(--f-mono);font-size:14px}
+.clee .sitf input{width:3.2em;font-size:16px;padding:3px 5px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);color:var(--ink);text-align:center}
+.clee .sitf input[name="lm"],.clee .sitf input[name="om"]{width:3.8em}
+/* lo que cae en el examen, dentro de las fichas */
+:root{--exam:#C8102E}
+@media (prefers-color-scheme:dark){:root{--exam:#FF7A85}}
+.lcard mark{background:none;color:var(--exam);font-weight:700;box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--exam) 35%,transparent)}
+.excae{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 0;font-size:13px;color:var(--ink-2)}
+.excae span{background:var(--exam);color:#fff;font-weight:700;font-size:11.5px;padding:2px 7px;border-radius:5px;letter-spacing:.01em}
+/* paradas de verdadero o falso */
+.vfpar{border:1px solid var(--rule);border-radius:var(--r);background:var(--surface);padding:12px 14px;margin:12px 0}
+.vfh{display:flex;align-items:center;gap:10px;margin-bottom:8px}.vfh>span:first-child{width:34px;height:23px;flex:none}.vfh>span:first-child svg{width:100%;height:100%}
+.vfh b{font-size:16px}.vfh .muted{margin-left:auto}
+.vfq{border-top:1px solid var(--rule);padding:10px 0}.vfq p{margin:0 0 8px;font-size:15.5px;line-height:1.5}
+.vfb{display:grid;grid-template-columns:1fr 1fr;gap:8px}.vfb .btn{min-height:42px}
+.vfe{font-size:14.5px;line-height:1.5;padding:8px 10px;border-radius:8px;background:var(--ok-soft)}
+.vfq.bad .vfe{background:var(--bad-soft)}
+.tbar{display:inline-block;width:64px;height:5px;border-radius:3px;background:var(--surface-2);overflow:hidden;vertical-align:middle;margin-right:6px}.tbar i{display:block;height:100%;background:var(--magenta)}
+.stage.tema{border-color:var(--magenta)}
+/* mareas */
+.cenun .cq{font-size:15.5px;line-height:1.55}
+.anu{border-collapse:collapse;margin:10px 0 2px;font-family:var(--f-mono);font-size:14px;min-width:220px}
+.anu caption{text-align:left;font-weight:700;font-size:13px;padding-bottom:4px;font-family:var(--f-ui)}.anu caption span{font-weight:400;color:var(--ink-3)}
+.anu th,.anu td{border:1px solid var(--rule);padding:4px 10px;text-align:right}.anu th{background:var(--surface-2);font-size:12px}
+.mfigbox{width:100%;border:1px solid var(--rule);border-radius:8px;background:#fff;padding:4px}
+.mfigbox svg{display:block;width:100%;height:auto}
+.mfig .mt{font:700 12px var(--f-ui);fill:#1d2228}.mfig .ms{font:600 9.5px var(--f-ui);fill:#7d858e}
+.mfig .m0{stroke:#7d858e;stroke-width:1;stroke-dasharray:4 3}.mfig .mc{fill:none;stroke:#0b4ea2;stroke-width:2.2}
+.mfig .mpt circle{fill:#0b4ea2}.mfig .mpt text,.mfig .msel text{font:600 9.5px var(--f-mono);fill:#3d4650}
+.mfig .msel circle{fill:#c2007a;stroke:#fff;stroke-width:2}.mfig .msel text{fill:#c2007a;font-weight:700}
+.mfig .mh{stroke:#c2007a;stroke-width:2}.mfig .mhv{font:700 11px var(--f-mono);fill:#1d2228}
+.mfig .mfo{fill:#b89b6a}.mfig .magua{fill:#dbeaf6}
+.mfig .bsc{fill:#8aa9c4}.mfig .bma{fill:#0b4ea2}.mfig .bpr{fill:#e07a00}
+.mfig .mpr{fill:#b35f00}.mfig .mtot{stroke:#c2007a;stroke-width:2.5}.mfig .mtv{font:800 12px var(--f-mono);fill:#c2007a}
+.stage.mal .n{color:var(--bad);border-color:var(--bad)}
+.auth select{min-height:48px;padding:0 12px;border-radius:var(--r);border:1px solid var(--rule);background:var(--bg);color:var(--ink);font:inherit;font-weight:400;font-size:16px}
+.auth select:focus{outline:2px solid var(--magenta);outline-offset:1px}
+.ccsel{margin-top:16px;border-color:var(--magenta)}
+
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
 </head>
@@ -815,6 +935,12 @@ const TOPICS = DATA.topics;
 const TOPIC = Object.fromEntries(TOPICS.map(t => [t.id, t]));
 const QUESTIONS = DATA.questions.map(q => Object.assign({}, q, { q: q.q.trim(), o: q.o.map(s => s.trim()) }));
 const QBY = Object.fromEntries(QUESTIONS.map(q => [q.id, q]));
+// comunidad donde se examina el alumno (P.ccaa): las preguntas oficiales y los simulacros se ciñen a ella
+const QCC = {};
+(DATA.replicas || []).forEach(r => r.ccaa && r.ids.forEach(id => (QCC[id] = QCC[id] || new Set()).add(r.ccaa)));
+const CCAAS = [...new Set((DATA.replicas || []).map(r => r.ccaa).filter(Boolean))];
+const miCcaa = () => (P && P.ccaa && CCAAS.includes(P.ccaa) ? P.ccaa : null);
+const deMiCcaa = q => !miCcaa() || q.src !== 'oficial' || !!(QCC[q.id] && QCC[q.id].has(miCcaa()));
 const BYT = {};
 QUESTIONS.forEach(q => (BYT[q.t] = BYT[q.t] || []).push(q));
 const STAGES = [
@@ -878,9 +1004,13 @@ function stageDone(t, k) {
   if (k === 'pairs') return !!x.pairs;
   return (x[k] == null ? -1 : x[k]) >= 60;
 }
-const topicPassed = t => (tpr(t).exam == null ? -1 : tpr(t).exam) >= 60;
+// tema aprobado: el test del tema (Tests > Por temas) con un 60 % o más; se respeta el examen de tema antiguo
+const topicPassed = t => (tpr(t).exam == null ? -1 : tpr(t).exam) >= 60 || ((P.rt || {})[t] || 0) >= 60;
+const temaLeido = t => !!tpr(t).lesson;
 const stagesDone = t => STAGES.filter(s => stageDone(t, s.k)).length;
-function nextTopic() { const t = TOPICS.find(x => !topicPassed(x.id)); return t ? t.id : null; }
+function nextTopic() { const t = TOPICS.find(x => !temaLeido(x.id) || !topicPassed(x.id)); return t ? t.id : null; }
+// lo siguiente de un tema: leer el temario o hacer su test
+const sigPaso = t => (temaLeido(t) ? { k: 'test', n: 'Test del tema' } : { k: 'lesson', n: 'Temario' });
 function nextStage(t) { const s = STAGES.find(x => !stageDone(t, x.k)); return s ? s.k : null; }
 function seaDays() { return Object.values(P.days).filter(v => v >= GOAL.dayMiles).length; }
 function trips() { return P.sims.filter(simApto).length; }
@@ -1138,8 +1268,7 @@ VIEWS.home = {
     else if (d0 < from) enrol = `<span class="tag warn">Matrícula del ${fmtDate(EXAM.enrolFrom, { day: 'numeric', month: 'long' })} al ${fmtDate(EXAM.enrolTo, { day: 'numeric', month: 'long' })}</span>`;
     else if (d0 <= to) enrol = `<span class="tag">Matrícula abierta hasta el ${fmtDate(EXAM.enrolTo, { day: 'numeric', month: 'long' })}</span>`;
     const w = (a, b) => Math.min(100, pct(a, b));
-    const ns = nt ? nextStage(nt) : null;
-    const cont = nt ? `Tema ${nt} · ${STAGES.find(s => s.k === ns).name}` : 'Todos los temas aprobados';
+    const cont = nt ? `Tema ${nt} · ${sigPaso(nt).n}` : 'Todos los temas aprobados';
     return `
 <section class="hero">
   <div class="count">${count}</div>
@@ -1151,6 +1280,7 @@ VIEWS.home = {
   </div>
   <p class="rank">${notaTexto(ne)}</p>
 </section>
+${CCAAS.length && !miCcaa() ? ccaaSelector() : ''}
 ${bienvenida()}
 ${sesionHoy()}
 ${planResumen()}
@@ -1175,7 +1305,7 @@ VIEWS.temario = {
     const passed = TOPICS.filter(t => topicPassed(t.id)).length;
     const nt = nextTopic();
     return `
-<p class="small muted" style="margin:16px 0 4px">${NT()} temas. Cada uno tiene fichas, ejercicios y un examen del tema; se aprueba con un 60 %.</p>
+<p class="small muted" style="margin:16px 0 4px">${NT()} temas${(n => n && n < NT() ? ` para las ${n} unidades del programa oficial (el reglamento de abordajes, que es la que más pesa, va en varios temas)` : '')(new Set(TOPICS.map(t => (t.ut || '').split(/[,;]/)[0].trim()).filter(x => /^UT\d+/.test(x))).size)}. En cada uno, las fichas con preguntas de verdadero o falso por el camino y, en rojo, lo que más cae en el examen. El test de cada tema está en Tests.</p>
 <h2 class="label" style="margin-top:8px">Temas <span class="muted">· ${passed} de ${NT()} aprobados</span></h2>
 <nav class="route" aria-label="Temas">
 ${TOPICS.map(t => {
@@ -1183,21 +1313,28 @@ ${TOPICS.map(t => {
   const x = tpr(t.id);
   return `<button class="wp ${t.id === nt ? 'next' : ''}" data-act="go" data-v="topic" data-t="${t.id}">
     <span class="fl">${topicFlag(t.id)}</span>
-    <span><span class="k">Tema ${t.id}</span><span class="ti">${esc(t.title)}</span>
-    <span class="me"><span class="dots" aria-label="${stagesDone(t.id)} de 5 etapas">${STAGES.map(s => `<i class="${stageDone(t.id, s.k) ? 'on' : ''}"></i>`).join('')}</span>${t.id === nt ? '<span class="tag">Siguiente</span>' : ''}</span></span>
+    <span><span class="k">Tema ${t.id}${utDe(t.id)}</span><span class="ti">${esc(t.title)}</span>
+    <span class="me"><span class="tbar" aria-label="${seenCount(t.id)} de ${t.cards.length} fichas leídas"><i style="width:${pct(seenCount(t.id), t.cards.length)}%"></i></span><span class="small muted">${seenCount(t.id)}/${t.cards.length}${(P.rt || {})[t.id] != null ? ` · test ${P.rt[t.id]} %` : ''}</span>${t.id === nt ? '<span class="tag">Siguiente</span>' : ''}</span></span>
     <span class="chev" aria-hidden="true">›</span></button>`;
 }).join('')}
 </nav>
 `;
   },
 };
+// unidad del programa oficial de cada tema; las que se reparten en varios temas, con su parte («UT6 · 2 de 3»)
+function utDe(id) {
+  const u = t => ((TOPIC[t] && TOPIC[t].ut) || '').split(/[,;]/)[0].trim();
+  const mia = u(id); if (!/^UT\d+/.test(mia)) return '';
+  const grupo = TOPICS.filter(t => u(t.id) === mia).map(t => t.id);
+  return ` · ${mia}${grupo.length > 1 ? ` (${grupo.indexOf(id) + 1} de ${grupo.length})` : ''}`;
+}
 ACT.continue = () => {
   const nt = nextTopic();
   if (!nt) { P.testsSec = 'sim'; return tab('tests'); }
-  const ns = nextStage(nt) || 'exam';
+  const sp = sigPaso(nt);
   leave(() => {
     clearTimers(); S = {};
-    NAV.stack = [{ v: 'temario', p: {} }, { v: 'topic', p: { t: nt } }, { v: ns, p: { t: nt } }];
+    NAV.stack = sp.k === 'lesson' ? [{ v: 'temario', p: {} }, { v: 'topic', p: { t: nt } }, { v: 'lesson', p: { t: nt } }] : [{ v: 'tests', p: {} }, { v: 'reviewRun', p: { t: nt, k: 'vig' } }];
     render(true);
   });
 };
@@ -1206,9 +1343,9 @@ function introPanel() {
   if ((P.intro || 0) >= 2) return '';
   return `<div class="panel" style="margin-top:16px"><b style="font-size:17px">Cómo se navega esta app</b>
 <ul class="prose small" style="margin:8px 0 0;padding-left:18px">
-<li><b>Temario:</b> los <b>${NT()} temas</b> del examen. Cada tema tiene <b>5 etapas</b>: fichas, verdadero o falso contra el reloj, parejas, cifras clave y un examen. Se aprueba con un 60 %.</li>
+<li><b>Temario:</b> los <b>${NT()} temas</b> del examen, ficha a ficha, con preguntas de verdadero o falso por el camino. En <b style="color:var(--exam)">rojo</b>, lo que más cae en los exámenes oficiales.</li>
 ${TABS.some(t => t[0] === 'claves') ? `<li><b>Claves:</b> el examen tipo, pregunta a pregunta: qué suele caer en cada número. Empieza por aquí si vas con poco tiempo.</li>` : ''}
-<li><b>Tests:</b> tres apartados: <b>por temas</b> (solo preguntas oficiales vigentes), <b>simulacros</b> (los exámenes oficiales completos, ${esc(CURSO.oficialesTxt || '')}, con su tiempo) y <b>repaso de fallos</b>.</li>
+<li><b>Tests:</b> tres apartados: <b>por temas</b> (solo preguntas oficiales vigentes; con un 60 % el tema queda aprobado), <b>simulacros</b> (los exámenes oficiales completos, ${esc(CURSO.oficialesTxt || '')}, con su tiempo) y <b>repaso de fallos</b>.</li>
 <li><b>Examen:</b> fecha de la próxima convocatoria y enlaces a las páginas oficiales para comprobarla.</li>
 <li><b>Tu progreso</b> (desde Inicio): millas, insignias, cuenta y ajustes. Lo que aciertas suma <b>millas</b>.</li>
 </ul>
@@ -1232,15 +1369,20 @@ ${t.update ? `<div class="notice"><b>Aviso a los navegantes</b>${t.update}</div>
 <div class="prose" style="margin-top:14px"><p>${t.intro}</p></div>
 <dl class="dl small">
   <dt>Entra</dt><dd style="font-weight:500">${t.scope}</dd>
-  <dt>Material</dt><dd style="font-weight:500">${t.cards.length} fichas · ${of} preguntas oficiales · ${pool.length - of} de práctica</dd>
+  <dt>Material</dt><dd style="font-weight:500">${t.cards.length} fichas · ${t.tf.length} de verdadero o falso · ${of} preguntas oficiales (en Tests)</dd>
   <dt>En el examen</dt><dd style="font-weight:500">${plural(t.weight, 'pregunta', 'preguntas')} de ${EXAM.questions}${t.ut ? ` (${esc(t.ut)})` : ' (según las convocatorias publicadas)'}</dd>
   ${links ? `<dt>BOE</dt><dd style="font-weight:500">${links}</dd>` : ''}
 </dl>
-<div class="label">Etapas</div>
-${STAGES.map((s, i) => stageBtn(p.t, s, i)).join('')}
+${temaBtn(p.t)}
+${DATA.carta && DATA.carta.tema === p.t ? cartaTema() : ''}
 ${nextT ? `<button class="btn ghost wide" style="margin-top:6px" data-act="topicJump" data-t="${nextT}">Tema ${nextT}: ${esc(TOPIC[nextT].title)} ›</button>` : ''}`;
   },
 };
+function temaBtn(t) {
+  const n = TOPIC[t].cards.length, v = seenCount(t), x = tpr(t);
+  const meta = v ? `${v} de ${n} fichas leídas${x.lesson ? ' · terminado' : ''}` : `${n} fichas y ${TOPIC[t].tf.length} preguntas de verdadero o falso`;
+  return `<button class="stage tema ${x.lesson ? 'done' : ''}" data-act="go" data-v="lesson" data-t="${t}"><span class="n">${x.lesson ? '✓' : '›'}</span><span class="grow"><b>${v && !x.lesson ? 'Seguir con el temario' : x.lesson ? 'Repasar el temario' : 'Empezar el temario'}</b><span class="s">${meta}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
+}
 function stageBtn(t, s, i) {
   const done = stageDone(t, s.k);
   const x = tpr(t);
@@ -1263,7 +1405,7 @@ ACT.retry = () => { clearTimers(); S = {}; render(true); };
 /* --- Lección: fichas --- */
 VIEWS.lesson = {
   tab: 'temario',
-  title: p => `Tema ${p.t} · Carta náutica`,
+  title: p => `Tema ${p.t} · Temario`,
   render(p) {
     const t = TOPIC[p.t];
     const n = t.cards.length;
@@ -1275,9 +1417,10 @@ VIEWS.lesson = {
     }
     if (S.list) {
       return `<div class="prog"><span>${n} fichas</span><span class="grow"></span><button class="chip" data-act="lessonList">Ficha a ficha</button></div>` +
-        t.cards.map((c, i) => cardHtml(c, i, n, true)).join('') +
+        t.cards.map((c, i) => cardHtml(c, i, n, true) + (paradaTras(p.t, i) != null ? vfBloque(p.t, paradaTras(p.t, i)) : '')).join('') +
         `<button class="btn wide" style="margin-top:16px" data-act="lessonList">Volver a ficha a ficha</button>`;
     }
+    if (S.vf != null) return vfParada(p.t, S.vf);
     const c = t.cards[S.i];
     return `
 <div class="prog"><span>${S.i + 1}/${n}</span><div class="bar"><i style="width:${pct(S.i + 1, n)}%"></i></div><button class="chip" data-act="lessonList">Ver todas</button></div>
@@ -1311,6 +1454,7 @@ function cardHtml(c, i, n, list) {
   <h3>${c.t}</h3>
   <div class="body">${c.b}</div>
   ${c.fig ? `<figure class="cfig">${c.fig}</figure>` : ''}
+  ${c.ex ? `<div class="excae"><span>Cae en el examen</span> lo marcado en rojo ha salido en ${plural(c.ex, 'pregunta oficial', 'preguntas oficiales')}</div>` : ''}
   ${c.tip ? `<div class="tip">${flagSvg('L', 'Atención')}<span><b>Ojo al examen.</b> ${c.tip}</span></div>` : ''}
   ${c.ref ? `<div class="ref">${esc(c.ref)}</div>` : ''}
 </article>`;
@@ -1326,6 +1470,8 @@ function markSeen(t, i) {
 ACT.lessonNext = () => {
   const p = cur().p;
   const n = TOPIC[p.t].cards.length;
+  if (S.vf == null && paradaTras(p.t, S.i) != null) { S.vf = paradaTras(p.t, S.i); rerender(); window.scrollTo(0, 0); return; }
+  S.vf = null;
   if (S.i < n - 1) { S.i++; rerender(); window.scrollTo(0, 0); return; }
   const x = tp(p.t);
   x.lesson = 1;
@@ -1335,17 +1481,49 @@ ACT.lessonNext = () => {
   S.end = true;
   render(true);
 };
-ACT.lessonPrev = () => { if (S.i > 0) { S.i--; rerender(); window.scrollTo(0, 0); } };
+ACT.lessonPrev = () => { if (S.vf != null) { S.vf = null; rerender(); return; } if (S.i > 0) { S.i--; rerender(); window.scrollTo(0, 0); } };
 ACT.lessonList = () => { S.list = !S.list; render(true); };
 ACT.lessonRestart = () => { S = { i: 0 }; render(true); };
 function lessonEnd(t) {
   const n = TOPIC[t].cards.length;
   const seen = seenCount(t);
-  return `<div class="result"><div class="flag pop">${topicFlag(t)}</div><h2>Carta leída</h2>
+  return `<div class="result"><div class="flag pop">${topicFlag(t)}</div><h2>Temario terminado</h2>
 <p class="muted">${seen >= n ? `Has leído las ${n} fichas del tema ${t}.` : `Llevas ${seen} de ${n} fichas leídas.`} Ahora, a ponerlo a prueba.</p></div>
-<div class="stack"><button class="btn wide" data-act="stage" data-v="tf" data-t="${t}">Siguiente etapa: Babor o estribor</button>
+<div class="stack"><button class="btn wide" data-act="go" data-v="reviewRun" data-k="vig" data-t="${t}">Hacer el test del tema (preguntas oficiales)</button>
+${TOPIC[t + 1] ? `<button class="btn ghost wide" data-act="topicJump" data-t="${t + 1}">Tema ${t + 1}: ${esc(TOPIC[t + 1].title)} ›</button>` : ''}
 <button class="btn ghost wide" data-act="lessonRestart">Repasar las fichas desde el principio</button></div>`;
 }
+
+/* --- paradas de verdadero o falso dentro del temario: cada 5 fichas, 3 preguntas; las que sobran, al final --- */
+const VF_CADA = 5, VF_N = 3;
+function paradas(t) {
+  const n = TOPIC[t].cards.length, m = TOPIC[t].tf.length, out = [];
+  let k = 0;
+  for (let i = VF_CADA - 1; i < n && k < m; i += VF_CADA) { out.push({ tras: i === n - 1 ? n - 1 : i, ids: [...Array(Math.min(VF_N, m - k)).keys()].map(j => k + j) }); k += VF_N; }
+  if (k < m) { const ult = out.find(o => o.tras === n - 1); const resto = [...Array(m - k).keys()].map(j => k + j); if (ult) ult.ids.push(...resto); else out.push({ tras: n - 1, ids: resto }); }
+  return out;
+}
+function paradaTras(t, i) { const ps = paradas(t), j = ps.findIndex(o => o.tras === i); return j < 0 ? null : j; }
+function vfBloque(t, j) {
+  const par = paradas(t)[j], T = TOPIC[t], r = (S.vfr = S.vfr || {});
+  return `<section class="vfpar"><div class="vfh"><span>${flagSvg('V', 'Verdadero o falso')}</span><b>${j === paradas(t).length - 1 && par.ids.length > VF_N ? 'Repaso final: verdadero o falso' : 'Comprueba lo que llevas: verdadero o falso'}</b></div>
+${par.ids.map(i => { const it = T.tf[i], k = t + ':' + i, a = r[k]; return `<div class="vfq ${a == null ? '' : a === it.a ? 'ok' : 'bad'}"><p>${it.s}</p>${a == null ? `<div class="vfb"><button class="btn ghost" data-act="vfResp" data-k="${k}" data-v="1">Verdadero</button><button class="btn ghost" data-act="vfResp" data-k="${k}" data-v="0">Falso</button></div>` : `<div class="vfe"><b>${a === it.a ? 'Correcto' : 'No'}: es ${it.a ? 'verdadero' : 'falso'}.</b> ${it.e}</div>`}</div>`; }).join('')}
+</section>`;
+}
+function vfParada(t, j) {
+  const ps = paradas(t), n = TOPIC[t].cards.length;
+  return `<div class="prog"><span>${S.i + 1}/${n}</span><div class="bar"><i style="width:${pct(S.i + 1, n)}%"></i></div><button class="chip" data-act="lessonList">Ver todas</button></div>
+${vfBloque(t, j)}
+<div class="btnrow"><button class="btn ghost" data-act="lessonPrev">Volver a la ficha</button><button class="btn" data-act="lessonNext">${S.i >= n - 1 ? 'Terminar el tema' : 'Seguir con las fichas'}</button></div>`;
+}
+ACT.vfResp = d => {
+  const [t, i] = d.k.split(':').map(Number), it = TOPIC[t].tf[i];
+  S.vfr = S.vfr || {}; if (S.vfr[d.k] != null) return;
+  const v = d.v === '1'; S.vfr[d.k] = v;
+  if (v === it.a) addXP(XP.tf); else buzz(60);
+  const x = tp(t); x.vf = x.vf || {}; x.vf[i] = v === it.a ? 1 : 0; save();
+  rerender();
+};
 
 /* ===== Etapas de juego: babor o estribor, amarres, cifras clave y examen del tema ===== */
 const lifeIcons = n => [0, 1, 2].map(i => ICONS.buoy.replace('<svg', `<svg class="${i < n ? '' : 'lost'}"`)).join('');
@@ -1677,10 +1855,11 @@ VIEWS.simMenu = {
     let reps = DATA.replicas, filtro = '';
     if (ccs.length > 1) {
       const nom = c => (DATA.replicas.find(r => r.ccaa === c) || {}).ccaaNombre || c;
-      const cur = ccs.includes(P.ccaa) ? P.ccaa : null;
+      const mia = miCcaa(), cur = S.ccVer && ccs.includes(S.ccVer) ? S.ccVer : mia;
       const orden = ccs.slice().sort((a, b) => nom(a).localeCompare(nom(b), 'es'));
-      filtro = `<p class="small muted" style="margin:4px 0 8px">${cur ? 'Comunidad donde te examinas:' : 'Elige dónde te vas a examinar: cada comunidad pone sus propios exámenes.'}</p>
-<div class="ccrow" role="group" aria-label="Comunidad">${orden.map(c => `<button class="chip${c === cur ? ' on' : ''}" data-act="simCcaa" data-k="${c}" aria-pressed="${c === cur}">${esc(nom(c))} <span class="muted">${DATA.replicas.filter(r => r.ccaa === c).length}</span></button>`).join('')}</div>`;
+      const chips = `<div class="ccrow" role="group" aria-label="Comunidad">${orden.map(c => `<button class="chip${c === cur ? ' on' : ''}" data-act="simCcaa" data-k="${c}" aria-pressed="${c === cur}">${esc(nom(c))}${c === mia ? ' · la tuya' : ''} <span class="muted">${DATA.replicas.filter(r => r.ccaa === c).length}</span></button>`).join('')}</div>`;
+      filtro = mia && !S.ccOtras ? `<p class="small muted" style="margin:4px 0 8px">Los exámenes de <b>${esc(nom(mia))}</b>, donde te examinas. <button class="link small" data-act="simOtras">Ver los de otras comunidades</button></p>`
+        : `<p class="small muted" style="margin:4px 0 8px">${mia ? 'Exámenes de otras comunidades (tu comunidad no cambia):' : 'Elige dónde te vas a examinar: cada comunidad pone sus propios exámenes.'}</p>${chips}`;
       reps = cur ? DATA.replicas.filter(r => r.ccaa === cur).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))) : [];
     }
     let anio = null;
@@ -1721,7 +1900,8 @@ function simIntro(p) {
 <div class="row" style="margin-top:14px"><span class="grow">Corrección</span><div class="seg" role="group" aria-label="Corrección">${[[1, 'Al momento'], [0, 'Al entregar']].map(([k, n]) => `<button class="${!!P.instant === !!k ? 'on' : ''}" data-act="simMode" data-k="${k}" aria-pressed="${!!P.instant === !!k}">${n}</button>`).join('')}</div></div>
 <button class="btn mag wide" style="margin-top:16px" data-act="simStart">Zarpar</button>`;
 }
-ACT.simCcaa = d => { P.ccaa = d.k; save(); rerender(); };
+ACT.simCcaa = d => { if (miCcaa()) { S.ccVer = d.k; rerender(); return; } P.ccaa = d.k; save(); if (typeof aplicarConvocatoria === 'function') aplicarConvocatoria(); rerender(); };
+ACT.simOtras = () => { S.ccOtras = true; rerender(); };
 ACT.simMode = d => { P.instant = d.k === '1'; save(); rerender(); };
 ACT.simStart = () => {
   S.started = true;
@@ -1831,7 +2011,14 @@ ACT.noop = () => {};
 /* --- Repaso: test de cada tema con sus preguntas oficiales vigentes --- */
 const vigente = q => q.src === 'oficial' && !(q.av && (q.av.n === 'derogada' || q.av.n === 'fuera'));
 // mientras un curso nuevo no tenga preguntas oficiales de un tema, se usan las de práctica
-const vigentesDe = t => { const v = (BYT[t] || []).filter(vigente); return v.length ? v : (BYT[t] || []).filter(q => q.src === 'practica'); };
+const MIN_CCAA = 15; // con menos preguntas de su comunidad en un tema, se completa con las de otras
+const vigentesDe = t => {
+  const todas = (BYT[t] || []).filter(vigente);
+  if (!todas.length) return (BYT[t] || []).filter(q => q.src === 'practica');
+  const mias = todas.filter(deMiCcaa);
+  if (mias.length >= MIN_CCAA || !miCcaa()) return mias;
+  const v = mias.concat(todas.filter(q => !deMiCcaa(q))); v.mezcla = mias.length; return v;
+};
 const TANDA = 20;
 // fallos pendientes: última respuesta mal (caja 1), en exámenes de tema, simulacros o tests; salen al acertarlas
 const sirve = q => !(q.av && (q.av.n === 'derogada' || q.av.n === 'fuera'));
@@ -1851,11 +2038,12 @@ ${restanPanel()}
 function testsTemas() {
   const rt = P.rt || {};
   return `
-<p class="small muted" style="margin:0 0 8px">Elige un tema y haz un test solo con sus preguntas oficiales de examen. Se quitan las de normas derogadas o que ya no están en el temario. En cada tanda salen primero las que no has visto o más fallas.</p>
+<p class="small muted" style="margin:0 0 8px">${miCcaa() ? `Preguntas oficiales de <b>${esc(ccaaNombre(miCcaa()))}</b>, donde te examinas. ` : ''}Elige un tema y haz un test solo con sus preguntas oficiales de examen. Se quitan las de normas derogadas o que ya no están en el temario. En cada tanda salen primero las que no has visto o más fallas.</p>
 ${TOPICS.map(t => {
   const n = vigentesDe(t.id).length;
   const b = rt[t.id];
-  return `<button class="stage ${b != null && b >= 60 ? 'done' : ''}" data-act="go" data-v="reviewRun" data-k="vig" data-t="${t.id}" ${n ? '' : 'disabled'}><span class="n">${b != null && b >= 60 ? '✓' : t.id}</span><span class="grow"><b>${esc(t.title)}</b><span class="s">${plural(n, 'pregunta oficial', 'preguntas oficiales')}${n > TANDA ? ` · tandas de ${TANDA}` : ''}${b != null ? ` · mejor ${b} %` : ''}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
+  const mz = vigentesDe(t.id).mezcla;
+  return `<button class="stage ${b != null && b >= 60 ? 'done' : ''}" data-act="go" data-v="reviewRun" data-k="vig" data-t="${t.id}" ${n ? '' : 'disabled'}><span class="n">${b != null && b >= 60 ? '✓' : t.id}</span><span class="grow"><b>${esc(t.title)}</b><span class="s">${mz != null ? `${mz} de tu comunidad y ${n - mz} de otras · ` : ''}${plural(n, 'pregunta oficial', 'preguntas oficiales')}${n > TANDA ? ` · tandas de ${TANDA}` : ''}${b != null ? ` · mejor ${b} %` : ''}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
 }).join('')}`;
 }
 const TSECS = [['temas', 'Por temas'], ['sim', 'Simulacros'], ['fallos', 'Repaso de fallos']];
@@ -1911,6 +2099,1293 @@ ${quizReview(S.items)}
   },
   key: learnKey,
 };
+
+/* ===== Carta náutica interactiva (entrenador de la UT11) =====
+   Proyección Mercator como la carta de papel: x = longitud en minutos, y = partes meridionales en minutos.
+   Así las loxodrómicas (rumbos) son rectas y las distancias se miden en la escala de latitudes. */
+const NV = (() => {
+  const R = Math.PI / 180;
+  const merc = lat => Math.log(Math.tan(Math.PI / 4 + lat * R / 2)) / R * 60; // partes meridionales (minutos)
+  const imerc = y => (2 * Math.atan(Math.exp(y / 60 * R)) - Math.PI / 2) / R;
+  const norm = a => ((a % 360) + 360) % 360;
+  // rumbo y distancia loxodrómicos de a a b
+  function rd(a, b) {
+    const dl = (b.lat - a.lat) * 60, dm = merc(b.lat) - merc(a.lat), dL = (b.lon - a.lon) * 60;
+    const r = norm(Math.atan2(dL, dm) / R);
+    const c = Math.cos(r * R);
+    const d = Math.abs(c) > 1e-4 ? dl / c : Math.abs(dL) * Math.cos((a.lat + b.lat) / 2 * R);
+    return { r, d: Math.abs(d) };
+  }
+  // punto de llegada desde a con rumbo r y distancia d (millas)
+  function dest(a, r, d) {
+    const lat = a.lat + d * Math.cos(r * R) / 60;
+    const dm = merc(lat) - merc(a.lat);
+    const dL = Math.abs(dm) > 1e-6 ? dm * Math.tan(r * R) : d * Math.sin(r * R) / Math.cos(a.lat * R);
+    return { lat, lon: a.lon + dL / 60 };
+  }
+  // corte de dos líneas de posición: desde p1 con rumbo r1 y desde p2 con rumbo r2 (rectas en Mercator)
+  function corte(p1, r1, p2, r2) {
+    const x1 = p1.lon * 60, y1 = merc(p1.lat), x2 = p2.lon * 60, y2 = merc(p2.lat);
+    const u = [Math.sin(r1 * R), Math.cos(r1 * R)], v = [Math.sin(r2 * R), Math.cos(r2 * R)];
+    const den = u[0] * v[1] - u[1] * v[0];
+    if (Math.abs(den) < 1e-6) return null;
+    const t = ((x2 - x1) * v[1] - (y2 - y1) * v[0]) / den;
+    return { lat: imerc(y1 + t * u[1]), lon: (x1 + t * u[0]) / 60 };
+  }
+  // suma de vectores (rumbo, intensidad)
+  function suma(...vs) {
+    let x = 0, y = 0;
+    vs.forEach(([r, v]) => { x += v * Math.sin(r * R); y += v * Math.cos(r * R); });
+    return [norm(Math.atan2(x, y) / R), Math.hypot(x, y)];
+  }
+  const g3 = r => String(Math.round(norm(r)) % 360).padStart(3, '0') + 'º';
+  const g3d = r => { const v = Math.round(norm(r) * 2) / 2; return (v % 1 ? String(Math.floor(v)).padStart(3, '0') + ',5' : String(v % 360).padStart(3, '0')) + 'º'; };
+  const mins = v => { let g = Math.floor(v), m = Math.round((v - g) * 600) / 10; if (m >= 60) { g++; m = 0; } return [g, m]; };
+  const fLat = lat => { const [g, m] = mins(Math.abs(lat)); return `${g}º ${m.toFixed(1).replace('.', ',').padStart(4, '0')}' ${lat >= 0 ? 'N' : 'S'}`; };
+  const fLon = lon => { const [g, m] = mins(Math.abs(lon)); return `${String(g).padStart(3, '0')}º ${m.toFixed(1).replace('.', ',').padStart(4, '0')}' ${lon <= 0 ? 'W' : 'E'}`; };
+  const fPos = p => `l = ${fLat(p.lat)} · L = ${fLon(p.lon)}`;
+  const fMi = d => `${(Math.round(d * 10) / 10).toFixed(1).replace('.', ',')} millas`;
+  const fKn = v => `${(Math.round(v * 10) / 10).toFixed(1).replace('.', ',')} nudos`;
+  const fH = min => { min = ((Math.round(min) % 1440) + 1440) % 1440; return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`; };
+  // corrección con signo: + NE (este), − NW (oeste)
+  const fC = c => (c === 0 ? '0º' : `${Math.abs(Math.round(c * 10) / 10).toString().replace('.', ',')}º ${c > 0 ? 'NE' : 'NW'}`);
+  const fS = c => (c === 0 ? '0º' : `${c > 0 ? '+' : '−'}${Math.abs(c)}º`);
+  return { R, merc, imerc, norm, rd, dest, corte, suma, g3, g3d, fLat, fLon, fPos, fMi, fKn, fH, fC, fS };
+})();
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+function sv(tag, at, parent) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in at || {}) if (at[k] != null) e.setAttribute(k, at[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+class Carta {
+  constructor(host, carta, opt = {}) {
+    this.c = carta; this.host = host; this.opt = opt; this.fast = false; this.gen = 0;
+    const b = carta.bbox;
+    this.full = { x: b[0] * 60, y: -NV.merc(b[3]), w: (b[2] - b[0]) * 60, h: NV.merc(b[3]) - NV.merc(b[1]) };
+    host.classList.add('carta');
+    host.innerHTML = '';
+    this.svg = sv('svg', { class: 'cmap', role: 'img', 'aria-label': carta.nombre }, host);
+    this.marco = sv('svg', { class: 'cmarco', 'aria-hidden': 'true' }, host);
+    const g = n => sv('g', { class: n }, this.svg);
+    this.gMar = g('mar'); this.gIso = g('iso'); this.gTierra = g('tierra'); this.gRosa = g('rosa'); this.gFaros = g('faros'); this.gUser = g('user'); this.gDraw = g('draw'); this.gTool = g('tool'); this.gUT = g('ut');
+    this.model = opt.model || []; this.tool = 'mover';
+    this.base();
+    this.view = Object.assign({}, this.full);
+    this.setView(this.view);
+    this.gestos();
+    this.redibujaUser();
+    this.ro = new ResizeObserver(() => this.setView(this.view));
+    this.ro.observe(host);
+  }
+  X(p) { return p.lon * 60; }
+  Y(p) { return -NV.merc(p.lat); }
+  pt(p) { return [this.X(p), this.Y(p)]; }
+  // unidades de carta por píxel de pantalla
+  get k() { const r = this.svg.getBoundingClientRect(); return r.width ? Math.max(this.view.w / r.width, this.view.h / r.height) : 0.1; }
+  base() {
+    const f = this.full;
+    sv('rect', { x: f.x - 200, y: f.y - 200, width: f.w + 400, height: f.h + 400, class: 'agua' }, this.gMar);
+    const ruta = r => r.map((p, i) => (i ? 'L' : 'M') + (p[0] * 60).toFixed(2) + ' ' + (-NV.merc(p[1])).toFixed(2)).join('') + 'Z';
+    this.c.tierra.forEach(an => sv('path', { d: an.map(ruta).join(''), 'fill-rule': 'evenodd' }, this.gTierra));
+    const lin = l => l.map((p, i) => (i ? 'L' : 'M') + (p[0] * 60).toFixed(2) + ' ' + (-NV.merc(p[1])).toFixed(2)).join('');
+    Object.entries(this.c.isobatas).forEach(([z, ls]) => { const gg = sv('g', { class: 'z' + z }, this.gIso); ls.forEach(l => sv('path', { d: lin(l) }, gg)); });
+    // rosa de los vientos (norte verdadero) en mitad del Estrecho
+    this.rosaP = { lat: 36.02, lon: -5.86 };
+    this.faroEls = this.c.faros.map(fa => {
+      const gg = sv('g', { class: 'faro', 'data-id': fa.id }, this.gFaros);
+      sv('path', { d: 'M0 0 L-3.2 -9 Q0 -11.5 3.2 -9 Z', class: 'dest' }, gg);
+      sv('circle', { r: 1.7, class: 'pto' }, gg);
+      const t = sv('text', { class: 'fn', 'text-anchor': fa.lado === 'w' ? 'end' : fa.lado === 'e' ? 'start' : 'middle' }, gg);
+      const dx = fa.lado === 'w' ? -6 : fa.lado === 'e' ? 6 : 0, dy = fa.lado === 's' ? 13 : fa.lado === 'n' ? -14 : 4;
+      sv('tspan', { x: dx, y: dy, class: 'n' }, t).textContent = fa.n;
+      sv('tspan', { x: dx, dy: 9.5, class: 'l' }, t).textContent = fa.luz;
+      return { fa, gg };
+    });
+  }
+  rosa() {
+    const g = this.gRosa; g.innerHTML = '';
+    const [x, y] = this.pt(this.rosaP), k = this.k, r = 46 * k;
+    const gg = sv('g', { transform: `translate(${x} ${y})` }, g);
+    sv('circle', { r, class: 'rc' }, gg); sv('circle', { r: r * 0.78, class: 'rc2' }, gg);
+    for (let a = 0; a < 360; a += 10) {
+      const L = a % 90 === 0 ? 0.7 : a % 30 === 0 ? 0.84 : 0.9;
+      sv('line', { x1: r * Math.sin(a * NV.R), y1: -r * Math.cos(a * NV.R), x2: r * L * Math.sin(a * NV.R), y2: -r * L * Math.cos(a * NV.R), class: 'rt' }, gg);
+    }
+    [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([s, a]) => { const t = sv('text', { x: r * 0.55 * Math.sin(a * NV.R), y: -r * 0.55 * Math.cos(a * NV.R) + 4 * k, 'text-anchor': 'middle', 'font-size': 11 * k, class: 'rl' }, gg); t.textContent = s; });
+    sv('path', { d: `M0 ${-r * 0.98} L${3 * k} ${-r * 0.7} L${-3 * k} ${-r * 0.7}Z`, class: 'rn' }, gg);
+  }
+  // escalas: tamaños que dependen del zoom
+  escala() {
+    const k = this.k;
+    this.faroEls.forEach(({ fa, gg }) => gg.setAttribute('transform', `translate(${this.X(fa)} ${this.Y(fa)}) scale(${k})`));
+    this.svg.style.setProperty('--k', k);
+    this.rosa();
+    [this.gDraw, this.gUser].forEach(gg => gg.querySelectorAll('[data-esc]').forEach(e => e.setAttribute('transform', `translate(${e.dataset.x} ${e.dataset.y}) scale(${k})`)));
+    if (this.ut) this.pintaTransp();
+    this.dibujaMarco();
+  }
+  setView(v) {
+    // no salir de la carta
+    const f = this.full;
+    v.w = Math.min(v.w, f.w); v.h = Math.min(v.h, f.h);
+    const r = this.host.getBoundingClientRect();
+    if (r.width && r.height) { // mantener la proporción de la pantalla
+      const asp = r.width / r.height;
+      // se ajusta a la forma de la pantalla solo si cabe en la carta; si no, se ve con márgenes (nunca se recorta lo pedido)
+      if (v.w / v.h > asp) { const h = v.w / asp; if (h <= f.h) { v.y -= (h - v.h) / 2; v.h = h; } }
+      else { const w = v.h * asp; if (w <= f.w) { v.x -= (w - v.w) / 2; v.w = w; } }
+    }
+    v.x = Math.min(Math.max(v.x, f.x), f.x + f.w - v.w); v.y = Math.min(Math.max(v.y, f.y), f.y + f.h - v.h);
+    this.view = v;
+    this.svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`);
+    this.escala();
+  }
+  // de carta a pantalla (píxeles dentro del host)
+  aPant(x, y) { const r = this.svg.getBoundingClientRect(), v = this.view, s = Math.min(r.width / v.w, r.height / v.h); return [(x - v.x) * s + (r.width - v.w * s) / 2, (y - v.y) * s + (r.height - v.h * s) / 2]; }
+  dePant(px, py) { const r = this.svg.getBoundingClientRect(), v = this.view, s = Math.min(r.width / v.w, r.height / v.h); return [(px - (r.width - v.w * s) / 2) / s + v.x, (py - (r.height - v.h * s) / 2) / s + v.y]; }
+  aGeo(x, y) { return { lat: NV.imerc(-y), lon: x / 60 }; }
+  // marco con escalas de latitud (izquierda) y longitud (abajo), como en la carta de papel
+  dibujaMarco() {
+    const m = this.marco, r = this.host.getBoundingClientRect(); m.innerHTML = '';
+    if (!r.width) return;
+    m.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
+    const v = this.view, B = 14;
+    const lat0 = NV.imerc(-(v.y + v.h)), lat1 = NV.imerc(-v.y), lon0 = v.x / 60, lon1 = (v.x + v.w) / 60;
+    const pxMin = this.aPant(0, -NV.merc(36))[1] - this.aPant(0, -NV.merc(36 + 1 / 60))[1];
+    const paso = pxMin > 9 ? 1 : pxMin > 4 ? 2 : 5, rot = pxMin > 18 ? 5 : pxMin > 7 ? 10 : 30;
+    sv('rect', { x: 0, y: 0, width: B, height: r.height, class: 'mf' }, m);
+    sv('rect', { x: 0, y: r.height - B, width: r.width, height: B, class: 'mf' }, m);
+    // latitudes
+    for (let mm = Math.floor(lat0 * 60 / paso) * paso; mm <= lat1 * 60 + paso; mm += paso) {
+      const ya = this.aPant(0, -NV.merc(mm / 60))[1], yb = this.aPant(0, -NV.merc((mm + paso) / 60))[1];
+      if (Math.max(ya, yb) < 0 || Math.min(ya, yb) > r.height - B) continue;
+      if ((mm / paso) % 2 === 0) sv('rect', { x: 3, y: Math.min(ya, yb), width: 3, height: Math.abs(ya - yb), class: 'mb' }, m);
+      sv('line', { x1: 0, x2: mm % rot === 0 ? B : 9, y1: ya, y2: ya, class: 'mt' }, m);
+      if (mm % rot === 0 && ya > 12 && ya < r.height - B - 26) { const t = sv('text', { x: B + 3, y: ya + 4, class: 'ml' }, m); t.textContent = `${Math.floor(mm / 60)}º${String(((mm % 60) + 60) % 60).padStart(2, '0')}'`; }
+    }
+    // longitudes
+    for (let mm = Math.floor(lon0 * 60 / paso) * paso; mm <= lon1 * 60 + paso; mm += paso) {
+      const xa = this.aPant(mm, 0)[0], xb = this.aPant(mm + paso, 0)[0];
+      if (Math.max(xa, xb) < B || Math.min(xa, xb) > r.width) continue;
+      if ((Math.abs(mm) / paso) % 2 === 0) sv('rect', { x: Math.min(xa, xb), y: r.height - 6, width: Math.abs(xb - xa), height: 3, class: 'mb' }, m);
+      sv('line', { y1: r.height, y2: r.height - (mm % rot === 0 ? B : 9), x1: xa, x2: xa, class: 'mt' }, m);
+      if (mm % rot === 0 && xa > B + 30 && xa < r.width - 24) { const a = Math.abs(mm), t = sv('text', { x: xa, y: r.height - B - 4, 'text-anchor': 'middle', class: 'ml' }, m); t.textContent = `${Math.floor(a / 60)}º${String(a % 60).padStart(2, '0')}'W`; }
+    }
+    this.pintaLect();
+  }
+  /* --- gestos: arrastrar, rueda y pellizco --- */
+  gestos() {
+    const el = this.svg, pts = new Map();
+    let ini = null;
+    const zoomEn = (px, py, f) => {
+      const [x, y] = this.dePant(px, py), v = this.view;
+      const w = Math.max(18, Math.min(this.full.w, v.w * f)), h = v.h * (w / v.w);
+      this.setView({ x: x - (x - v.x) * (w / v.w), y: y - (y - v.y) * (h / v.h), w, h });
+    };
+    el.addEventListener('wheel', e => { e.preventDefault(); const r = el.getBoundingClientRect(); zoomEn(e.clientX - r.left, e.clientY - r.top, e.deltaY > 0 ? 1.18 : 1 / 1.18); }, { passive: false });
+    el.addEventListener('pointerdown', e => {
+      el.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+      const conTool = pts.size === 1 && this.tool !== 'mover';
+      if (pts.size > 1 && ini && ini.tool) this.toolEvt('cancel');
+      ini = { v: Object.assign({}, this.view), p: [...pts.values()].map(p => p.slice()), mov: 0, tool: conTool };
+      if (conTool) this.toolEvt('down', e);
+    });
+    el.addEventListener('pointermove', e => {
+      if (!pts.has(e.pointerId) || !ini) return;
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      const r = el.getBoundingClientRect(), s = ini.v.w / r.width;
+      const P = [...pts.values()];
+      if (ini.tool && P.length === 1) { ini.mov = Math.max(ini.mov, Math.hypot(P[0][0] - ini.p[0][0], P[0][1] - ini.p[0][1])); this.toolEvt('move', e, ini.mov); return; }
+      if (P.length === 1 && ini.p.length === 1) {
+        const dx = P[0][0] - ini.p[0][0], dy = P[0][1] - ini.p[0][1]; ini.mov = Math.max(ini.mov, Math.hypot(dx, dy));
+        this.setView({ x: ini.v.x - dx * s, y: ini.v.y - dy * s, w: ini.v.w, h: ini.v.h });
+      } else if (P.length >= 2 && ini.p.length >= 2) {
+        ini.mov = 99;
+        const d0 = Math.hypot(ini.p[0][0] - ini.p[1][0], ini.p[0][1] - ini.p[1][1]), d1 = Math.hypot(P[0][0] - P[1][0], P[0][1] - P[1][1]);
+        const cx = (P[0][0] + P[1][0]) / 2 - r.left, cy = (P[0][1] + P[1][1]) / 2 - r.top;
+        this.setView(Object.assign({}, ini.v)); zoomEn(cx, cy, d0 / Math.max(d1, 1));
+      }
+    });
+    const fin = e => {
+      if (ini && ini.tool && pts.size === 1) { this.toolEvt('up', e, ini.mov); pts.delete(e.pointerId); ini = null; return; }
+      if (ini && ini.mov < 6 && pts.size === 1 && this.opt.onTap) { const r = el.getBoundingClientRect(); const [x, y] = this.dePant(e.clientX - r.left, e.clientY - r.top); this.opt.onTap(this.aGeo(x, y)); }
+      pts.delete(e.pointerId); ini = pts.size ? { v: Object.assign({}, this.view), p: [...pts.values()].map(p => p.slice()), mov: 99 } : null;
+    };
+    el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', e => { if (ini && ini.tool) this.toolEvt('cancel'); pts.delete(e.pointerId); ini = null; });
+    this.zoom = f => { const r = el.getBoundingClientRect(); zoomEn(r.width / 2, r.height / 2, f); };
+  }
+
+  /* ===== herramientas del alumno: transportador, regla, compás y lápiz ===== */
+  setTool(t) { this.tool = t; this.prev = null; this.gUT.querySelectorAll('.prev').forEach(e => e.remove()); this.svg.classList.toggle('conherr', t !== 'mover'); if (t !== 'transp') this.quitaUT(); this.lee(); }
+  lee(html) {
+    if (!this.opt.onLectura) return;
+    const T = {
+      mover: 'Arrastra para mover la carta; pellizca o usa la rueda para acercarte. Elige una herramienta para trabajar.',
+      punto: 'Lápiz: toca la carta para marcar un punto; la escuadra lo lleva a las escalas y verás su latitud y longitud. Se ajusta a faros, marcas y cortes de líneas.',
+      regla: `Regla: arrastra de un punto a otro para unirlos.`,
+      compas: this.compasR ? `Compás abierto <b>${NV.fMi(this.compasR)}</b>: toca el centro para trazar el círculo.` : 'Compás: pincha en el centro (un faro o un punto) y arrastra para abrirlo. Verás las millas. Suelta para trazar el arco.',
+      transp: 'Transportador: toca un punto (un faro, por ejemplo) para colocarlo encima, alineado con el meridiano.',
+    };
+    this.opt.onLectura(html || T[this.tool] || '', this.tool);
+  }
+  evPx(e) { const r = this.svg.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  // rectas y círculos del alumno en coordenadas de carta
+  formas() {
+    const L = [], C = [];
+    this.model.forEach(m => {
+      if (m.t === 'seg') { const [ax, ay] = this.pt(m.a), [bx, by] = this.pt(m.b); L.push({ x: ax, y: ay, dx: bx - ax, dy: by - ay }); }
+      if (m.t === 'recta') { const [x, y] = this.pt(m.p); L.push({ x, y, dx: Math.sin(m.ang * NV.R), dy: -Math.cos(m.ang * NV.R), inf: true }); }
+      if (m.t === 'circ') { const [x, y] = this.pt(m.c); C.push({ x, y, r: m.r / Math.cos(m.c.lat * NV.R) }); }
+    });
+    return { L, C };
+  }
+  // puntos de ajuste: faros, puntos, extremos y cortes
+  ajustes() {
+    const out = this.c.faros.map(f => [this.X(f), this.Y(f), f.n]);
+    this.model.forEach(m => { if (m.t === 'pto') out.push([...this.pt(m.p), 'punto']); if (m.t === 'seg') { out.push([...this.pt(m.a)]); out.push([...this.pt(m.b)]); } if (m.t === 'circ') out.push([...this.pt(m.c)]); });
+    this.gDraw.querySelectorAll('.mk').forEach(e => out.push([+e.dataset.x, +e.dataset.y]));
+    const { L, C } = this.formas();
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j], den = a.dx * b.dy - a.dy * b.dx; if (Math.abs(den) < 1e-9) continue;
+      const t = ((b.x - a.x) * b.dy - (b.y - a.y) * b.dx) / den, u = ((b.x - a.x) * a.dy - (b.y - a.y) * a.dx) / den;
+      if ((a.inf || (t > -0.05 && t < 1.05)) && (b.inf || (u > -0.05 && u < 1.05))) out.push([a.x + t * a.dx, a.y + t * a.dy, 'corte']);
+    }
+    L.forEach(l => C.forEach(c => {
+      const n = Math.hypot(l.dx, l.dy), ux = l.dx / n, uy = l.dy / n, fx = l.x - c.x, fy = l.y - c.y;
+      const b = fx * ux + fy * uy, d = b * b - (fx * fx + fy * fy - c.r * c.r); if (d < 0) return;
+      [-b - Math.sqrt(d), -b + Math.sqrt(d)].forEach(t => out.push([l.x + t * ux, l.y + t * uy, 'corte']));
+    }));
+    for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) {
+      const a = C[i], b = C[j], d = Math.hypot(b.x - a.x, b.y - a.y); if (d > a.r + b.r || d < Math.abs(a.r - b.r) || !d) continue;
+      const q = (a.r * a.r - b.r * b.r + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a.r * a.r - q * q)), mx = a.x + q * (b.x - a.x) / d, my = a.y + q * (b.y - a.y) / d;
+      out.push([mx + h * (b.y - a.y) / d, my - h * (b.x - a.x) / d, 'corte'], [mx - h * (b.y - a.y) / d, my + h * (b.x - a.x) / d, 'corte']);
+    }
+    return out;
+  }
+  snap(px, py) {
+    const k = this.k, [x, y] = this.dePant(px, py);
+    let best = null, bd = 18 * k;
+    this.ajustes().forEach(([ax, ay, n]) => { const d = Math.hypot(ax - x, ay - y); if (d < bd) { bd = d; best = { x: ax, y: ay, n }; } });
+    return best || { x, y };
+  }
+  geo(q) { return this.aGeo(q.x, q.y); }
+  nuevo(m) { this.model.push(m); this.redibujaUser(); if (this.opt.onCambio) this.opt.onCambio(); }
+  deshacer() { this.model.pop(); this.redibujaUser(); if (this.opt.onCambio) this.opt.onCambio(); this.lee(); }
+  borrar() { this.model.length = 0; this.quitaUT(); this.quitaLect(); this.redibujaUser(); if (this.opt.onCambio) this.opt.onCambio(); this.lee(); }
+  redibujaUser() {
+    const g = this.gUser; g.innerHTML = ''; let n = 0;
+    this.model.forEach(m => {
+      if (m.t === 'seg') { const [x1, y1] = this.pt(m.a), [x2, y2] = this.pt(m.b); sv('line', { x1, y1, x2, y2, class: 'uln' }, g); }
+      if (m.t === 'recta') { const [x, y] = this.pt(m.p), dx = Math.sin(m.ang * NV.R) * 400, dy = -Math.cos(m.ang * NV.R) * 400; sv('line', { x1: x - dx, y1: y - dy, x2: x + dx, y2: y + dy, class: 'uln' }, g); }
+      if (m.t === 'circ') { const [x, y] = this.pt(m.c); sv('circle', { cx: x, cy: y, r: m.r / Math.cos(m.c.lat * NV.R), class: 'ucir' }, g); }
+      if (m.t === 'pto') { n++; const [x, y] = this.pt(m.p), gg = sv('g', { class: 'upt', 'data-esc': 1, 'data-x': x, 'data-y': y, transform: `translate(${x} ${y}) scale(${this.k})` }, g); sv('circle', { r: 4.5 }, gg); sv('line', { x1: -8, x2: 8, y1: 0, y2: 0 }, gg); sv('line', { y1: -8, y2: 8, x1: 0, x2: 0 }, gg); const t = sv('text', { x: 9, y: 14 }, gg); t.textContent = 'P' + n; }
+    });
+  }
+  prevEl(tag, at) { let e = this.gUT.querySelector('.prev.' + tag); if (!e) e = sv(tag, Object.assign({ class: 'prev ' + tag }, at), this.gUT); for (const a in at) e.setAttribute(a, at[a]); return e; }
+  toolEvt(tipo, e, mov) {
+    if (tipo === 'cancel') { this.prev = null; this.gUT.querySelectorAll('.prev').forEach(x => x.remove()); return; }
+    const [px, py] = this.evPx(e), k = this.k;
+    if (this.tool === 'punto') {
+      if (tipo === 'up' && mov < 8) {
+        const q = this.snap(px, py), g = this.geo(q); this.nuevo({ t: 'pto', p: g }); const n = this.model.filter(m => m.t === 'pto').length;
+        this.lee(`<b>P${n}</b>${q.n && q.n !== 'corte' && q.n !== 'punto' ? ` (${q.n})` : q.n === 'corte' ? ' (corte de líneas)' : ''}: con la escuadra llevamos el punto a las escalas del margen. Latitud en la de la izquierda: <b>${NV.fLat(g.lat)}</b>; longitud en la de abajo: <b>${NV.fLon(g.lon)}</b>.`);
+        this.leer(g, { ms: 650 }).catch(() => {});
+      }
+      return;
+    }
+    if (this.tool === 'regla') {
+      if (tipo === 'down') { this.prev = this.snap(px, py); return; }
+      if (!this.prev) return;
+      const q = this.snap(px, py);
+      if (tipo === 'move') this.prevEl('line', { x1: this.prev.x, y1: this.prev.y, x2: q.x, y2: q.y });
+      if (tipo === 'up') { this.gUT.querySelectorAll('.prev').forEach(x => x.remove()); if (Math.hypot(q.x - this.prev.x, q.y - this.prev.y) > 6 * k) { this.nuevo({ t: 'seg', a: this.geo(this.prev), b: this.geo(q) }); this.lee('Línea trazada. Para medir su rumbo, pon el transportador en uno de sus extremos; para su longitud, usa el compás.'); } this.prev = null; }
+      return;
+    }
+    if (this.tool === 'compas') {
+      if (tipo === 'down') { this.prev = this.snap(px, py); return; }
+      if (!this.prev) return;
+      const c = this.geo(this.prev);
+      if (this.compasR) { if (tipo === 'up') { this.gUT.querySelectorAll('.prev').forEach(x => x.remove()); this.nuevo({ t: 'circ', c, r: this.compasR }); this.lee(`Círculo de <b>${NV.fMi(this.compasR)}</b> trazado. El barco está en algún punto de él.`); this.prev = null; } return; }
+      const q = this.snap(px, py), d = NV.rd(c, this.geo(q)).d;
+      if (tipo === 'move') { this.prevEl('circle', { cx: this.prev.x, cy: this.prev.y, r: Math.hypot(q.x - this.prev.x, q.y - this.prev.y) }); this.prevEl('line', { x1: this.prev.x, y1: this.prev.y, x2: q.x, y2: q.y }); this.lee(`Compás abierto <b>${NV.fMi(d)}</b>${q.n ? ` (hasta ${q.n === 'corte' ? 'el corte' : q.n})` : ''}.`); }
+      if (tipo === 'up') { this.gUT.querySelectorAll('.prev').forEach(x => x.remove()); if (d > 0.05) { this.nuevo({ t: 'circ', c, r: d }); this.lee(`Distancia: <b>${NV.fMi(d)}</b>. Círculo trazado.`); } this.prev = null; }
+      return;
+    }
+    if (this.tool === 'transp') {
+      if (tipo === 'down') {
+        if (!this.ut) { this.ut = { c: this.snap(px, py), ang: 0, mueve: true }; this.pintaTransp(); return; }
+        const [cx, cy] = this.aPant(this.ut.c.x, this.ut.c.y);
+        this.ut.mueve = Math.hypot(px - cx, py - cy) < 30; if (!this.ut.mueve) this.giraUT(px, py, cx, cy);
+        return;
+      }
+      if (!this.ut) return;
+      if (this.ut.mueve) { if (tipo === 'move' || tipo === 'up') { this.ut.c = tipo === 'up' ? this.snap(px, py) : (() => { const [x, y] = this.dePant(px, py); return { x, y }; })(); if (tipo === 'up') this.ut.mueve = false; this.pintaTransp(); } return; }
+      const [cx, cy] = this.aPant(this.ut.c.x, this.ut.c.y);
+      this.giraUT(px, py, cx, cy);
+    }
+  }
+  // girar la aguja del transportador; se pega a las líneas que pasan por el centro
+  giraUT(px, py, cx, cy) {
+    let a = NV.norm(Math.atan2(px - cx, -(py - cy)) / NV.R);
+    const { L } = this.formas(), k = this.k;
+    for (const l of L) {
+      const n = Math.hypot(l.dx, l.dy), dist = Math.abs((this.ut.c.x - l.x) * l.dy - (this.ut.c.y - l.y) * l.dx) / n;
+      if (dist > 6 * k) continue;
+      const la = NV.norm(Math.atan2(l.dx, -l.dy) / NV.R);
+      for (const cand of [la, NV.norm(la + 180)]) { let d = Math.abs(cand - a); d = Math.min(d, 360 - d); if (d < 3) a = cand; }
+    }
+    this.ut.ang = Math.round(a * 2) / 2 % 360; this.pintaTransp();
+  }
+  ajustaUT(d) { if (!this.ut) return; this.ut.ang = NV.norm(this.ut.ang + d); this.pintaTransp(); }
+  trazaUT() { if (!this.ut) return; this.nuevo({ t: 'recta', p: this.geo(this.ut.c), ang: this.ut.ang }); this.lee(`Línea trazada al <b>${NV.g3d(this.ut.ang)}</b> (y su opuesto, ${NV.g3d(this.ut.ang + 180)}) por el centro del transportador.`); }
+  quitaUT() { this.ut = null; this.gUT.querySelectorAll('.utr').forEach(e => e.remove()); }
+  pintaTransp() {
+    const u = this.ut; if (!u) return;
+    let g = this.gUT.querySelector('.utr');
+    const k = this.k, S = 95;
+    if (!g) {
+      g = sv('g', { class: 'transp utr' }, this.gUT);
+      sv('rect', { x: -S, y: -S, width: 2 * S, height: 2 * S, rx: 6, class: 'tb' }, g);
+      for (let a = 0; a < 360; a += 5) {
+        const s = Math.sin(a * NV.R), c = -Math.cos(a * NV.R), t = S / Math.max(Math.abs(s), Math.abs(c)), L = a % 30 === 0 ? 14 : a % 10 === 0 ? 9 : 5;
+        sv('line', { x1: s * t, y1: c * t, x2: s * (t - L), y2: c * (t - L), class: 'tt' }, g);
+        if (a % 30 === 0) { const q = sv('text', { x: s * (t - 22), y: c * (t - 22) + 3.5, 'text-anchor': 'middle', class: 'tl' }, g); q.textContent = a; }
+      }
+      sv('line', { x1: 0, y1: -S, x2: 0, y2: S, class: 'tax' }, g); sv('line', { x1: -S, y1: 0, x2: S, y2: 0, class: 'tax' }, g);
+      sv('line', { x1: 0, y1: S * 1.35, x2: 0, y2: -S * 1.35, class: 'tag2 ag' }, g);
+      sv('circle', { r: 7, class: 'tcen' }, g);
+      sv('text', { x: 0, y: -S - 8, 'text-anchor': 'middle', class: 'tlv lv1' }, g);
+    }
+    g.setAttribute('transform', `translate(${u.c.x} ${u.c.y}) scale(${k})`);
+    g.querySelector('.ag').setAttribute('transform', `rotate(${u.ang})`);
+    const lv = g.querySelector('.lv1'); lv.textContent = NV.g3d(u.ang);
+    lv.setAttribute('x', Math.sin(u.ang * NV.R) * S * 1.52); lv.setAttribute('y', -Math.cos(u.ang * NV.R) * S * 1.52 + 4);
+    const donde = u.c.n && u.c.n !== 'corte' ? ` en ${u.c.n}` : '';
+    this.lee(`Transportador${donde}: <b>${NV.g3d(u.ang)}</b> (opuesto ${NV.g3d(u.ang + 180)}). Arrastra fuera del centro para girar la aguja; arrastra el centro para moverlo.
+<span class="tbtn"><button class="chip" data-act="cT" data-d="-1">−1º</button><button class="chip" data-act="cT" data-d="-0.5">−½º</button><button class="chip" data-act="cT" data-d="0.5">+½º</button><button class="chip" data-act="cT" data-d="1">+1º</button><button class="chip on" data-act="cTraza">Trazar línea</button></span>`);
+  }
+  destroy() { this.gen++; if (this.ro) this.ro.disconnect(); }
+  /* --- animación --- */
+  anim(ms, fn) {
+    const g = this.gen;
+    if (this.fast || ms <= 0) { fn(1); return Promise.resolve(); }
+    return new Promise(ok => {
+      const t0 = performance.now();
+      const paso = t => { if (g !== this.gen) return ok(); const u = Math.min(1, (t - t0) / ms); fn(u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2); if (u < 1) requestAnimationFrame(paso); else ok(); };
+      requestAnimationFrame(paso);
+    });
+  }
+  espera(ms) { const g = this.gen; return this.fast ? Promise.resolve() : sleep(ms).then(() => { if (g !== this.gen) throw new Error('cortado'); }); }
+  limpiar() { this.gen++; this.gDraw.innerHTML = ''; this.gTool.innerHTML = ''; this.lect = null; this.dibujaMarco(); }
+  // encuadre animado para que se vean los puntos
+  async encuadra(ps, margen = 3) {
+    const xs = ps.map(p => this.X(p)), ys = ps.map(p => this.Y(p));
+    const x0 = Math.min(...xs) - margen * 1.3, x1 = Math.max(...xs) + margen * 1.3, y0 = Math.min(...ys) - margen * 1.3, y1 = Math.max(...ys) + margen * 1.3;
+    const a = Object.assign({}, this.view), b = { x: x0, y: y0, w: Math.max(x1 - x0, 24), h: Math.max(y1 - y0, 18) };
+    await this.anim(700, u => this.setView({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, w: a.w + (b.w - a.w) * u, h: a.h + (b.h - a.h) * u }));
+  }
+  /* --- dibujo --- */
+  marca(p, o = {}) {
+    const [x, y] = this.pt(p);
+    const g = sv('g', { class: 'mk ' + (o.cls || ''), 'data-esc': 1, 'data-x': x, 'data-y': y, transform: `translate(${x} ${y}) scale(${this.k})` }, this.gDraw);
+    if (o.tipo === 'estima') sv('rect', { x: -4, y: -4, width: 8, height: 8, class: 'mkp' }, g);
+    else { sv('circle', { r: 5.5, class: 'mkc' }, g); sv('circle', { r: 1.6, class: 'mkp' }, g); }
+    if (o.label) { const t = sv('text', { x: 9, y: -7, class: 'mkl' }, g); t.textContent = o.label; }
+    return g;
+  }
+  async linea(a, b, o = {}) {
+    const [x1, y1] = this.pt(a), [x2, y2] = this.pt(b);
+    const l = sv('line', { x1, y1, x2: x1, y2: y1, class: 'ln ' + (o.cls || '') }, this.gDraw);
+    if (o.dash) l.setAttribute('stroke-dasharray', o.dash);
+    await this.anim(o.ms != null ? o.ms : 900, u => { l.setAttribute('x2', x1 + (x2 - x1) * u); l.setAttribute('y2', y1 + (y2 - y1) * u); });
+    if (o.label) this.texto({ lat: a.lat + (b.lat - a.lat) * (o.at || 0.5), lon: a.lon + (b.lon - a.lon) * (o.at || 0.5) }, o.label, { cls: o.cls, ang: o.plano ? null : NV.rd(a, b).r, dx: o.dx, dy: o.dy });
+    return l;
+  }
+  // flecha (vector de rumbo, corriente o velocidad)
+  async vector(a, b, o = {}) {
+    const l = await this.linea(a, b, o);
+    const [x1, y1] = this.pt(a), [x2, y2] = this.pt(b), ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+    const g = sv('g', { class: 'ah ' + (o.cls || ''), 'data-esc': 1, 'data-x': x2, 'data-y': y2, transform: `translate(${x2} ${y2}) scale(${this.k})` }, this.gDraw);
+    sv('path', { d: 'M0 0 L-10 -4.5 L-10 4.5 Z', transform: `rotate(${ang})` }, g);
+    return l;
+  }
+  texto(p, s, o = {}) {
+    const [x, y] = this.pt(p);
+    let ang = o.ang != null ? o.ang - 90 : 0; if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
+    const g = sv('g', { class: 'tx ' + (o.cls || ''), 'data-esc': 1, 'data-x': x, 'data-y': y, transform: `translate(${x} ${y}) scale(${this.k})` }, this.gDraw);
+    const t = sv('text', { x: o.dx || 0, y: (o.ang != null ? -6 : 4) + (o.dy || 0), 'text-anchor': 'middle', transform: `rotate(${ang})` }, g);
+    t.textContent = s;
+    let bb = null; try { bb = t.getBBox(); } catch (e) { /* sin medidas (oculta) */ }
+    if (bb && bb.width) g.insertBefore(sv('rect', { x: bb.x - 3, y: bb.y - 1, width: bb.width + 6, height: bb.height + 2, rx: 3, transform: `rotate(${ang})`, class: 'txb' }), t);
+    return g;
+  }
+  // transportador cuadrado: centro en p, norte arriba; la aguja gira hasta el ángulo r
+  async transportador(p, r, o = {}) {
+    const [x, y] = this.pt(p), k = this.k, S = 95;
+    const g = sv('g', { class: 'transp', transform: `translate(${x} ${y}) scale(${k})`, opacity: 0 }, this.gTool);
+    sv('rect', { x: -S, y: -S, width: 2 * S, height: 2 * S, rx: 6, class: 'tb' }, g);
+    for (let a = 0; a < 360; a += 5) {
+      const s = Math.sin(a * NV.R), c = -Math.cos(a * NV.R), t = S / Math.max(Math.abs(s), Math.abs(c));
+      const L = a % 30 === 0 ? 14 : a % 10 === 0 ? 9 : 5;
+      sv('line', { x1: s * t, y1: c * t, x2: s * (t - L), y2: c * (t - L), class: 'tt' }, g);
+      if (a % 30 === 0) { const q = sv('text', { x: s * (t - 22), y: c * (t - 22) + 3.5, 'text-anchor': 'middle', class: 'tl' }, g); q.textContent = a; }
+    }
+    sv('line', { x1: 0, y1: -S, x2: 0, y2: S, class: 'tax' }, g); sv('line', { x1: -S, y1: 0, x2: S, y2: 0, class: 'tax' }, g);
+    const ag = sv('line', { x1: 0, y1: 0, x2: 0, y2: -S * 1.35, class: 'tag' }, g);
+    const lab = sv('text', { x: 0, y: -S - 8, 'text-anchor': 'middle', class: 'tlv' }, g);
+    await this.anim(350, u => g.setAttribute('opacity', u));
+    await this.anim(o.ms || 1100, u => { const a = r * u; ag.setAttribute('transform', `rotate(${a})`); lab.textContent = NV.g3(a); });
+    await this.espera(450);
+    this.quitaTransp = async () => { await this.anim(300, u => g.setAttribute('opacity', 1 - u)); g.remove(); };
+    return g;
+  }
+  // compás: abre en la escala de latitudes (marco) y traza un arco de radio d millas alrededor de c
+  async compas(c, d, desde, hasta, o = {}) {
+    const k = this.k, [cx, cy] = this.pt(c);
+    const rad = d / Math.cos(c.lat * NV.R); // millas -> unidades de carta (escala de latitudes a esa latitud)
+    // 1) abrir el compás sobre la escala de latitudes del marco
+    const [lx] = this.dePant(26, 0), ly = cy;
+    const g = sv('g', { class: 'compas' }, this.gTool);
+    const pa = sv('line', { class: 'cpa' }, g), pb = sv('line', { class: 'cpb' }, g), bis = sv('circle', { r: 4 * k, class: 'cph' }, g);
+    const pierna = 110 * k;
+    const coloca = (ax, ay, bx, by) => {
+      const mx = (ax + bx) / 2, my = (ay + by) / 2, L = Math.hypot(bx - ax, by - ay) || 1e-6;
+      let nx = -(by - ay) / L, ny = (bx - ax) / L; // normal a la abertura
+      if (ny > 0 || (Math.abs(ny) < 1e-3 && nx < 0)) { nx = -nx; ny = -ny; } // la bisagra, siempre hacia arriba o a la derecha
+      const leg = Math.max(pierna, L / 2 + 4 * k), hgt = Math.sqrt(leg * leg - (L / 2) * (L / 2));
+      const hx = mx + nx * hgt, hy = my + ny * hgt;
+      pa.setAttribute('x1', ax); pa.setAttribute('y1', ay); pa.setAttribute('x2', hx); pa.setAttribute('y2', hy);
+      pb.setAttribute('x1', bx); pb.setAttribute('y1', by); pb.setAttribute('x2', hx); pb.setAttribute('y2', hy);
+      bis.setAttribute('cx', hx); bis.setAttribute('cy', hy);
+    };
+    if (!o.sinEscala) {
+      const marca = sv('text', { x: lx + 8 * k, y: ly - rad / 2, class: 'cpt', 'font-size': 11 * k }, g); marca.textContent = NV.fMi(d);
+      await this.anim(800, u => coloca(lx, ly, lx, ly - rad * u));
+      await this.espera(500);
+      await this.anim(700, u => coloca(lx + (cx - lx) * u, ly, lx + (cx - lx) * u, ly - rad));
+      marca.remove();
+    }
+    // 2) pinchar en el centro y trazar el arco
+    const a0 = desde, a1 = hasta;
+    const arc = sv('path', { class: 'arc ' + (o.cls || '') }, this.gDraw);
+    await this.anim(o.ms || 1100, u => {
+      const a = a0 + (a1 - a0) * u, ex = cx + rad * Math.sin(a * NV.R), ey = cy - rad * Math.cos(a * NV.R);
+      coloca(cx, cy, ex, ey);
+      let dd = ''; const n = Math.max(2, Math.ceil(Math.abs(a - a0) / 3));
+      for (let i = 0; i <= n; i++) { const b = a0 + (a - a0) * i / n; dd += (i ? 'L' : 'M') + (cx + rad * Math.sin(b * NV.R)) + ' ' + (cy - rad * Math.cos(b * NV.R)); }
+      arc.setAttribute('d', dd);
+    });
+    await this.espera(250);
+    await this.anim(250, u => g.setAttribute('opacity', 1 - u)); g.remove();
+    return arc;
+  }
+  // leer las coordenadas de un punto en el marco (líneas hasta las escalas)
+  // leer las coordenadas de un punto con la escuadra: ángulo recto en el punto, un cateto por el paralelo hasta
+  // la escala de latitudes y otro por el meridiano hasta la de longitudes; en cada margen, una lupa de la escala
+  async leer(p, o = {}) {
+    // que el punto no quede debajo de las lupas (pegado al margen izquierdo o al de abajo)
+    const r = this.host.getBoundingClientRect(), [px, py] = this.aPant(this.X(p), this.Y(p));
+    const dx = px < 175 ? 175 - px : px > r.width - 30 ? r.width - 30 - px : 0, dy = py > r.height - 120 ? r.height - 120 - py : py < 40 ? 40 - py : 0;
+    if (dx || dy) { const k = this.k, a = Object.assign({}, this.view); await this.anim(450, u => this.setView({ x: a.x - dx * k * u, y: a.y - dy * k * u, w: a.w, h: a.h })); }
+    this.lect = { p, u: 0, lupa: 0, situar: !!o.situar };
+    if (o.situar) { await this.anim(350, v => { this.lect.lupa = v; this.pintaLect(); }); await this.espera(500); await this.anim(o.ms || 1000, v => { this.lect.u = v; this.pintaLect(); }); }
+    else { await this.anim(o.ms || 900, v => { this.lect.u = v; this.pintaLect(); }); await this.anim(350, v => { this.lect.lupa = v; this.pintaLect(); }); }
+    await this.espera(400);
+  }
+  pintaLect() {
+    const m = this.marco; let g = m.querySelector('.esc');
+    if (g) g.remove();
+    const L = this.lect; if (!L) return;
+    const r = this.host.getBoundingClientRect(), W = r.width, H = r.height, B = 14;
+    g = sv('g', { class: 'esc' }, m);
+    const [px, py] = this.aPant(this.X(L.p), this.Y(L.p)), u = L.u, bot = H - B;
+    // catetos (al situar, crecen desde los márgenes hacia el punto)
+    const hx1 = L.situar ? B : px, hx2 = L.situar ? B + (px - B) * u : px - (px - B) * u;
+    const vy1 = L.situar ? bot : py, vy2 = L.situar ? bot - (bot - py) * u : py + (bot - py) * u;
+    if (u > 0) {
+      if (!L.situar || u >= 1) sv('polygon', { points: `${px},${py} ${B},${py} ${px},${bot}`, class: 'etri', opacity: L.situar ? 1 : u }, g);
+      sv('line', { x1: hx1, y1: py, x2: hx2, y2: py, class: 'eleg' }, g);
+      sv('line', { x1: px, y1: vy1, x2: px, y2: vy2, class: 'eleg' }, g);
+      if (u >= 1) sv('path', { d: `M${px - 11} ${py} V${py + 11} H${px}`, class: 'erect' }, g);
+    }
+    if (!L.lupa) return;
+    const op = L.lupa, S = 34; // píxeles por minuto en la lupa
+    // lupa de latitudes (margen izquierdo)
+    const val = L.p.lat * 60, bw = 104, bh = 116, bx = B + 3, by = Math.min(Math.max(py - bh / 2, 4), bot - bh - 4);
+    const gl = sv('g', { class: 'lupa', opacity: op }, g);
+    sv('rect', { x: bx, y: by, width: bw, height: bh, rx: 8, class: 'lb' }, gl);
+    const cy = by + bh / 2;
+    const clipId = 'cl' + Math.random().toString(36).slice(2, 7);
+    const cp = sv('clipPath', { id: clipId }, gl); sv('rect', { x: bx, y: by, width: bw, height: bh, rx: 8 }, cp);
+    const gs = sv('g', { 'clip-path': `url(#${clipId})` }, gl);
+    for (let t = Math.floor((val - 2) * 10); t <= Math.ceil((val + 2) * 10); t++) {
+      const mm = t / 10, y = cy - (mm - val) * S;
+      if (t % 10 === 0 && Math.floor(mm) % 2 === 0) sv('rect', { x: bx + 6, y: y - S, width: 6, height: S, class: 'lbar' }, gs);
+      const len = t % 10 === 0 ? 16 : t % 5 === 0 ? 11 : 6;
+      sv('line', { x1: bx + 12, x2: bx + 12 + len, y1: y, y2: y, class: 'ltk' }, gs);
+      if (t % 10 === 0) { const q = sv('text', { x: bx + 32, y: y + 4, class: 'llb' }, gs); q.textContent = `${Math.floor(mm / 60)}º${String(Math.round(mm % 60)).padStart(2, '0')}'`; }
+    }
+    sv('line', { x1: bx, x2: bx + bw, y1: cy, y2: cy, class: 'lval' }, gl);
+    sv('line', { x1: bx + bw, x2: Math.max(px, bx + bw), y1: cy, y2: py, class: 'lcon' }, gl);
+    const tl = sv('g', { class: 'lv' }, gl), tt = sv('text', { x: bx + bw / 2, y: by - 6, 'text-anchor': 'middle' }, tl);
+    tt.textContent = NV.fLat(L.p.lat);
+    if (by < 24) tt.setAttribute('y', by + bh + 16);
+    // lupa de longitudes (abajo)
+    const vw = -L.p.lon * 60, lw = 150, lh = 60, ly = bot - lh - 3;
+    let lx = Math.min(Math.max(px - lw / 2, B + 4), W - lw - 4);
+    if (lx < bx + bw + 6 && ly < by + bh + 6) lx = Math.min(bx + bw + 8, W - lw - 4); // no taparse con la lupa de latitudes
+    const gn = sv('g', { class: 'lupa', opacity: op }, g);
+    sv('rect', { x: lx, y: ly, width: lw, height: lh, rx: 8, class: 'lb' }, gn);
+    const cx = lx + lw / 2, clip2 = 'cl' + Math.random().toString(36).slice(2, 7);
+    const cp2 = sv('clipPath', { id: clip2 }, gn); sv('rect', { x: lx, y: ly, width: lw, height: lh, rx: 8 }, cp2);
+    const gs2 = sv('g', { 'clip-path': `url(#${clip2})` }, gn);
+    for (let t = Math.floor((vw - 3) * 10); t <= Math.ceil((vw + 3) * 10); t++) {
+      const mm = t / 10, x = cx - (mm - vw) * S; // más al oeste, más a la izquierda
+      if (t % 10 === 0 && Math.floor(mm) % 2 === 0) sv('rect', { x, y: ly + lh - 12, width: S, height: 6, class: 'lbar' }, gs2);
+      const len = t % 10 === 0 ? 16 : t % 5 === 0 ? 11 : 6;
+      sv('line', { x1: x, x2: x, y1: ly + lh - 12, y2: ly + lh - 12 - len, class: 'ltk' }, gs2);
+      if (t % 10 === 0) { const q = sv('text', { x, y: ly + 30, 'text-anchor': 'middle', class: 'llb' }, gs2); q.textContent = `${String(Math.round(mm % 60)).padStart(2, '0')}'`; }
+    }
+    const gq = sv('text', { x: lx + 6, y: ly + 13, class: 'lgr' }, gs2); gq.textContent = `${String(Math.floor(vw / 60)).padStart(3, '0')}º W`;
+    sv('line', { x1: cx, x2: cx, y1: ly, y2: ly + lh, class: 'lval' }, gn);
+    sv('line', { x1: cx, x2: px, y1: ly, y2: Math.min(py, ly), class: 'lcon' }, gn);
+    const tn = sv('g', { class: 'lv' }, gn), tq = sv('text', { x: cx, y: ly - 7, 'text-anchor': 'middle' }, tn);
+    tq.textContent = NV.fLon(L.p.lon);
+    [tl, tn].forEach(gg => { const t = gg.querySelector('text'); try { const bb = t.getBBox(); gg.insertBefore(sv('rect', { x: bb.x - 5, y: bb.y - 2, width: bb.width + 10, height: bb.height + 4, rx: 5 }), t); } catch (e) { /* oculto */ } });
+  }
+  quitaLect() { this.lect = null; this.pintaLect(); }
+}
+
+/* --- ¿es mar? (para generar situaciones que no caigan en tierra) --- */
+function enTierra(carta, p) {
+  let dentro = false;
+  for (const an of carta.tierra) for (const r of an) {
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const [xi, yi] = r[i], [xj, yj] = r[j];
+      if ((yi > p.lat) !== (yj > p.lat) && p.lon < (xj - xi) * (p.lat - yi) / (yj - yi) + xi) dentro = !dentro;
+    }
+  }
+  return dentro;
+}
+// distancia (millas) a la costa más cercana, aproximada con los vértices
+function aCosta(carta, p) {
+  let m = Infinity;
+  for (const an of carta.tierra) for (const r of an) for (const q of r) { const d = Math.hypot((q[1] - p.lat) * 60, (q[0] - p.lon) * 60 * Math.cos(p.lat * NV.R)); if (d < m) m = d; }
+  return m;
+}
+
+// situar un punto dado por coordenadas (escuadra desde los márgenes)
+Carta.prototype.situarCoord = async function (p) {
+  const v = this.view, x = this.X(p), y = this.Y(p);
+  if (x < v.x || x > v.x + v.w || y < v.y || y > v.y + v.h) await this.encuadra([p], 6);
+  await this.leer(p, { situar: true });
+  this.nuevo({ t: 'pto', p });
+};
+
+/* ===== Entrenador de carta (UT11): ejercicios generados al azar con la solución animada paso a paso ===== */
+const CARTA = DATA.carta || null;
+const FARO = CARTA ? Object.fromEntries(CARTA.faros.map(f => [f.id, f])) : {};
+const rnd = (a, b) => a + Math.random() * (b - a);
+const rint = (a, b) => Math.floor(rnd(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const r1 = v => Math.round(v * 10) / 10;
+// la carta se trabaja con la precisión del lápiz: medio grado y décimas de milla
+const redG = v => Math.round(NV.norm(v));
+
+/* --- datos de partida que se repiten --- */
+function horaRnd() { return rint(0, 23) * 60 + pick([0, 0, 10, 15, 20, 30, 40, 45]); }
+function correccion() {
+  let dm, dv; do { dm = pick([-6, -5, -4, -3, -2, -1, 1, 2, 3]); dv = rint(-7, 7); } while (dv === 0);
+  return { dm, dv, ct: dm + dv };
+}
+const txtCorr = c => `dm = ${NV.fC(c.dm)} y desvío Δ = ${NV.fC(c.dv)}`;
+// situación en el mar, lejos de la costa y dentro de la zona de los faros
+function marRnd(zona) {
+  const z = zona || { lat: [35.84, 36.12], lon: [-5.95, -5.33] };
+  for (let i = 0; i < 400; i++) {
+    const p = { lat: r1(rnd(z.lat[0], z.lat[1]) * 600) / 600, lon: r1(rnd(z.lon[0], z.lon[1]) * 600) / 600 };
+    if (!enTierra(CARTA, p) && aCosta(CARTA, p) > 1.6) return p;
+  }
+  return { lat: 35.98, lon: -5.62 };
+}
+// redondea una posición a la décima de minuto (como se lee en la carta)
+const redP = p => ({ lat: Math.round(p.lat * 600) / 600, lon: Math.round(p.lon * 600) / 600 });
+const distP = (a, b) => NV.rd(a, b).d;
+// dos faros que se vean bien desde p (a menos de 14 millas) y con buen ángulo de corte
+function dosFaros(p) {
+  const vis = CARTA.faros.filter(f => distP(p, f) < 14 && distP(p, f) > 1.5);
+  const pares = [];
+  for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
+    let a = Math.abs(NV.rd(p, vis[i]).r - NV.rd(p, vis[j]).r); if (a > 180) a = 360 - a;
+    if (a > 40 && a < 140) pares.push([vis[i], vis[j]]);
+  }
+  return pares.length ? pick(pares) : null;
+}
+// opciones de respuesta: la buena y tres distractores distintos entre sí
+// perturba(buena, i) da más candidatos si los errores típicos coinciden entre sí
+function opciones(buena, malas, fmt, igual, perturba) {
+  const out = [buena];
+  const mete = m => { if (m && out.length < 4 && !out.some(o => igual(o, m))) out.push(m); };
+  malas.forEach(mete);
+  for (let i = 1; out.length < 4 && i < 40; i++) mete(perturba(buena, i));
+  return { ops: shuffle(out), buena, fmt, igual };
+}
+const sg = i => (i % 2 ? 1 : -1) * Math.ceil(i / 2);
+const pertPos = (p, i) => redP({ lat: p.lat + sg(i) * (1.5 + Math.random() * 2) / 60, lon: p.lon + sg(i + 1) * (1.5 + Math.random() * 2.5) / 60 });
+const pertRumbo = (r, i) => redG(r + sg(i) * pick([4, 6, 8, 10, 12]));
+const pertPar = paso => (x, i) => [redG(x[0] + sg(i) * pick([3, 5, 8])), x[1] + sg(i + 1) * paso * rint(1, 3)];
+const igualPos = (a, b) => Math.abs(a.lat - b.lat) * 60 < 1.2 && Math.abs(a.lon - b.lon) * 60 < 1.2;
+const igualNum = tol => (a, b) => Math.abs(a - b) < tol;
+const igualRumbo = (a, b) => { let d = Math.abs(a - b) % 360; return Math.min(d, 360 - d) < 2.5; };
+const fmtPos = p => `l = ${NV.fLat(p.lat)} · L = ${NV.fLon(p.lon)}`;
+
+/* --- pasos de solución reutilizables --- */
+const PASO = {
+  // situar un punto dado por coordenadas
+  situar: (p, label) => ({
+    txt: `Situamos el punto con la escuadra: buscamos la latitud <b>${NV.fLat(p.lat)}</b> en la escala del margen izquierdo y la longitud <b>${NV.fLon(p.lon)}</b> en la de abajo, y desde cada una llevamos un cateto de la escuadra (uno por el paralelo y otro por el meridiano). Donde forman el ángulo recto está ${label}.`,
+    run: async C => { await C.encuadra([p], 6); await C.leer(p, { situar: true }); C.marca(p, { label }); },
+  }),
+  ct: c => ({
+    txt: `<b>Corrección total</b>: Ct = dm + Δ = (${NV.fS(c.dm)}) + (${NV.fS(c.dv)}) = <b>${NV.fS(c.ct)}</b>. Los NE suman (+) y los NW restan (−). Con ella pasamos de aguja a verdadero: <b>verdadero = aguja + Ct</b>.`,
+    run: async () => {},
+  }),
+  // línea de demora desde un faro: se traza al opuesto (Dv ± 180º)
+  demora: (f, dv, otra, cls) => ({
+    txt: `Ponemos el transportador centrado en el faro de <b>${f.n}</b>, alineado con el meridiano, y marcamos la Dv <b>${NV.g3(dv)}</b>. Como la demora es la dirección <i>desde el barco hacia el faro</i>, la línea de posición se traza desde el faro hacia el lado contrario: ${NV.g3(dv)} ± 180º = <b>${NV.g3(dv + 180)}</b>. El barco está en algún punto de esa recta.`,
+    run: async C => {
+      await C.encuadra([f, otra || f], 4);
+      await C.transportador(f, dv);
+      await C.linea(f, NV.dest(f, dv, 2.2), { cls: 'aux', ms: 400, dash: '3 3' });
+      await C.quitaTransp();
+      await C.linea(f, NV.dest(f, NV.norm(dv + 180), Math.max(distP(f, otra || f) * 1.3, 6)), { cls: cls || 'dem', label: `Dv ${NV.g3(dv)}`, at: 0.55 });
+    },
+  }),
+  leerFinal: (p, label, txt) => ({
+    txt,
+    run: async C => { C.marca(p, { label, cls: 'sol' }); await C.leer(p); },
+  }),
+};
+
+/* --- tipos de ejercicio --- */
+const TIPOS = {
+  ct: {
+    n: 'Corrección total y rumbos', d: 'Pasar de rumbo de aguja a verdadero y al revés (Ct = dm + Δ).',
+    gen() {
+      const c = correccion(), hacia = pick(['v', 'a']);
+      const ra = redG(rint(0, 359)), rv = redG(ra + c.ct);
+      const p = CARTA.faros.length ? { lat: 36.0, lon: -5.65 } : null;
+      const q = hacia === 'v'
+        ? `Navegamos al rumbo de aguja Ra = <b>${NV.g3(ra)}</b>, con ${txtCorr(c)}. ¿Cuál es el rumbo verdadero?`
+        : `Queremos navegar al rumbo verdadero Rv = <b>${NV.g3(rv)}</b>. Si ${txtCorr(c)}, ¿qué rumbo de aguja hay que dar al timonel?`;
+      const buena = hacia === 'v' ? rv : ra;
+      const malas = hacia === 'v' ? [ra - c.ct, ra, ra + c.dm - c.dv, ra + c.dv] : [rv + c.ct, rv, rv - c.dm + c.dv, rv - c.dv];
+      const o = opciones(buena, malas.map(redG), NV.g3, igualRumbo, pertRumbo);
+      const pasos = [
+        PASO.ct(c),
+        {
+          txt: `Dibujamos los tres nortes: el <b>verdadero</b> (Nv, el meridiano), el <b>magnético</b> (Nm, girado la declinación ${NV.fC(c.dm)}) y el <b>de aguja</b> (Na, girado además el desvío ${NV.fC(c.dv)}). La Ct es el ángulo entre el norte verdadero y el de aguja.`,
+          run: async C => {
+            await C.encuadra([p], 7);
+            C.marca(p, {});
+            await C.vector(p, NV.dest(p, 0, 5), { cls: 'nv', label: 'Nv', at: 1.08, ms: 500, plano: true });
+            await C.vector(p, NV.dest(p, c.dm, 4.6), { cls: 'nm', label: 'Nm', at: 1.1, ms: 500, plano: true, dx: c.dm < 0 ? -16 : 16 });
+            await C.vector(p, NV.dest(p, c.ct, 4.2), { cls: 'na', label: 'Na', at: 1.12, ms: 500, plano: true, dx: c.ct < 0 ? -18 : 18, dy: 10 });
+          },
+        },
+        {
+          txt: hacia === 'v'
+            ? `El rumbo de aguja se cuenta desde el norte de aguja: Ra ${NV.g3(ra)}. Para pasarlo a verdadero sumamos la Ct con su signo: Rv = Ra + Ct = ${NV.g3(ra)} ${c.ct >= 0 ? '+' : '−'} ${Math.abs(c.ct)}º = <b>${NV.g3(rv)}</b>.`
+            : `Para pasar de verdadero a aguja <b>restamos</b> la Ct con su signo: Ra = Rv − Ct = ${NV.g3(rv)} ${c.ct >= 0 ? '−' : '+'} ${Math.abs(c.ct)}º = <b>${NV.g3(ra)}</b>.`,
+          run: async C => { await C.vector(p, NV.dest(p, rv, 6), { cls: 'rv', label: `Rv ${NV.g3(rv)} · Ra ${NV.g3(ra)}`, at: 0.7 }); },
+        },
+      ];
+      return { q, o, pasos, foco: [p] };
+    },
+  },
+  dosDemoras: {
+    n: 'Situación por dos demoras', d: 'Dos demoras simultáneas a dos faros: donde se cortan, estás tú.',
+    gen() {
+      let p, fs; do { p = marRnd(); fs = dosFaros(p); } while (!fs);
+      const [f1, f2] = fs, c = correccion(), aguja = Math.random() < 0.7;
+      const dv1 = redG(NV.rd(p, f1).r), dv2 = redG(NV.rd(p, f2).r);
+      const da1 = redG(dv1 - c.ct), da2 = redG(dv2 - c.ct);
+      const s = NV.corte(f1, dv1 + 180, f2, dv2 + 180);
+      const hrb = horaRnd();
+      const q = aguja
+        ? `A Hrb ${NV.fH(hrb)} tomamos simultáneamente demora de aguja al faro de <b>${f1.n}</b> Da = ${NV.g3(da1)} y al faro de <b>${f2.n}</b> Da = ${NV.g3(da2)}. Tenemos ${txtCorr(c)}. ¿Cuál es nuestra situación?`
+        : `A Hrb ${NV.fH(hrb)} tomamos simultáneamente demora verdadera al faro de <b>${f1.n}</b> Dv = ${NV.g3(dv1)} y al faro de <b>${f2.n}</b> Dv = ${NV.g3(dv2)}. ¿Cuál es nuestra situación?`;
+      const mal = (k1, k2) => NV.corte(f1, (aguja ? da1 + k1 : dv1 + k1) + 180, f2, (aguja ? da2 + k2 : dv2 + k2) + 180);
+      const malas = aguja ? [mal(-c.ct, -c.ct), mal(0, 0), mal(c.dm - c.dv, c.dm - c.dv), mal(c.ct + 4, c.ct - 4)] : [mal(5, -5), mal(-6, 4), NV.corte(f1, dv1, f2, dv2 + 180)];
+      const o = opciones(redP(s), malas.filter(Boolean).map(redP), fmtPos, igualPos, pertPos);
+      const pasos = [
+        ...(aguja ? [PASO.ct(c), { txt: `Pasamos las dos demoras de aguja a verdaderas: Dv = Da + Ct.<br>${f1.n}: ${NV.g3(da1)} ${c.ct >= 0 ? '+' : '−'} ${Math.abs(c.ct)}º = <b>${NV.g3(dv1)}</b><br>${f2.n}: ${NV.g3(da2)} ${c.ct >= 0 ? '+' : '−'} ${Math.abs(c.ct)}º = <b>${NV.g3(dv2)}</b>`, run: async () => {} }] : []),
+        PASO.demora(f1, dv1, f2),
+        PASO.demora(f2, dv2, f1, 'dem2'),
+        PASO.leerFinal(s, 'S', `Donde se cortan las dos líneas de posición está el barco. Ponemos la escuadra con el ángulo recto en el punto: un cateto por el paralelo hasta la escala de latitudes (izquierda) y el otro por el meridiano hasta la de longitudes (abajo). Leemos: <b>${fmtPos(redP(s))}</b>.`),
+      ];
+      return { q, o, pasos, foco: [f1, f2, s] };
+    },
+  },
+  demoraDist: {
+    n: 'Situación por demora y distancia', d: 'Una demora a un faro y la distancia a él (radar).',
+    gen() {
+      let p, f; do { p = marRnd(); f = pick(CARTA.faros.filter(x => distP(p, x) > 2 && distP(p, x) < 11)); } while (!f);
+      const c = correccion();
+      const dv = redG(NV.rd(p, f).r), da = redG(dv - c.ct), d = r1(distP(p, f));
+      const s = NV.dest(f, dv + 180, d);
+      const q = `Tomamos demora de aguja al faro de <b>${f.n}</b> Da = ${NV.g3(da)} y, al mismo tiempo, el radar nos da una distancia de <b>${NV.fMi(d)}</b> al faro. Tenemos ${txtCorr(c)}. ¿Cuál es nuestra situación?`;
+      const malas = [NV.dest(f, da + 180, d), NV.dest(f, dv - 2 * c.ct + 180, d), NV.dest(f, dv, d), NV.dest(f, dv + 180, d + 2)];
+      const o = opciones(redP(s), malas.map(redP), fmtPos, igualPos, pertPos);
+      const pasos = [
+        PASO.ct(c),
+        { txt: `Demora verdadera: Dv = Da + Ct = ${NV.g3(da)} ${c.ct >= 0 ? '+' : '−'} ${Math.abs(c.ct)}º = <b>${NV.g3(dv)}</b>.`, run: async () => {} },
+        PASO.demora(f, dv, s),
+        {
+          txt: `Abrimos el compás <b>${NV.fMi(d)}</b> en la escala de <b>latitudes</b> (la del margen, a la altura de la zona: 1 minuto de latitud = 1 milla). Pinchamos en el faro y trazamos un arco que corte la línea de demora.`,
+          run: async C => { await C.compas(f, d, dv + 180 - 25, dv + 180 + 25); },
+        },
+        PASO.leerFinal(redP(s), 'S', `El corte del arco con la demora es la situación. Con la escuadra la llevamos a las escalas del margen: <b>${fmtPos(redP(s))}</b>.`),
+      ];
+      return { q, o, pasos, foco: [f, s] };
+    },
+  },
+  rumboDist: {
+    n: 'Rumbo y distancia a un punto', d: 'Rumbo de aguja a dar, distancia y hora de llegada.',
+    gen() {
+      let a, f, b;
+      do { a = redP(marRnd()); f = pick(CARTA.faros); b = redP(NV.dest(f, rint(0, 35) * 10, rint(2, 5))); }
+      while (enTierra(CARTA, b) || aCosta(CARTA, b) < 1 || distP(a, b) < 6 || distP(a, b) > 22);
+      const c = correccion(), v = pick([5, 6, 7, 8, 9, 10, 12]), hrb = horaRnd();
+      const { r, d } = NV.rd(a, b), rv = redG(r), ra = redG(rv - c.ct), dd = r1(d);
+      const dvf = NV.rd(f, b), llegada = hrb + Math.round(dd / v * 60);
+      const q = `A Hrb ${NV.fH(hrb)} estamos en ${fmtPos(a)}. Queremos ir a un punto situado a ${NV.fMi(dvf.d).replace(',0 ', ' ')} al <b>${NV.g3(redG(dvf.r))}</b> verdadero del faro de <b>${f.n}</b>, navegando a ${v} nudos. Con ${txtCorr(c)}, ¿qué rumbo de aguja damos y a qué hora llegamos?`;
+      const fmt = x => `Ra = ${NV.g3(x[0])} · llegada a las ${NV.fH(x[1])}`;
+      const malas = [[redG(rv + c.ct), llegada], [rv, llegada], [ra, hrb + Math.round(dd / v * 50)], [redG(rv + 180 - c.ct), llegada]];
+      const o = opciones([ra, llegada], malas, fmt, (x, y) => igualRumbo(x[0], y[0]) && Math.abs(x[1] - y[1]) < 3, pertPar(10));
+      const pasos = [
+        PASO.situar(a, 'A'),
+        {
+          txt: `Situamos el destino: desde el faro de <b>${f.n}</b> trazamos con el transportador su ${NV.g3(redG(dvf.r))} y, con el compás abierto ${NV.fMi(dvf.d)} en la escala de latitudes, cortamos esa línea.`,
+          run: async C => {
+            await C.encuadra([a, b, f], 3);
+            await C.transportador(f, dvf.r); await C.quitaTransp();
+            await C.linea(f, NV.dest(f, dvf.r, dvf.d * 1.25), { cls: 'aux', dash: '4 3', ms: 600 });
+            await C.compas(f, dvf.d, dvf.r - 20, dvf.r + 20, { cls: 'aux' });
+            C.marca(b, { label: 'B' });
+          },
+        },
+        {
+          txt: `Unimos A con B con la regla y medimos el rumbo con el transportador centrado en A: <b>Rv = ${NV.g3(rv)}</b>.`,
+          run: async C => { await C.linea(a, b, { cls: 'rv' }); await C.transportador(a, rv); await C.quitaTransp(); C.texto({ lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2 }, `Rv ${NV.g3(rv)}`, { cls: 'rv', ang: rv }); },
+        },
+        {
+          txt: `Medimos la distancia con el compás: lo abrimos de A a B y lo llevamos a la escala de latitudes, a la altura del recorrido. Salen <b>${NV.fMi(dd)}</b>.`,
+          run: async C => { await C.compas(a, dd, rv - 12, rv + 6, { cls: 'aux', sinEscala: true }); },
+        },
+        PASO.ct(c),
+        {
+          txt: `Rumbo de aguja: Ra = Rv − Ct = ${NV.g3(rv)} ${c.ct >= 0 ? '−' : '+'} ${Math.abs(c.ct)}º = <b>${NV.g3(ra)}</b>.<br>Tiempo = distancia / velocidad = ${String(dd).replace('.', ',')} / ${v} = ${Math.floor(dd / v)} h ${Math.round((dd / v % 1) * 60)} min, así que llegamos a las <b>${NV.fH(llegada)}</b>.`,
+          run: async () => {},
+        },
+      ];
+      return { q, o, pasos, foco: [a, b, f] };
+    },
+  },
+  estima: {
+    n: 'Situación de estima', d: 'Con rumbo, velocidad y tiempo, ¿dónde estaremos?',
+    gen() {
+      let a, b, rv, d, c, v, mins;
+      do {
+        a = redP(marRnd()); c = correccion(); v = pick([5, 6, 7, 8, 10, 12]); mins = pick([30, 40, 45, 60, 75, 90, 105, 120]);
+        rv = redG(rint(0, 359)); d = r1(v * mins / 60); b = NV.dest(a, rv, d);
+      } while (enTierra(CARTA, b) || aCosta(CARTA, b) < 1 || b.lat < CARTA.bbox[1] + 0.05 || b.lat > CARTA.bbox[3] - 0.05 || b.lon < CARTA.bbox[0] + 0.05 || b.lon > CARTA.bbox[2] - 0.05);
+      const ra = redG(rv - c.ct), hrb = horaRnd();
+      const q = `A Hrb ${NV.fH(hrb)}, en ${fmtPos(a)}, damos rumbo de aguja Ra = <b>${NV.g3(ra)}</b> a ${v} nudos, con ${txtCorr(c)}, sin viento ni corriente. ¿Cuál será la situación estimada a Hrb ${NV.fH(hrb + mins)}?`;
+      const malas = [NV.dest(a, ra - c.ct, d), NV.dest(a, ra, d), NV.dest(a, rv, d * 0.8), NV.dest(a, rv + 180, d)];
+      const o = opciones(redP(b), malas.map(redP), fmtPos, igualPos, pertPos);
+      const pasos = [
+        PASO.situar(a, 'A'),
+        PASO.ct(c),
+        { txt: `Rumbo verdadero: Rv = Ra + Ct = ${NV.g3(ra)} ${c.ct >= 0 ? '+' : '−'} ${Math.abs(c.ct)}º = <b>${NV.g3(rv)}</b>. Distancia navegada: ${v} nudos × ${mins} min = ${v} × ${String(r1(mins / 60)).replace('.', ',')} h = <b>${NV.fMi(d)}</b>.`, run: async () => {} },
+        { txt: `Trazamos el rumbo verdadero desde A con el transportador y la regla.`, run: async C => { await C.encuadra([a, b], 3); await C.transportador(a, rv); await C.quitaTransp(); await C.linea(a, NV.dest(a, rv, d * 1.2), { cls: 'rv', label: `Rv ${NV.g3(rv)}`, at: 0.4 }); } },
+        { txt: `Abrimos el compás ${NV.fMi(d)} en la escala de latitudes y lo llevamos sobre el rumbo desde A.`, run: async C => { await C.compas(a, d, rv - 15, rv + 15); } },
+        PASO.leerFinal(redP(b), 'Se', `Ese punto es la situación estimada. Con la escuadra la llevamos a las escalas del margen: <b>${fmtPos(redP(b))}</b>.`),
+      ];
+      return { q, o, pasos, foco: [a, b] };
+    },
+  },
+  corrEfectivo: {
+    n: 'Corriente: rumbo y velocidad efectivos', d: 'Navegando con corriente conocida, ¿por dónde vamos de verdad?',
+    gen() {
+      let a, b, e, rv, v, rc, ic, h;
+      do {
+        a = redP(marRnd()); v = pick([5, 6, 7, 8, 10]); rv = redG(rint(0, 359)); rc = rint(0, 35) * 10; ic = pick([1, 1.5, 2, 2.5, 3]); h = pick([1, 1, 2]);
+        b = NV.dest(a, rv, v * h); e = NV.dest(b, rc, ic * h);
+      } while (enTierra(CARTA, b) || enTierra(CARTA, e) || aCosta(CARTA, e) < 1 || aCosta(CARTA, b) < 1);
+      const ef = NV.rd(a, e), ref = redG(ef.r), vef = r1(ef.d / h);
+      const q = `Desde ${fmtPos(a)} navegamos al Rv = <b>${NV.g3(rv)}</b> a ${v} nudos. Hay una corriente de rumbo <b>${NV.g3(rc)}</b> e intensidad horaria <b>${String(ic).replace('.', ',')} nudos</b>. ¿Cuáles son el rumbo efectivo y la velocidad efectiva?`;
+      const fmt = x => `Ref = ${NV.g3(x[0])} · Vef = ${NV.fKn(x[1])}`;
+      const s2 = NV.suma([rv, v], [rc + 180, ic]), s3 = NV.suma([rv, v], [rc, ic * 2]);
+      const o = opciones([ref, vef], [[redG(s2[0]), r1(s2[1])], [rv, r1(v + ic)], [redG(s3[0]), r1(s3[1])], [redG(rc), vef]], fmt, (x, y) => igualRumbo(x[0], y[0]) && Math.abs(x[1] - y[1]) < 0.3, (x, i) => [redG(x[0] + sg(i) * pick([4, 7, 10])), r1(Math.max(0.5, x[1] + sg(i + 1) * pick([0.6, 1, 1.5])))]);
+      const b1 = NV.dest(a, rv, v), e1 = NV.dest(b1, rc, ic);
+      const pasos = [
+        PASO.situar(a, 'A'),
+        { txt: `Trazamos el vector de nuestro barco: desde A, el Rv ${NV.g3(rv)} y ${v} millas (lo que andamos en una hora).`, run: async C => { await C.encuadra([a, b1, e1], 3); await C.transportador(a, rv); await C.quitaTransp(); await C.vector(a, b1, { cls: 'rv', label: `Rv ${NV.g3(rv)} · ${v} mi`, at: 0.5 }); } },
+        { txt: `A continuación (en la punta del anterior) trazamos el vector de la corriente: rumbo ${NV.g3(rc)} e intensidad ${String(ic).replace('.', ',')} millas en una hora. La corriente se dibuja siempre <b>hacia donde va</b>.`, run: async C => { await C.transportador(b1, rc); await C.quitaTransp(); await C.vector(b1, e1, { cls: 'cor', label: `Corriente ${NV.g3(rc)}`, at: 0.5 }); } },
+        { txt: `Unimos A con la punta de la corriente: es nuestro movimiento real. Medimos su rumbo (<b>Ref = ${NV.g3(ref)}</b>) y su longitud en la escala de latitudes, que en una hora es la velocidad efectiva (<b>Vef = ${NV.fKn(vef)}</b>).`, run: async C => { await C.vector(a, e1, { cls: 'ef', label: `Ref ${NV.g3(ref)} · ${NV.fKn(vef)}`, at: 0.6 }); await C.transportador(a, ref); await C.quitaTransp(); } },
+      ];
+      return { q, o, pasos, foco: [a, b1, e1] };
+    },
+  },
+  corrDar: {
+    n: 'Corriente: rumbo a dar', d: 'Qué rumbo dar para llegar a un punto a pesar de la corriente.',
+    gen() {
+      let a, b, rc, ic, v, sol;
+      do {
+        a = redP(marRnd()); b = redP(marRnd()); v = pick([6, 7, 8, 10]); rc = rint(0, 35) * 10; ic = pick([1, 1.5, 2, 2.5]);
+        sol = null;
+        if (distP(a, b) < 7 || distP(a, b) > 20) continue;
+        // rumbo a dar: el vector agua (v) más la corriente debe ir sobre la línea A-B
+        const rab = NV.rd(a, b).r, rel = (rc - rab) * NV.R;
+        const lateral = ic * Math.sin(rel); if (Math.abs(lateral) >= v) continue;
+        const ang = Math.asin(-lateral / v) / NV.R;
+        const rv = NV.norm(rab + ang), vef = v * Math.cos(ang * NV.R) + ic * Math.cos(rel);
+        if (vef < 1.5) continue;
+        sol = { rv: redG(rv), vef: r1(vef), rab };
+      } while (!sol || enTierra(CARTA, a) || lineaTierra(a, b));
+      const c = correccion(), ra = redG(sol.rv - c.ct), hrb = horaRnd(), d = distP(a, b), lleg = hrb + Math.round(d / sol.vef * 60);
+      const q = `A Hrb ${NV.fH(hrb)} estamos en ${fmtPos(a)} y queremos ir a ${fmtPos(b)}, a ${v} nudos de máquina. Hay una corriente de rumbo <b>${NV.g3(rc)}</b> e intensidad <b>${String(ic).replace('.', ',')} nudos</b>. Con ${txtCorr(c)}, ¿qué Ra hay que dar y a qué hora llegaremos?`;
+      const fmt = x => `Ra = ${NV.g3(x[0])} · llegada a las ${NV.fH(x[1])}`;
+      const sinCor = redG(sol.rab - c.ct);
+      const malas = [[sinCor, hrb + Math.round(d / v * 60)], [redG(sol.rv + c.ct), lleg], [redG(2 * sol.rab - sol.rv - c.ct), lleg], [ra, hrb + Math.round(d / v * 60)]];
+      const o = opciones([ra, lleg], malas, fmt, (x, y) => igualRumbo(x[0], y[0]) && Math.abs(x[1] - y[1]) < 3, pertPar(8));
+      const pc = NV.dest(a, rc, ic), corte = NV.dest(a, sol.rab, sol.vef);
+      const pasos = [
+        PASO.situar(a, 'A'), PASO.situar(b, 'B'),
+        { txt: `Unimos A con B: es el rumbo efectivo que queremos seguir (<b>${NV.g3(redG(sol.rab))}</b>).`, run: async C => { await C.encuadra([a, b], 3); await C.linea(a, NV.dest(a, sol.rab, d), { cls: 'ef', label: `Ref ${NV.g3(sol.rab)}`, at: 0.75 }); } },
+        { txt: `Desde A trazamos la corriente de una hora: rumbo ${NV.g3(rc)} y ${String(ic).replace('.', ',')} millas.`, run: async C => { await C.encuadra([a, pc, corte], 3); await C.vector(a, pc, { cls: 'cor', label: 'Corriente 1 h', at: 0.5 }); } },
+        { txt: `Con centro en la punta de la corriente abrimos el compás <b>${v} millas</b> (lo que anda el barco en una hora) y cortamos la línea A-B.`, run: async C => { const r0 = NV.rd(pc, corte).r; await C.compas(pc, v, r0 - 20, r0 + 20); } },
+        { txt: `Unimos la punta de la corriente con ese corte: ese es el <b>rumbo verdadero a dar, Rv = ${NV.g3(sol.rv)}</b>. Y la distancia de A al corte es la velocidad efectiva: <b>${NV.fKn(sol.vef)}</b>.`, run: async C => { await C.vector(pc, corte, { cls: 'rv', label: `Rv ${NV.g3(sol.rv)}`, at: 0.5 }); C.marca(corte, {}); } },
+        PASO.ct(c),
+        { txt: `Ra = Rv − Ct = ${NV.g3(sol.rv)} ${c.ct >= 0 ? '−' : '+'} ${Math.abs(c.ct)}º = <b>${NV.g3(ra)}</b>.<br>Distancia A-B = ${NV.fMi(d)}; a ${NV.fKn(sol.vef)} efectivos tardamos ${Math.floor(d / sol.vef)} h ${Math.round((d / sol.vef % 1) * 60)} min: llegamos a las <b>${NV.fH(lleg)}</b>.`, run: async () => {} },
+      ];
+      return { q, o, pasos, foco: [a, b] };
+    },
+  },
+};
+// ¿la recta a-b pasa por tierra?
+function lineaTierra(a, b) { for (let i = 1; i < 20; i++) { const u = i / 20; if (enTierra(CARTA, { lat: a.lat + (b.lat - a.lat) * u, lon: a.lon + (b.lon - a.lon) * u })) return true; } return false; }
+const ORDEN_TIPOS = ['ct', 'dosDemoras', 'demoraDist', 'estima', 'rumboDist', 'corrEfectivo', 'corrDar'];
+
+
+/* --- más tipos (los que más salen en los exámenes oficiales) --- */
+const lado = m => (m >= 0 ? `${Math.abs(m)}º Er` : `${Math.abs(m)}º Br`);
+const signoM = m => (m >= 0 ? `+ ${m}º (estribor suma)` : `− ${Math.abs(m)}º (babor resta)`);
+Object.assign(TIPOS, {
+  marcaciones: {
+    n: 'Situación por dos marcaciones', d: 'Marcaciones a dos faros con el rumbo: Dv = Rv + M.',
+    gen() {
+      let p, fs, rv, m1, m2;
+      do {
+        p = marRnd(); fs = dosFaros(p); if (!fs) continue;
+        rv = redG(rint(0, 359));
+        m1 = ((redG(NV.rd(p, fs[0]).r - rv) + 180) % 360) - 180; m2 = ((redG(NV.rd(p, fs[1]).r - rv) + 180) % 360) - 180;
+      } while (!fs || Math.abs(m1) < 10 || Math.abs(m2) < 10 || Math.abs(m1) > 170 || Math.abs(m2) > 170);
+      const [f1, f2] = fs, c = correccion(), ra = redG(rv - c.ct);
+      const dv1 = redG(rv + m1), dv2 = redG(rv + m2), s = NV.corte(f1, dv1 + 180, f2, dv2 + 180), hrb = horaRnd();
+      const q = `A Hrb ${NV.fH(hrb)}, navegando al Ra = <b>${NV.g3(ra)}</b>, tomamos simultáneamente marcación al faro de <b>${f1.n}</b> = ${lado(m1)} y al faro de <b>${f2.n}</b> = ${lado(m2)}. Tenemos ${txtCorr(c)}. ¿Cuál es nuestra situación?`;
+      const mal = (a, b) => NV.corte(f1, a + 180, f2, b + 180);
+      const o = opciones(redP(s), [mal(rv - m1, rv - m2), mal(ra + m1, ra + m2), mal(rv - c.ct * 2 + m1, rv - c.ct * 2 + m2)].filter(Boolean).map(redP), fmtPos, igualPos, pertPos);
+      const pasos = [
+        PASO.ct(c),
+        { txt: `Rumbo verdadero: Rv = Ra + Ct = ${NV.g3(ra)} ${c.ct >= 0 ? '+' : '−'} ${Math.abs(c.ct)}º = <b>${NV.g3(rv)}</b>.`, run: async () => {} },
+        { txt: `La marcación es el ángulo entre <b>la proa y el faro</b>. Para pasarla a demora verdadera: <b>Dv = Rv + M</b>, con las de estribor sumando y las de babor restando.<br>${f1.n}: ${NV.g3(rv)} ${signoM(m1)} = <b>${NV.g3(dv1)}</b><br>${f2.n}: ${NV.g3(rv)} ${signoM(m2)} = <b>${NV.g3(dv2)}</b>`, run: async () => {} },
+        PASO.demora(f1, dv1, f2), PASO.demora(f2, dv2, f1, 'dem2'),
+        PASO.leerFinal(redP(s), 'S', `El corte de las dos demoras es la situación. Con la escuadra, a las escalas del margen: <b>${fmtPos(redP(s))}</b>.`),
+      ];
+      return { q, o, pasos, foco: [f1, f2, s] };
+    },
+  },
+  enfilacion: {
+    n: 'Enfilación u oposición y demora', d: 'En la línea de dos faros y con una demora a un tercero.',
+    gen() {
+      let a, b, p, c3, op, t;
+      for (let i = 0; i < 500; i++) {
+        [a, b] = shuffle(CARTA.faros).slice(0, 2); op = Math.random() < 0.5;
+        if (distP(a, b) < 4 || distP(a, b) > 26) continue;
+        t = op ? rnd(0.25, 0.75) : (Math.random() < 0.5 ? rnd(-0.9, -0.15) : rnd(1.15, 1.9));
+        p = redP({ lat: NV.imerc(NV.merc(a.lat) + t * (NV.merc(b.lat) - NV.merc(a.lat))), lon: a.lon + t * (b.lon - a.lon) });
+        if (enTierra(CARTA, p) || aCosta(CARTA, p) < 1.5 || p.lat < CARTA.bbox[1] + 0.05 || p.lat > CARTA.bbox[3] - 0.05) continue;
+        c3 = CARTA.faros.filter(f => f !== a && f !== b && distP(p, f) < 14 && distP(p, f) > 2).find(f => { let x = Math.abs(NV.rd(p, f).r - NV.rd(p, a).r) % 180; return x > 35 && x < 145; });
+        if (c3) break;
+      }
+      const c = correccion(), dv = redG(NV.rd(p, c3).r), da = redG(dv - c.ct), s = NV.corte(a, NV.rd(a, b).r, c3, dv + 180);
+      const q = `Nos encontramos en la <b>${op ? 'oposición' : 'enfilación'}</b> de los faros de <b>${a.n}</b> y <b>${b.n}</b> y tomamos demora de aguja al faro de <b>${c3.n}</b> Da = ${NV.g3(da)}. Tenemos ${txtCorr(c)}. ¿Cuál es nuestra situación?`;
+      const o = opciones(redP(s), [NV.corte(a, NV.rd(a, b).r, c3, da + 180), NV.corte(a, NV.rd(a, b).r, c3, dv), NV.corte(a, NV.rd(a, b).r, c3, dv - 2 * c.ct + 180)].filter(Boolean).map(redP), fmtPos, igualPos, pertPos);
+      const ext = op ? [a, b] : [a, b, p];
+      const pasos = [
+        { txt: op ? `<b>Oposición</b>: el barco está <b>entre</b> los dos faros, en la recta que los une (uno a cada lado). Trazamos con la regla la línea ${a.n} – ${b.n}.` : `<b>Enfilación</b>: vemos los dos faros <b>uno detrás del otro</b>, así que estamos en la <b>prolongación</b> de la recta que los une. Trazamos con la regla la línea ${a.n} – ${b.n} y la alargamos.`,
+          run: async C => { await C.encuadra([...ext, c3], 3); const r = NV.rd(a, b).r, L = distP(a, b); await C.linea(NV.dest(a, r + 180, op ? 0 : L * 1.2), NV.dest(a, r, L * (op ? 1 : 2.2)), { cls: 'ef', label: op ? 'Oposición' : 'Enfilación', at: 0.5 }); } },
+        PASO.ct(c),
+        { txt: `Demora verdadera a ${c3.n}: Dv = Da + Ct = ${NV.g3(da)} ${c.ct >= 0 ? '+' : '−'} ${Math.abs(c.ct)}º = <b>${NV.g3(dv)}</b>.`, run: async () => {} },
+        PASO.demora(c3, dv, s),
+        PASO.leerFinal(redP(s), 'S', `Donde la demora corta la línea de los dos faros está el barco: <b>${fmtPos(redP(s))}</b>.`),
+      ];
+      return { q, o, pasos, foco: [a, b, c3, s] };
+    },
+  },
+  pasoDist: {
+    n: 'Pasar a una distancia de un faro', d: 'Qué rumbo dar para pasar a X millas de un faro.',
+    gen() {
+      let p, f, d, D, beta, alfa, R, er, tg;
+      for (let i = 0; i < 600; i++) {
+        f = pick(CARTA.faros); p = redP(marRnd({ lat: [35.8, 36.15], lon: [-6.1, -5.3] })); D = distP(p, f); d = pick([2, 3, 4, 5]);
+        if (D < d + 3 || D > 16) continue;
+        beta = NV.rd(p, f).r; alfa = Math.asin(d / D) / NV.R; er = Math.random() < 0.5;
+        R = NV.norm(er ? beta - alfa : beta + alfa); // dejarlo por estribor: rumbo a la izquierda del faro
+        tg = NV.dest(p, R, Math.sqrt(D * D - d * d));
+        if (!lineaTierra(p, NV.dest(p, R, Math.sqrt(D * D - d * d) * 1.4)) && !enTierra(CARTA, tg)) break;
+      }
+      const c = correccion(), rv = redG(R), ra = redG(rv - c.ct);
+      const q = `Estamos en ${fmtPos(p)} y queremos pasar a <b>${d} millas</b> del faro de <b>${f.n}</b>, dejándolo por <b>${er ? 'estribor' : 'babor'}</b>. Con ${txtCorr(c)}, ¿qué rumbo de aguja damos?`;
+      const otro = redG((er ? beta + alfa : beta - alfa) - c.ct);
+      const o = opciones(ra, [otro, redG(beta - c.ct), redG(rv + c.ct), redG(rv)].map(redG), NV.g3, igualRumbo, pertRumbo);
+      const pasos = [
+        PASO.situar(p, 'A'),
+        { txt: `Con centro en el faro de ${f.n} trazamos con el compás un círculo de <b>${d} millas</b> (abierto en la escala de latitudes): pasar a ${d} millas es pasar <b>tocando</b> ese círculo.`, run: async C => { await C.encuadra([p, f, tg], 3); await C.compas(f, d, 0, 360, { cls: 'aux' }); } },
+        { txt: `Desde A trazamos con la regla la <b>tangente</b> al círculo por el lado que deja el faro por ${er ? 'estribor (el faro queda a nuestra derecha)' : 'babor (el faro queda a nuestra izquierda)'}.`, run: async C => { await C.linea(p, NV.dest(p, R, Math.sqrt(D * D - d * d) * 1.25), { cls: 'rv' }); C.marca(tg, {}); } },
+        { txt: `Medimos ese rumbo con el transportador en A: <b>Rv = ${NV.g3(rv)}</b>.`, run: async C => { await C.transportador(p, rv); await C.quitaTransp(); C.texto(NV.dest(p, R, Math.sqrt(D * D - d * d) * 0.5), `Rv ${NV.g3(rv)}`, { cls: 'rv', ang: rv }); } },
+        PASO.ct(c),
+        { txt: `Ra = Rv − Ct = ${NV.g3(rv)} ${c.ct >= 0 ? '−' : '+'} ${Math.abs(c.ct)}º = <b>${NV.g3(ra)}</b>.`, run: async () => {} },
+      ];
+      return { q, o, pasos, foco: [p, f, tg] };
+    },
+  },
+  viento: {
+    n: 'Viento: abatimiento', d: 'Con abatimiento, el rumbo de superficie y la estima.',
+    gen() {
+      let a, b, rv, rs, d, c, v, mins, w, abt, rel;
+      do {
+        a = redP(marRnd()); c = correccion(); v = pick([5, 6, 7, 8]); mins = pick([60, 90, 120]); rv = redG(rint(0, 359));
+        w = rint(0, 35) * 10; abt = pick([3, 4, 5, 6, 8, 10]);
+        rel = NV.norm(w - rv); if (rel < 20 || rel > 340 || (rel > 160 && rel < 200)) { b = null; continue; }
+        rs = redG(rel < 180 ? rv - abt : rv + abt); d = r1(v * mins / 60); b = NV.dest(a, rs, d);
+      } while (!b || enTierra(CARTA, b) || aCosta(CARTA, b) < 1 || lineaTierra(a, b));
+      const ra = redG(rv - c.ct), hrb = horaRnd(), porEr = rel < 180;
+      const q = `A Hrb ${NV.fH(hrb)}, en ${fmtPos(a)}, damos Ra = <b>${NV.g3(ra)}</b> a ${v} nudos, con ${txtCorr(c)}. Sopla viento del <b>${NV.g3(w)}</b> que nos produce un abatimiento de <b>${abt}º</b>. ¿Cuál será la situación estimada a Hrb ${NV.fH(hrb + mins)}?`;
+      const o = opciones(redP(b), [NV.dest(a, porEr ? rv + abt : rv - abt, d), NV.dest(a, rv, d), NV.dest(a, ra + (porEr ? -abt : abt), d)].map(redP), fmtPos, igualPos, pertPos);
+      const pasos = [
+        PASO.situar(a, 'A'), PASO.ct(c),
+        { txt: `Rv = Ra + Ct = ${NV.g3(ra)} ${c.ct >= 0 ? '+' : '−'} ${Math.abs(c.ct)}º = <b>${NV.g3(rv)}</b>.`, run: async () => {} },
+        { txt: `El viento viene del ${NV.g3(w)}: nos entra por <b>${porEr ? 'estribor' : 'babor'}</b>, así que nos empuja hacia ${porEr ? 'babor' : 'estribor'}. Abatir a ${porEr ? 'babor <b>resta</b>' : 'estribor <b>suma</b>'}: rumbo de superficie Rs = ${NV.g3(rv)} ${porEr ? '−' : '+'} ${abt}º = <b>${NV.g3(rs)}</b>.`,
+          run: async C => { await C.encuadra([a, b], 3); await C.vector(NV.dest(a, w, 4), NV.dest(a, w, 1.2), { cls: 'cor', label: `Viento ${NV.g3(w)}`, at: 0.3 }); await C.linea(a, NV.dest(a, rv, d), { cls: 'aux', dash: '5 4', label: `Rv ${NV.g3(rv)}`, at: 0.8 }); } },
+        { txt: `Trazamos el Rs desde A y llevamos encima la distancia navegada: ${v} nudos × ${mins / 60} h = <b>${NV.fMi(d)}</b>.`, run: async C => { await C.transportador(a, rs); await C.quitaTransp(); await C.linea(a, NV.dest(a, rs, d * 1.15), { cls: 'rv', label: `Rs ${NV.g3(rs)}`, at: 0.5 }); await C.compas(a, d, rs - 12, rs + 12); } },
+        PASO.leerFinal(redP(b), 'Se', `Situación estimada a las ${NV.fH(hrb + mins)}: <b>${fmtPos(redP(b))}</b>.`),
+      ];
+      return { q, o, pasos, foco: [a, b] };
+    },
+  },
+  calcCorriente: {
+    n: 'Calcular la corriente', d: 'De la situación estimada a la observada: rumbo e intensidad.',
+    gen() {
+      let a, e, s, rv, v, h, rc, ic;
+      do {
+        a = redP(marRnd()); v = pick([5, 6, 8, 10]); h = pick([1, 2]); rv = redG(rint(0, 359)); rc = rint(0, 35) * 10; ic = pick([1, 1.5, 2, 2.5, 3]);
+        e = NV.dest(a, rv, v * h); s = redP(NV.dest(e, rc, ic * h));
+      } while (enTierra(CARTA, e) || enTierra(CARTA, s) || aCosta(CARTA, s) < 1 || lineaTierra(a, e));
+      const cr = NV.rd(e, s), Rc = redG(cr.r), Ic = r1(cr.d / h), hrb = horaRnd();
+      const q = `A Hrb ${NV.fH(hrb)} salimos de ${fmtPos(a)} al Rv = <b>${NV.g3(rv)}</b> y ${v} nudos. A Hrb ${NV.fH(hrb + h * 60)} nos situamos en ${fmtPos(s)}. ¿Qué corriente hemos tenido?`;
+      const fmt = x => `Rc = ${NV.g3(x[0])} · Ic = ${NV.fKn(x[1])}`;
+      const o = opciones([Rc, Ic], [[redG(Rc + 180), Ic], [Rc, r1(cr.d)], [redG(NV.rd(a, s).r), Ic]], fmt, (x, y) => igualRumbo(x[0], y[0]) && Math.abs(x[1] - y[1]) < 0.3, (x, i) => [redG(x[0] + sg(i) * pick([6, 10, 15])), r1(Math.max(0.5, x[1] + sg(i + 1) * pick([0.5, 1])))]);
+      const pasos = [
+        PASO.situar(a, 'A'),
+        { txt: `Situación de estima: desde A, Rv ${NV.g3(rv)} y ${v} × ${h} = ${v * h} millas. Ahí estaríamos sin corriente.`, run: async C => { await C.encuadra([a, e, s], 3); await C.linea(a, e, { cls: 'rv', label: `Rv ${NV.g3(rv)}`, at: 0.5 }); C.marca(e, { tipo: 'estima', label: 'Se' }); } },
+        PASO.situar(s, 'So'),
+        { txt: `La corriente es lo que nos ha llevado de la <b>estimada</b> a la <b>observada</b>: unimos Se con So. Su rumbo es el de la corriente (<b>Rc = ${NV.g3(Rc)}</b>) y su longitud, ${NV.fMi(cr.d)} en ${h} h, la intensidad: <b>Ic = ${NV.fKn(Ic)}</b>.`, run: async C => { await C.vector(e, s, { cls: 'cor', label: `Rc ${NV.g3(Rc)}`, at: 0.5 }); await C.transportador(e, Rc); await C.quitaTransp(); } },
+      ];
+      return { q, o, pasos, foco: [a, e, s] };
+    },
+  },
+  mareas: {
+    n: 'Mareas: sonda en el momento', d: 'Sonda en pleamar o bajamar con el anuario y la presión.', fig: true,
+    gen() {
+      const PU = [['Algeciras', 0.25, 0.9], ['Tarifa', 0.35, 1.5], ['Ceuta', 0.25, 0.95], ['Barbate', 0.6, 2.4], ['Cádiz', 0.7, 3.0], ['Puerto de Santa María', 0.75, 3.0], ['Chipiona', 0.8, 3.2]];
+      const [pu, bmMax, pmMax] = pick(PU);
+      const pm = r => Math.round((pmMax * rnd(0.7, 1)) * 100) / 100, bm = () => Math.round(bmMax * rnd(0.2, 1.4) * 100) / 100;
+      let t0 = rint(0, 5) * 60 + rint(0, 59); const empiezaPM = Math.random() < 0.5;
+      const filas = [];
+      for (let i = 0; i < 4; i++) { const esPM = (i % 2 === 0) === empiezaPM; filas.push({ h: t0, pm: esPM, a: esPM ? pm() : bm() }); t0 += 6 * 60 + rint(5, 20); }
+      const cual = pick([0, 1, 2, 3]), f = filas[cual], P = pick([983, 990, 996, 1003, 1008, 1013, 1018, 1023, 1028]), sc = r1(rnd(2, 8));
+      const corr = Math.round((1013 - P)) / 100, sm = Math.round((sc + f.a + corr) * 100) / 100;
+      const ord = (f.pm ? filas.filter(x => x.pm) : filas.filter(x => !x.pm)).indexOf(f) === 0 ? 'primera' : 'segunda';
+      const dia = rint(1, 28), mes = pick(['enero', 'marzo', 'mayo', 'julio', 'septiembre', 'noviembre']);
+      const q = `Hallar la sonda en el momento de la <b>${ord} ${f.pm ? 'pleamar' : 'bajamar'}</b> del día ${dia} de ${mes} en <b>${pu}</b>, en un lugar de sonda en la carta <b>${String(sc).replace('.', ',')} m</b> y con presión atmosférica de <b>${P} hPa</b>.
+<table class="anu"><caption>Anuario de mareas · ${pu} · ${dia} de ${mes} <span>(datos de ejemplo)</span></caption><tr><th>Hora</th><th>Altura</th><th></th></tr>${filas.map(x => `<tr><td>${NV.fH(x.h)}</td><td>${x.a.toFixed(2).replace('.', ',')} m</td><td>${x.pm ? 'PM' : 'BM'}</td></tr>`).join('')}</table>`;
+      const fm = x => `${x.toFixed(2).replace('.', ',')} m`;
+      const o = opciones(sm, [sc + f.a - corr, sc + f.a, sc + filas[(cual + 1) % 4].a + corr, f.a + corr].map(x => Math.round(x * 100) / 100), fm, igualNum(0.04), (x, i) => Math.round((x + sg(i) * pick([0.2, 0.35, 0.5])) * 100) / 100);
+      const datos = { filas, cual, sc, corr, sm, P };
+      const pasos = [
+        { txt: `En la tabla del anuario buscamos la <b>${ord} ${f.pm ? 'pleamar (PM)' : 'bajamar (BM)'}</b>: a las ${NV.fH(f.h)}, con una altura de <b>${fm(f.a)}</b> sobre el cero hidrográfico (el de la carta).`, run: async F => F.paso(1) },
+        { txt: `La sonda de la carta (<b>${String(sc).replace('.', ',')} m</b>) se mide desde el <b>cero hidrográfico</b>, que es un nivel muy bajo del mar. Encima hay que sumar lo que ha subido la marea en ese momento: ${fm(f.a)}.`, run: async F => F.paso(2) },
+        { txt: `Corrección por presión: el anuario supone 1013 hPa. Cada hPa de menos sube el mar 1 cm, y cada uno de más lo baja. (1013 − ${P}) = ${1013 - P} → <b>${corr >= 0 ? '+' : '−'}${Math.abs(corr).toFixed(2).replace('.', ',')} m</b>.`, run: async F => F.paso(3) },
+        { txt: `Sonda en el momento = sonda en la carta + altura de la marea + corrección = ${String(sc).replace('.', ',')} + ${f.a.toFixed(2).replace('.', ',')} ${corr >= 0 ? '+' : '−'} ${Math.abs(corr).toFixed(2).replace('.', ',')} = <b>${fm(sm)}</b>.`, run: async F => F.paso(4) },
+      ];
+      return { q, o, pasos, foco: [], fig: datos };
+    },
+  },
+});
+ORDEN_TIPOS.splice(0, ORDEN_TIPOS.length, 'ct', 'dosDemoras', 'marcaciones', 'demoraDist', 'enfilacion', 'estima', 'viento', 'rumboDist', 'pasoDist', 'corrEfectivo', 'corrDar', 'calcCorriente', 'mareas');
+
+/* --- figura de mareas: curva del día y corte del fondo --- */
+class MareaFig {
+  constructor(host, d) { this.host = host; this.d = d; this.fast = false; this.gen = 0; this.n = 0; host.classList.add('mfig'); this.dibuja(); }
+  destroy() { this.gen++; }
+  limpiar() { this.gen++; this.n = 0; this.dibuja(); }
+  anim(ms, fn) { const g = this.gen; if (this.fast) { fn(1); return Promise.resolve(); } return new Promise(ok => { const t0 = performance.now(); const st = t => { if (g !== this.gen) return ok(); const u = Math.min(1, (t - t0) / ms); fn(1 - Math.pow(1 - u, 3)); if (u < 1) requestAnimationFrame(st); else ok(); }; requestAnimationFrame(st); }); }
+  async paso(n) { const de = this.n; await this.anim(900, u => { this.n = de + (n - de) * u; this.dibuja(); }); this.n = n; this.dibuja(); }
+  dibuja() {
+    const { filas, cual, sc, corr, sm } = this.d, W = 360, H = 330, u = Math.max(0, this.n);
+    const f = filas[cual], aMax = Math.max(...filas.map(x => x.a)) + 0.4, t0 = filas[0].h - 120, t1 = filas[3].h + 120;
+    const X = t => 30 + (t - t0) / (t1 - t0) * (W - 44), Y = a => 120 - a / aMax * 90;
+    // curva de marea (coseno entre pleas y bajas)
+    let d = '';
+    for (let t = t0; t <= t1; t += 8) {
+      let i = filas.findIndex((x, j) => j < 3 && t >= x.h && t <= filas[j + 1].h);
+      let a;
+      if (i < 0) { a = t < filas[0].h ? filas[0].a - (filas[0].a - filas[1].a) * (1 - Math.cos(Math.PI * (filas[0].h - t) / (filas[1].h - filas[0].h))) / 2 : filas[3].a - (filas[3].a - filas[2].a) * (1 - Math.cos(Math.PI * (t - filas[3].h) / (filas[3].h - filas[2].h))) / 2; }
+      else { const A = filas[i], B = filas[i + 1], w = (t - A.h) / (B.h - A.h); a = A.a + (B.a - A.a) * (1 - Math.cos(Math.PI * w)) / 2; }
+      d += (d ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(a).toFixed(1);
+    }
+    const hl = u >= 1;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Curva de marea y corte del fondo">
+<text x="8" y="16" class="mt">Curva de marea del día</text>
+<line x1="30" x2="${W - 14}" y1="${Y(0)}" y2="${Y(0)}" class="m0"/><text x="${W - 14}" y="${Y(0) - 4}" text-anchor="end" class="ms">cero hidrográfico</text>
+<path d="${d}" class="mc"/>
+${filas.map((x, i) => `<g class="${i === cual && hl ? 'msel' : 'mpt'}"><circle cx="${X(x.h)}" cy="${Y(x.a)}" r="${i === cual && hl ? 6 : 3.5}"/><text x="${X(x.h)}" y="${x.pm ? Y(x.a) - 10 : Y(x.a) + 18}" text-anchor="middle">${x.pm ? 'PM' : 'BM'} ${NV.fH(x.h)}</text></g>`).join('')}
+${hl ? `<line x1="${X(f.h)}" x2="${X(f.h)}" y1="${Y(f.a)}" y2="${Y(0)}" class="mh"/><text x="${X(f.h) + 6}" y="${(Y(f.a) + Y(0)) / 2 + 4}" class="mhv">${f.a.toFixed(2).replace('.', ',')} m</text>` : ''}`;
+    // corte del fondo: barras apiladas desde el fondo
+    const B0 = 318, esc = 150 / (sc + f.a + Math.abs(corr) + 0.5), bx = 150, bw = 64;
+    const yC = B0 - sc * esc, yM = yC - f.a * esc * Math.min(1, Math.max(0, u - 1)), yP = yM - corr * esc * Math.min(1, Math.max(0, u - 2));
+    s += `<text x="8" y="160" class="mt">Corte del fondo</text>
+<rect x="20" y="${B0}" width="${W - 34}" height="10" class="mfo"/>
+${u >= 2 ? `<rect x="20" y="${Math.min(yP, B0)}" width="${W - 34}" height="${B0 - Math.min(yP, B0)}" class="magua"/>` : ''}
+<line x1="20" x2="${W - 14}" y1="${yC}" y2="${yC}" class="m0"/><text x="22" y="${yC - 4}" class="ms">cero hidrográfico</text>
+<rect x="${bx}" y="${yC}" width="${bw}" height="${B0 - yC}" class="bsc"/><text x="${bx + bw + 6}" y="${(yC + B0) / 2 + 4}" class="mhv">Sonda carta ${String(sc).replace('.', ',')} m</text>
+${u > 1 ? `<rect x="${bx}" y="${yM}" width="${bw}" height="${yC - yM}" class="bma"/><text x="${bx + bw + 6}" y="${(yM + yC) / 2 + 4}" class="mhv">+ marea ${f.a.toFixed(2).replace('.', ',')} m</text>` : ''}
+${u > 2 ? `<rect x="${bx}" y="${Math.min(yM, yP)}" width="${bw}" height="${Math.abs(yM - yP)}" class="bpr"/><text x="${bx + bw + 6}" y="${Math.min(yM, yP) - 6}" class="mhv mpr">${corr >= 0 ? '+' : '−'} presión ${Math.abs(corr).toFixed(2).replace('.', ',')} m</text>` : ''}
+${u >= 3.99 ? `<line x1="${bx - 30}" x2="${bx - 30}" y1="${yP}" y2="${B0}" class="mtot"/><text x="${bx - 36}" y="${(yP + B0) / 2}" text-anchor="end" class="mtv">Sonda en</text><text x="${bx - 36}" y="${(yP + B0) / 2 + 15}" text-anchor="end" class="mtv">el momento</text><text x="${bx - 36}" y="${(yP + B0) / 2 + 31}" text-anchor="end" class="mtv">${sm.toFixed(2).replace('.', ',')} m</text>` : ''}
+</svg>`;
+    this.host.innerHTML = s;
+  }
+}
+
+/* --- herramientas del alumno --- */
+const HICON = {
+  mover: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
+  transp: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M6 15a6 6 0 0 1 12 0M12 15V8"/>',
+  regla: '<path d="M3 17 17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',
+  compas: '<circle cx="12" cy="4" r="2"/><path d="M11 6 5 21M13 6l6 15M7.5 14h9"/>',
+  punto: '<path d="M16 3l5 5L9 20H4v-5z"/><path d="M13 6l5 5"/>',
+  deshacer: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  borrar: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+};
+const hic = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${HICON[k]}</svg>`;
+function herrBar() {
+  const t = S.tool || 'mover';
+  const b = (k, n) => `<button class="hb ${t === k ? 'on' : ''}" data-act="cTool" data-t="${k}" aria-pressed="${t === k}">${hic(k)}<span>${n}</span></button>`;
+  return `<div class="herr" role="toolbar" aria-label="Herramientas de carta">${b('mover', 'Mover')}${b('transp', 'Transp.')}${b('regla', 'Regla')}${b('compas', 'Compás')}${b('punto', 'Lápiz')}<button class="hb" data-act="cDeshacer">${hic('deshacer')}<span>Atrás</span></button><button class="hb" data-act="cBorrar">${hic('borrar')}<span>Borrar</span></button></div>`;
+}
+function leeHtml(html, tool) {
+  const box = document.getElementById('clee'); if (!box) return;
+  const cr = tool === 'compas' ? `<label class="cr">Abrir el compás a <input id="cR" inputmode="decimal" autocomplete="off" placeholder="—" value="${CT && CT.compasR ? String(CT.compasR).replace('.', ',') : ''}"> millas <span class="muted">(o déjalo vacío y ábrelo arrastrando)</span></label>` : '';
+  const sit = tool === 'punto' ? `<form class="sitf" id="sitf"><span class="small"><b>Situar por coordenadas:</b></span>
+<span class="sitr">l <input name="lg" inputmode="numeric" maxlength="2" placeholder="35" aria-label="grados de latitud">º <input name="lm" inputmode="decimal" maxlength="4" placeholder="57,3" aria-label="minutos de latitud">' N</span>
+<span class="sitr">L <input name="og" inputmode="numeric" maxlength="3" placeholder="005" aria-label="grados de longitud">º <input name="om" inputmode="decimal" maxlength="4" placeholder="40,0" aria-label="minutos de longitud">' W</span>
+<button class="chip on" type="submit">Situar</button></form>` : '';
+  box.innerHTML = `<div>${html}</div>${cr}${sit}`;
+}
+function cartaViva(host, extra) {
+  S.trazos = S.trazos || [];
+  CT = new Carta(host, CARTA, Object.assign({ model: S.trazos, onLectura: leeHtml }, extra || {}));
+  CT.setTool(S.tool || 'mover');
+  return CT;
+}
+ACT.cTool = d => { S.tool = d.t; document.querySelectorAll('.herr .hb[data-t]').forEach(b => { const on = b.dataset.t === d.t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); if (CT) CT.setTool(d.t); };
+ACT.cDeshacer = () => { if (CT) CT.deshacer(); };
+ACT.cBorrar = () => { if (CT) CT.borrar(); };
+ACT.cT = d => { if (CT) CT.ajustaUT(+d.d); };
+ACT.cTraza = () => { if (CT) CT.trazaUT(); };
+document.addEventListener('submit', e => {
+  if (!e.target || e.target.id !== 'sitf' || !CT) return;
+  e.preventDefault();
+  const f = e.target.elements, n = k => parseFloat(String(f[k].value).replace(',', '.'));
+  const lat = n('lg') + n('lm') / 60, lon = -(n('og') + n('om') / 60);
+  if (!(lat > 0) || !(n('lm') < 60) || !(n('om') < 60) || isNaN(lon)) { toast('Escribe grados y minutos, por ejemplo 35º 57,3 minutos'); return; }
+  const b = CARTA.bbox;
+  if (lat < b[1] || lat > b[3] || lon < b[0] || lon > b[2]) { toast('Ese punto queda fuera de esta carta'); return; }
+  CT.situarCoord({ lat, lon }).catch(() => {});
+});
+document.addEventListener('input', e => { if (e.target && e.target.id === 'cR' && CT) { const v = parseFloat(e.target.value.replace(',', '.')); CT.compasR = v > 0 && v < 60 ? v : null; } });
+
+/* --- vista --- */
+let CT = null; // carta viva
+function cartaDestroy() { if (CT) { CT.destroy(); CT = null; } }
+VIEWS.carta = {
+  tab: 'temario',
+  title: p => (p.k && TIPOS[p.k] ? TIPOS[p.k].n : p.k === 'libre' ? 'Carta libre' : p.k === 'examen' ? 'Carta: como en el examen' : 'Ejercicios de carta'),
+  render(p) {
+    cartaDestroy();
+    if (!CARTA) return '<p class="muted">Este curso no tiene ejercicios de carta.</p>';
+    if (!p.k) return cartaMenu();
+    if (p.k === 'libre') return `<p class="small muted" style="margin:0 0 8px">Con <b>Mover</b> seleccionado, toca dos puntos de la carta y verás cómo se miden el rumbo y la distancia entre ellos. O coge el transportador, la regla, el compás y el lápiz y practica a tu aire.</p>
+${herrBar()}<div id="clee" class="clee" aria-live="polite"></div><div id="cmap" class="cmapbox"></div>
+<div class="cbtns"><button class="chip" data-act="cZoom" data-f="0.7">Acercar</button><button class="chip" data-act="cZoom" data-f="1.4">Alejar</button><button class="chip" data-act="cLibreBorra">Borrar la medida</button></div>
+<div id="cpaso" class="cpaso" aria-live="polite"></div>`;
+    const EX = p.k === 'examen', REV = EX && S.ver != null, CORRE = EX && !REV;
+    if (EX) {
+      if (!S.serie) { S.serie = serieExamen(); S.n = 0; S.resps = []; S.trazosL = S.serie.map(() => []); }
+      if (S.fin && !REV) return resultadoExamen();
+      const i = REV ? S.ver : S.n;
+      S.ej = S.serie[i].e; S.tk = S.serie[i].k; S.trazos = S.trazosL[i]; S.resp = S.resps[i];
+    }
+    if (!S.ej) { S.tk = p.k === 'mix' ? pick(ORDEN_TIPOS) : p.k; S.ej = TIPOS[S.tk].gen(); }
+    const e = S.ej, nq = EX ? S.serie.length : 0, iq = EX ? (REV ? S.ver : S.n) : 0;
+    const verSol = CORRE ? '' : '<button class="chip" data-act="cVer">Ver la solución paso a paso</button>';
+    const opt = (x, i) => {
+      const cls = CORRE ? (S.resp === i ? 'sel' : '') : S.resp != null ? (e.o.igual(x, e.o.buena) ? 'ok' : i === S.resp ? 'bad' : 'dim') : '';
+      return `<button class="opt ${cls}" data-act="cResp" data-i="${i}" ${!CORRE && S.resp != null ? 'disabled' : ''}><span class="l">${'ABCD'[i]}</span><span>${e.o.fmt(x)}</span></button>`;
+    };
+    const pie = CORRE ? `<div class="btnrow"><button class="btn" data-act="cSig" ${S.resp == null ? 'disabled' : ''}>${iq < nq - 1 ? 'Siguiente pregunta' : 'Terminar y ver el resultado'}</button></div>`
+      : REV && S.pasos == null ? `<div class="btnrow"><button class="btn ghost" data-act="cVolverRes">Volver al resultado</button><button class="btn" data-act="cVer">Ver la solución paso a paso</button></div>`
+      : S.resp != null && S.pasos == null ? `<div class="btnrow"><button class="btn ghost" data-act="cOtro">Otro ejercicio</button><button class="btn" data-act="cVer">Ver la solución paso a paso</button></div>` : '';
+    return `${EX ? `<div class="prog"><span>Pregunta ${iq + 1} de ${nq}</span><div class="bar"><i style="width:${pct(iq + 1, nq)}%"></i></div>${REV ? '<span class="chip">Corrección</span>' : ''}</div>` : ''}<div class="cenun"><span class="label" style="margin:0 0 4px">${esc(TIPOS[S.tk].n)}</span><div class="cq">${e.q}</div></div>
+${e.fig ? `<div id="cmap" class="mfigbox"></div>${S.pasos != null || !verSol ? '' : `<div class="cbtns">${verSol}</div>`}` : `${herrBar()}<div id="clee" class="clee" aria-live="polite"></div><div id="cmap" class="cmapbox"></div>
+<div class="cbtns"><button class="chip" data-act="cZoom" data-f="0.7">Acercar</button><button class="chip" data-act="cZoom" data-f="1.4">Alejar</button>${S.pasos != null ? '' : verSol}</div>`}
+${S.pasos != null ? cartaPlayer() : `<div class="copts">${e.o.ops.map(opt).join('')}</div>`}
+${pie}`;
+  },
+  after(p) {
+    if (!CARTA || !p.k) return;
+    const host = document.getElementById('cmap'); if (!host) return;
+    if (p.k === 'libre') { cartaViva(host, { onTap: libreTap }); S.libre = []; return; }
+    const e = S.ej;
+    if (e.fig) { CT = new MareaFig(host, e.fig); if (S.pasos != null) cartaPaso(S.pasos, true); return; }
+    cartaViva(host);
+    CT.fast = true; CT.encuadra(e.foco, 6); CT.fast = false;
+    if (S.pasos != null) cartaPaso(S.pasos, true);
+  },
+};
+function cartaTema() {
+  const st = P.carta || {}, ex = st.examen;
+  return `<button class="stage tema" data-act="go" data-v="carta"><span class="n">✎</span><span class="grow"><b>Ejercicios de carta</b><span class="s">Como en el examen o por tipo · ${ORDEN_TIPOS.length} tipos, con transportador, regla y compás${ex && ex.n ? ` · ${ex.ap} de ${ex.n} aptos` : ''}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
+}
+// peso de cada tipo en la parte de carta de los exámenes oficiales (UT11)
+const PESO_EXAMEN = { ct: 8, dosDemoras: 20, marcaciones: 8, demoraDist: 6, enfilacion: 9, estima: 8, viento: 3, rumboDist: 12, pasoDist: 7, corrEfectivo: 3, corrDar: 3, calcCorriente: 2, mareas: 11 };
+const N_EXAMEN = ((DATA.exam || {}).units || []).find(u => /carta/i.test(u.n)) || { q: 4, max: 2 };
+function serieExamen() {
+  const out = [], quedan = Object.assign({}, PESO_EXAMEN);
+  while (out.length < (N_EXAMEN.q || 4)) {
+    const tot = Object.values(quedan).reduce((a, b) => a + b, 0); let r = Math.random() * tot, k;
+    for (k in quedan) { r -= quedan[k]; if (r <= 0) break; }
+    delete quedan[k]; out.push({ k, e: TIPOS[k].gen() });
+  }
+  return out;
+}
+function resultadoExamen() {
+  const items = S.serie.map((x, i) => ({ ...x, i, ok: x.e.o.igual(x.e.o.ops[S.resps[i]], x.e.o.buena) }));
+  const ok = items.filter(x => x.ok).length, mal = items.length - ok, max = N_EXAMEN.max != null ? N_EXAMEN.max : 2, ap = mal <= max;
+  return `<div class="result"><div class="flag pop">${flagSvg(ap ? 'C' : 'N')}</div><h2>${ap ? 'Apto en la carta' : 'No apto en la carta'}</h2>
+<div class="big">${ok}<small>/${items.length}</small></div><p class="muted">${ap ? `Has fallado ${mal}: en el examen se pueden fallar como máximo ${max}.` : `Has fallado ${mal} y en el examen solo se pueden fallar ${max}.`}</p></div>
+<div class="label">Corrección</div>
+${items.map(x => `<button class="stage ${x.ok ? 'done' : 'mal'}" data-act="cRev" data-i="${x.i}"><span class="n">${x.ok ? '✓' : '✕'}</span><span class="grow"><b>${x.i + 1}. ${esc(TIPOS[x.k].n)}</b><span class="s">${x.ok ? 'Bien' : `Tu respuesta: ${x.e.o.fmt(x.e.o.ops[S.resps[x.i]])}`} · ver la solución paso a paso</span></span><span class="muted" aria-hidden="true">›</span></button>`).join('')}
+<div class="stack" style="margin-top:12px"><button class="btn wide" data-act="cOtro">Otra carta como en el examen</button><button class="btn ghost wide" data-act="back">Volver a los ejercicios</button></div>`;
+}
+ACT.cSig = () => {
+  if (S.resp == null) return;
+  if (S.n < S.serie.length - 1) { S.n++; S.pasos = null; rerender(); window.scrollTo(0, 0); return; }
+  S.fin = true;
+  const ok = S.serie.filter((x, i) => x.e.o.igual(x.e.o.ops[S.resps[i]], x.e.o.buena)).length, ap = S.serie.length - ok <= (N_EXAMEN.max != null ? N_EXAMEN.max : 2);
+  P.carta = P.carta || {}; const st = P.carta.examen = P.carta.examen || { n: 0, ap: 0 }; st.n++; if (ap) st.ap++;
+  S.serie.forEach((x, i) => { const t = P.carta[x.k] = P.carta[x.k] || { n: 0, ok: 0 }; t.n++; if (x.e.o.igual(x.e.o.ops[S.resps[i]], x.e.o.buena)) t.ok++; });
+  addXP(ok * XP.quiz * 2 + (ap ? XP.simPass : 0), ap ? 'carta apta' : 'carta');
+  rerender(); window.scrollTo(0, 0);
+};
+ACT.cRev = d => { S.ver = +d.i; S.pasos = null; rerender(); window.scrollTo(0, 0); };
+ACT.cVolverRes = () => { S.ver = null; S.pasos = null; S.ej = null; rerender(); window.scrollTo(0, 0); };
+function cartaMenu() {
+  const st = P.carta || {}, ex = st.examen;
+  return `<p class="small muted" style="margin:0 0 10px">Ejercicios sobre la carta del Estrecho, generados al azar: cada vez son distintos. Resuélvelos tú con el <b>transportador, la regla, el compás y el lápiz</b>; y si te atascas, mira la solución <b>paso a paso</b>, con cada línea trazada delante de ti.</p>
+<button class="stage tema" data-act="go" data-v="carta" data-k="examen"><span class="n">★</span><span class="grow"><b>Como en el examen</b><span class="s">${N_EXAMEN.q || 4} ejercicios al azar, con los tipos que más salen en los exámenes oficiales. Sin ver si aciertas hasta el final; apto con ${N_EXAMEN.max != null ? N_EXAMEN.max : 2} fallos como máximo${ex && ex.n ? ` · llevas ${ex.ap} de ${ex.n} aptos` : ''}</span></span><span class="muted" aria-hidden="true">›</span></button>
+<div class="label">Por tipo</div>
+${ORDEN_TIPOS.map((k, i) => { const x = st[k] || {}; return `<button class="stage ${x.ok >= 3 ? 'done' : ''}" data-act="go" data-v="carta" data-k="${k}"><span class="n">${x.ok >= 3 ? '✓' : i + 1}</span><span class="grow"><b>${TIPOS[k].n}</b><span class="s">${TIPOS[k].d}${x.n ? ` · ${x.ok} de ${x.n} bien` : ''}</span></span><span class="muted" aria-hidden="true">›</span></button>`; }).join('')}
+<div class="label">Herramientas</div>
+<button class="stage" data-act="go" data-v="carta" data-k="libre"><span class="n">✎</span><span class="grow"><b>Carta libre</b><span class="s">Toca dos puntos y mide rumbo y distancia</span></span><span class="muted" aria-hidden="true">›</span></button>
+<p class="small muted" style="margin-top:14px">${esc(CARTA.fuente)}</p>`;
+}
+function cartaPlayer() {
+  const n = S.ej.pasos.length, i = S.pasos;
+  return `<div class="cpaso" id="cpaso" aria-live="polite"><div class="cpn">Paso ${i + 1} de ${n}</div><div class="cpt">${S.ej.pasos[i].txt}</div></div>
+<div class="btnrow"><button class="btn ghost" data-act="cPaso" data-d="-1" ${i === 0 ? 'disabled' : ''}>Anterior</button>${i < n - 1 ? '<button class="btn" data-act="cPaso" data-d="1">Siguiente paso</button>' : S.serie ? '<button class="btn" data-act="cVolverRes">Volver al resultado</button>' : '<button class="btn" data-act="cOtro">Otro ejercicio</button>'}</div>
+<p class="small muted" style="text-align:center">Solución: <b>${S.ej.o.fmt(S.ej.o.buena)}</b> · <button class="linkbtn" data-act="cRepite">Repetir el paso</button></p>`;
+}
+// dibuja todos los pasos anteriores al momento y anima el actual
+async function cartaPaso(i, rehacer) {
+  if (!CT) return;
+  CT.limpiar();
+  const pasos = S.ej.pasos;
+  try {
+    CT.fast = true;
+    for (let j = 0; j < i; j++) await pasos[j].run(CT);
+    CT.fast = false;
+    if (CT.quitaTransp) CT.quitaTransp = null;
+    if (CT.quitaLect) CT.quitaLect(); // la escuadra de un paso anterior no se queda tapando el dibujo
+    await pasos[i].run(CT);
+  } catch (e) { /* paso cortado al cambiar */ }
+}
+ACT.cZoom = d => { if (CT) CT.zoom(+d.f); };
+ACT.cResp = d => {
+  if (S.serie && S.ver == null) { S.resps[S.n] = +d.i; rerender(); return; } // como en el examen: se corrige al final
+  const e = S.ej, x = e.o.ops[+d.i], ok = e.o.igual(x, e.o.buena);
+  S.resp = +d.i;
+  P.carta = P.carta || {};
+  const k = S.tk;
+  const st = P.carta[k] = P.carta[k] || { n: 0, ok: 0 }; st.n++; if (ok) st.ok++;
+  if (ok) addXP(XP.quiz * 2, 'carta'); else { buzz(80); save(); }
+  rerender();
+};
+ACT.cVer = () => { S.pasos = 0; rerender(); };
+ACT.cPaso = d => { S.pasos = Math.max(0, Math.min(S.ej.pasos.length - 1, S.pasos + +d.d)); rerender(); };
+ACT.cRepite = () => cartaPaso(S.pasos);
+ACT.cOtro = () => { const k = cur().p.k, tool = S.tool; S = {}; swap('carta', { k }); if (tool && tool !== 'mover') ACT.cTool({ t: tool }); };
+// carta libre: dos toques = rumbo y distancia
+async function libreTap(g) {
+  if (!CT || CT.ocupada) return;
+  if (enTierra(CARTA, g)) { toast('Eso es tierra: toca en el mar'); return; }
+  const p = redP(g); S.libre = S.libre || [];
+  if (S.libre.length >= 2) { S.libre = []; CT.limpiar(); }
+  S.libre.push(p);
+  CT.marca(p, { label: S.libre.length === 1 ? 'A' : 'B' });
+  const box = document.getElementById('cpaso');
+  if (S.libre.length === 1) { box.innerHTML = `<div class="cpt">A: <b>${fmtPos(p)}</b>. Toca un segundo punto.</div>`; return; }
+  const [a, b] = S.libre, { r, d } = NV.rd(a, b);
+  CT.ocupada = true;
+  box.innerHTML = `<div class="cpt">Trazamos A-B y medimos el rumbo con el transportador en A…</div>`;
+  try {
+    await CT.linea(a, b, { cls: 'rv' });
+    await CT.transportador(a, r); await CT.quitaTransp();
+    box.innerHTML = `<div class="cpt">Rumbo verdadero <b>${NV.g3(r)}</b>. Ahora la distancia con el compás…</div>`;
+    await CT.compas(a, d, r - 12, r + 6, { cls: 'aux', sinEscala: true });
+    CT.texto({ lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2 }, `${NV.g3(r)} · ${NV.fMi(d)}`, { cls: 'rv', ang: r });
+    box.innerHTML = `<div class="cpt">De A a B: rumbo verdadero <b>${NV.g3(r)}</b> y <b>${NV.fMi(d)}</b>. B: ${fmtPos(b)}. Toca otro punto para empezar de nuevo.</div>`;
+  } catch (e) { /* cortado */ } finally { if (CT) CT.ocupada = false; }
+}
+ACT.cLibreBorra = () => { if (CT) CT.limpiar(); S.libre = []; const b = document.getElementById('cpaso'); if (b) b.innerHTML = ''; };
 
 /* ===== Claves: lo que siempre cae, sacado de los exámenes oficiales ===== */
 const CLAVE = Object.fromEntries((DATA.claves || []).map(c => [c.t, c]));
@@ -2035,6 +3510,7 @@ VIEWS.log = {
     const passed = TOPICS.filter(t => topicPassed(t.id)).length;
     const acc = pct(P.st.ok, P.st.ans);
     return `
+${CCAAS.length ? `<div class="label">Dónde te examinas</div>${ccaaSelector(miCcaa() ? ccaaNombre(miCcaa()) : 'Elige dónde te vas a examinar')}` : ''}
 <div class="label">Registro de navegación</div>
 <div class="panel">
   <div class="row"><span class="grow"><b>Millas</b></span><span class="mono">${nf(P.xp)} / ${nf(GOAL.miles)}</span></div><div class="bar"><i style="width:${w(P.xp, GOAL.miles)}%"></i></div>
@@ -2195,8 +3671,8 @@ function sesionItems() {
   const it = [];
   const nt = nextTopic();
   if (nt) {
-    const st = STAGES.find(s => s.k === (nextStage(nt) || 'exam'));
-    it.push({ k: 'ruta', t: `Tema ${nt} · ${st.name}`, s: `${st.sub}. ${TOPIC[nt].title}.` });
+    const sp = sigPaso(nt);
+    it.push({ k: 'ruta', t: `Tema ${nt} · ${sp.n}`, s: `${sp.k === 'lesson' ? 'Las fichas, con verdadero o falso por el camino' : 'Preguntas oficiales del tema: con un 60 % queda aprobado'}. ${TOPIC[nt].title}.` });
   }
   const fx = fallosIds().length;
   if (fx) it.push({ k: 'fallos', t: `Repasar ${plural(Math.min(fx, TANDA), 'pregunta fallada', 'preguntas falladas')}`, s: 'Vuelven hasta que las aciertes.' });
@@ -2695,6 +4171,16 @@ async function cargarConvocatorias() {
   } catch (e) { /* sin conexión: se usa la copia guardada */ }
 }
 ACT.convCcaa = d => { P.ccaa = d.k; save(); aplicarConvocatoria(); rerender(); };
+const ccaaNombre = c => ADMIN_NOMBRE[c] || ((DATA.replicas || []).find(r => r.ccaa === c) || {}).ccaaNombre || c;
+/** Dónde se examina el alumno: elegirlo o cambiarlo. Solo las administraciones con exámenes en este curso. */
+function ccaaSelector(titulo) {
+  if (!CCAAS.length) return '';
+  const mia = miCcaa();
+  const orden = CCAAS.slice().sort((a, b) => ccaaNombre(a).localeCompare(ccaaNombre(b), 'es'));
+  return `<div class="panel ccsel"><b style="font-size:17px">${titulo || '¿Dónde te vas a examinar?'}</b>
+<p class="small muted" style="margin:4px 0 10px">Cada comunidad pone sus propios exámenes. La app te prepara con las preguntas oficiales, los simulacros y la fecha de <b>tu</b> convocatoria.</p>
+<div class="ccrow" role="group" aria-label="Dónde te examinas">${orden.map(c => `<button class="chip${c === mia ? ' on' : ''}" data-act="convCcaa" data-k="${c}" aria-pressed="${c === mia}">${esc(ccaaNombre(c))}</button>`).join('')}</div></div>`;
+}
 /** Bloque para «El examen»: elegir comunidad y ver sus convocatorias publicadas. */
 function convocatoriasHtml() {
   const fut = CONV.filter(convFutura);
@@ -3363,6 +4849,7 @@ ${pedido ? `<p class="small muted">${esc(pedido.nombre)}. <button type="button" 
 <label>Nombre<input name="name" autocomplete="name" required minlength="2" maxlength="80"></label>
 <label>Correo<input name="email" type="email" autocomplete="email" required value="${e}"></label>
 <label>Contraseña <span class="small muted">(8 caracteres o más)</span><input name="pass" type="password" autocomplete="new-password" required minlength="8"></label>
+<label>¿Dónde te vas a examinar? <span class="small muted">(lo puedes cambiar después)</span><select name="ccaa"><option value="">Aún no lo sé</option>${Object.entries(ADMIN_NOMBRE).sort((a, b) => a[1].localeCompare(b[1], 'es')).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></label>
 <p class="small muted">Te enviaremos un código de 6 cifras para comprobar que el correo es tuyo. Después te damos los datos para el pago${this.precioTxt() ? ` (${esc(this.precioTxt())})` : ''} y, en cuanto llegue, activamos tu curso y te avisamos por correo.</p>
 ${this.precio ? `<label>Código de un amigo <span class="small muted">(opcional: ${esc(this.precio.descuento || 5)} € menos)</span><input name="amigo" autocomplete="off" maxlength="12" value="${esc((() => { try { return localStorage.getItem('rumbo-amigo') || ''; } catch (e) { return ''; } })())}" placeholder="AMIGO-XXXX" style="text-transform:uppercase"></label>` : ''}
 ${this.precio ? `<label class="casilla"><input type="checkbox" name="acepto" required><span>He leído y acepto las <a href="/legal.html#condiciones" target="_blank">condiciones de compra</a> y la <a href="/legal.html#privacidad" target="_blank">política de privacidad</a>.</span></label>
@@ -3412,7 +4899,7 @@ ${msg}<button class="btn wide" ${dis}>${this.busy ? 'Guardando…' : 'Guardar y 
       const pass = v('pass');
       const chk = n => !!(f.elements[n] && f.elements[n].checked);
       const { ok, data } = await this.call({ action: 'signup', name: v('name').trim(), email: this.email, password: pass, curso: this.cursoPedido || '', acepto: chk('acepto'), inicio: chk('inicio'), amigo: v('amigo').trim() });
-      if (ok) { try { localStorage.removeItem('rumbo-amigo'); } catch (e) { /* */ } }
+      if (ok) { try { localStorage.removeItem('rumbo-amigo'); if (v('ccaa')) localStorage.setItem('rumbo-ccaa', v('ccaa')); } catch (e) { /* */ } }
       if (ok && this.cursoPedido) { try { localStorage.setItem('rumbo-curso', this.cursoPedido); } catch (e) { /* sin almacenamiento */ } }
       if (!ok) this.err = data.error || 'No se ha podido crear la cuenta. Inténtalo de nuevo.';
       else if (data.verify) { this.pass = pass; this.step = 'code'; }
@@ -3546,6 +5033,8 @@ function start(data) {
     if (Array.isArray(nav) && nav.length && nav.every(x => x && VIEWS[x.v])) NAV.stack = nav.map(x => ({ v: x.v, p: x.p || {} }));
   } catch (e) { /* se empieza en la ruta */ }
   P = normalize(Store.loadLocal());
+  // la comunidad elegida al crear la cuenta
+  try { const cc = localStorage.getItem('rumbo-ccaa'); if (cc && !P.ccaa) { P.ccaa = cc; save(); } if (cc) localStorage.removeItem('rumbo-ccaa'); } catch (e) { /* sin almacenamiento */ }
   applyTheme();
   if (typeof aplicarConvocatoria === 'function') aplicarConvocatoria();
   render(true);
