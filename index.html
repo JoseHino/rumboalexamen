@@ -630,6 +630,37 @@ main:has(> .guia):has(> .hoy)>.guia,main:has(> .guia):has(> .hoy)>.hoy{grid-colu
 .auth-guias{margin-bottom:0}
 .auth-guias+.auth-legal{margin-top:6px}
 
+/* --- Estructura nueva: accesos de inicio, Tests en tres apartados, examen tipo y enlaces oficiales --- */
+.accesos{display:grid;gap:10px;margin-top:18px}
+.acc{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);padding:14px 16px;color:var(--ink);min-height:64px}
+.acc:hover{border-color:var(--magenta)}
+.acc b{display:block;font-size:17px;line-height:1.25}
+.acc .small{display:block;margin-top:2px}
+.acc-i{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--surface-2);color:var(--magenta)}
+.acc-i svg{width:24px;height:24px}
+.tsec{display:flex;width:100%;margin-top:16px}
+.tsec button{flex:1;min-height:44px}
+.nfx{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:var(--magenta);color:#fff;font-size:12px;line-height:20px;margin-left:4px}
+.hoja{display:grid;gap:10px;margin-top:16px}
+.hq{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);padding:14px 16px;color:var(--ink)}
+.hq:hover{border-color:var(--magenta)}
+.hq-n{flex:none;min-width:56px;height:44px;padding:0 6px;border-radius:12px;display:grid;place-items:center;background:var(--magenta);color:#fff;font-family:var(--f-mono);font-size:16px;font-weight:600}
+.hq-t{display:block;font-size:15px;line-height:1.3;color:var(--ink-2)}
+.hq-t b{color:var(--ink);font-size:16px}
+.hq-k{display:block;margin-top:8px;font-size:13px;font-weight:600;color:var(--ink-3)}
+.hq-l{margin:2px 0 0;padding-left:18px;font-size:15px;line-height:1.45}
+.hq-l li{margin:3px 0}
+.hq-f{font-size:12px;color:var(--magenta);white-space:nowrap}
+.hq-r{display:inline-block;margin-top:6px;font-size:12px;font-weight:600;color:var(--magenta)}
+.hq .chev{align-self:center}
+.oficial b{font-size:17px}
+.olinks{display:grid;gap:8px}
+.olink{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:12px 14px;border:1px solid var(--rule);border-radius:12px;text-decoration:none;color:var(--ink);background:var(--surface-2)}
+.olink b{font-size:15px;flex:1 1 200px}
+.olink .small{flex-basis:100%;order:3}
+.olink .chev{color:var(--magenta);font-weight:700}
+@media (min-width:900px){.accesos{grid-template-columns:repeat(2,minmax(0,1fr))}.hoja{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
 </head>
@@ -734,6 +765,7 @@ function flagSvg(letter, label) {
 const topicFlag = (t) => flagSvg(LETTERS[t - 1]);
 
 const ICONS = {
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>',
   back: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
   route: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 18.5c3.5 0 3-6.5 6.5-6.5s3-6 6.5-6" stroke-dasharray="2.6 2.6"/><circle cx="5" cy="19" r="2"/><path d="M19 3.5l-2.2 5h4.4z" fill="currentColor"/></svg>',
   review: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>',
@@ -994,8 +1026,11 @@ function leave(fn) {
 function go(v, p = {}) { leave(() => { clearTimers(); S = {}; NAV.stack.push({ v, p }); render(true); }); }
 function swap(v, p = {}) { clearTimers(); S = {}; NAV.stack[NAV.stack.length - 1] = { v, p }; render(true); }
 function back() { leave(() => { clearTimers(); S = {}; if (NAV.stack.length > 1) NAV.stack.pop(); render(true); }); }
-function tab(v) { leave(() => { clearTimers(); S = {}; NAV.stack = [{ v, p: {} }]; render(true); }); }
-const TABS = [['home', 'Ruta', 'route'], ['claves', 'Claves', 'key'], ['review', 'Repaso', 'review'], ['simMenu', 'Simulacro', 'sim'], ['log', 'Bitácora', 'log'], ['info', 'Examen', 'info']]
+function tab(v) {
+  if (v === 'simMenu' || v === 'review') { P.testsSec = v === 'simMenu' ? 'sim' : 'fallos'; v = 'tests'; }
+  if (v === 'log') v = 'home';
+  leave(() => { clearTimers(); S = {}; NAV.stack = [{ v, p: {} }]; render(true); }); }
+const TABS = [['home', 'Inicio', 'home'], ['temario', 'Temario', 'route'], ['claves', 'Claves', 'key'], ['tests', 'Tests', 'review'], ['info', 'Examen', 'info']]
   .filter(t => t[0] !== 'claves' || (DATA.claves && DATA.claves.length));
 function tabOf(v, p) { const t = VIEWS[v] && VIEWS[v].tab; return (typeof t === 'function' ? t(p || {}) : t) || v; }
 function topChip() { return S.clock ? `<span class="chip clock" id="clock">${S.clock}</span>` : `<span class="chip" id="xpchip" title="Nota estimada sobre ${EXAM.questions}">${chipTxt()}</span>`; }
@@ -1099,7 +1134,29 @@ VIEWS.home = {
 ${bienvenida()}
 ${sesionHoy()}
 ${planResumen()}
-<h2 class="label">Temas <span class="muted">· ${passed} de ${NT()} aprobados</span></h2>
+${accesos(nt, cont)}
+<p class="foot">${(CURSO.pie || '').replace('{n}', DATA.replicas.length)}</p>`;
+  },
+};
+function accesos(nt, cont) {
+  const c = (v, ic, h, sub, extra) => `<button class="acc" data-act="tab" data-v="${v}"><span class="acc-i">${ICONS[ic]}</span><span class="grow"><b>${h}</b><span class="small muted">${sub}</span>${extra || ''}</span><span class="chev" aria-hidden="true">›</span></button>`;
+  const fx = fallosIds().length;
+  return `<div class="accesos">
+${c('temario', 'route', 'Temario', nt ? `Siguiente: ${esc(cont)}` : `Los ${NT()} temas, con fichas y ejercicios`)}
+${TABS.some(t => t[0] === 'claves') ? c('claves', 'key', 'Claves: el examen tipo', 'Qué suele caer en cada pregunta del examen') : ''}
+${c('tests', 'review', 'Tests', `Por temas, simulacros${fx ? ` y ${plural(fx, 'fallo', 'fallos')} por repasar` : ' y repaso de fallos'}`)}
+${c('info', 'info', 'El examen', 'Fecha, matrícula y enlaces oficiales para comprobarlo')}
+<button class="acc" data-act="go" data-v="log"><span class="acc-i">${ICONS.log}</span><span class="grow"><b>Tu progreso y ajustes</b><span class="small muted">Millas, insignias, cuenta y apariencia</span></span><span class="chev" aria-hidden="true">›</span></button>
+</div>`;
+}
+VIEWS.temario = {
+  title: 'Temario',
+  render() {
+    const passed = TOPICS.filter(t => topicPassed(t.id)).length;
+    const nt = nextTopic();
+    return `
+<p class="small muted" style="margin:16px 0 4px">${NT()} temas. Cada uno tiene fichas, ejercicios y un examen del tema; se aprueba con un 60 %.</p>
+<h2 class="label" style="margin-top:8px">Temas <span class="muted">· ${passed} de ${NT()} aprobados</span></h2>
 <nav class="route" aria-label="Temas">
 ${TOPICS.map(t => {
   const L = LETTERS[t.id - 1];
@@ -1111,16 +1168,16 @@ ${TOPICS.map(t => {
     <span class="chev" aria-hidden="true">›</span></button>`;
 }).join('')}
 </nav>
-<p class="foot">${(CURSO.pie || '').replace('{n}', DATA.replicas.length)}</p>`;
+`;
   },
 };
 ACT.continue = () => {
   const nt = nextTopic();
-  if (!nt) return go('simMenu');
+  if (!nt) { P.testsSec = 'sim'; return tab('tests'); }
   const ns = nextStage(nt) || 'exam';
   leave(() => {
     clearTimers(); S = {};
-    NAV.stack = [{ v: 'home', p: {} }, { v: 'topic', p: { t: nt } }, { v: ns, p: { t: nt } }];
+    NAV.stack = [{ v: 'temario', p: {} }, { v: 'topic', p: { t: nt } }, { v: ns, p: { t: nt } }];
     render(true);
   });
 };
@@ -1129,18 +1186,17 @@ function introPanel() {
   if ((P.intro || 0) >= 2) return '';
   return `<div class="panel" style="margin-top:16px"><b style="font-size:17px">Cómo se navega esta app</b>
 <ul class="prose small" style="margin:8px 0 0;padding-left:18px">
-<li><b>Ruta:</b> los <b>${NT()} temas</b> del examen, cada uno con su bandera del Código de Señales. Cada tema tiene <b>5 etapas</b>: fichas, verdadero o falso contra el reloj, parejas, cifras clave y un examen. Se aprueba con un 60 %.</li>
-${TABS.some(t => t[0] === 'claves') ? `<li><b>Claves:</b> qué cae en cada número de pregunta del examen, los datos que más se repiten y las preguntas que ya han salido varias veces. Empieza por aquí si vas con poco tiempo.</li>` : ''}
-<li><b>Repaso:</b> un test por tema, solo con preguntas oficiales vigentes.</li>
-<li><b>Simulacro:</b> los exámenes oficiales completos, ${esc(CURSO.oficialesTxt || '')}, con su tiempo y su corrección.</li>
-<li><b>Bitácora:</b> tu progreso. Lo que aciertas suma <b>millas</b>; un día con 50 o más es un <b>día de mar</b> y cada examen aprobado, una <b>travesía</b>.</li>
-<li><b>Examen:</b> fecha de la próxima convocatoria, cómo es la prueba y dónde consultar las novedades.</li>
+<li><b>Temario:</b> los <b>${NT()} temas</b> del examen. Cada tema tiene <b>5 etapas</b>: fichas, verdadero o falso contra el reloj, parejas, cifras clave y un examen. Se aprueba con un 60 %.</li>
+${TABS.some(t => t[0] === 'claves') ? `<li><b>Claves:</b> el examen tipo, pregunta a pregunta: qué suele caer en cada número. Empieza por aquí si vas con poco tiempo.</li>` : ''}
+<li><b>Tests:</b> tres apartados: <b>por temas</b> (solo preguntas oficiales vigentes), <b>simulacros</b> (los exámenes oficiales completos, ${esc(CURSO.oficialesTxt || '')}, con su tiempo) y <b>repaso de fallos</b>.</li>
+<li><b>Examen:</b> fecha de la próxima convocatoria y enlaces a las páginas oficiales para comprobarla.</li>
+<li><b>Tu progreso</b> (desde Inicio): millas, insignias, cuenta y ajustes. Lo que aciertas suma <b>millas</b>.</li>
 </ul>
 <button class="btn wide" style="margin-top:12px" data-act="introOk">Entendido, a navegar</button></div>`;
 }
 
 VIEWS.topic = {
-  tab: 'home',
+  tab: 'temario',
   title: p => `Tema ${p.t}`,
   render(p) {
     const t = TOPIC[p.t];
@@ -1186,7 +1242,7 @@ ACT.retry = () => { clearTimers(); S = {}; render(true); };
 
 /* --- Lección: fichas --- */
 VIEWS.lesson = {
-  tab: 'home',
+  tab: 'temario',
   title: p => `Tema ${p.t} · Carta náutica`,
   render(p) {
     const t = TOPIC[p.t];
@@ -1280,7 +1336,7 @@ function endButtons(t, nextK, nextName, extra) {
 
 /* --- Babor o estribor (verdadero/falso con reloj y 3 aros) --- */
 VIEWS.tf = {
-  tab: 'home',
+  tab: 'temario',
   title: p => `Tema ${p.t} · Babor o estribor`,
   render(p) {
     if (!S.items) Object.assign(S, { items: shuffle(TOPIC[p.t].tf).slice(0, 12), i: 0, ok: 0, lives: 3, lost: 0, T: 20, left: 20, ans: null, missed: [] });
@@ -1360,7 +1416,7 @@ function missedList(rows) {
 
 /* --- Amarres (unir parejas) --- */
 VIEWS.pairs = {
-  tab: 'home',
+  tab: 'temario',
   title: p => `Tema ${p.t} · Amarres`,
   render(p) {
     if (!S.sets) { Object.assign(S, { sets: shuffle(TOPIC[p.t].pairs).slice(0, 4), si: 0, totalMiss: 0 }); setupSet(); }
@@ -1413,7 +1469,7 @@ ${endButtons(t, 'cloze', 'Cifras clave')}`;
 
 /* --- Cifras clave (completar el dato) --- */
 VIEWS.cloze = {
-  tab: 'home',
+  tab: 'temario',
   title: p => `Tema ${p.t} · Cifras clave`,
   render(p) {
     if (!S.items) Object.assign(S, { items: shuffle(TOPIC[p.t].cloze).slice(0, 10).map(c => { const order = shuffle([0, 1, 2, 3]); return { c, order, ans: order.indexOf(c.a), pick: null }; }), i: 0, ok: 0 });
@@ -1521,7 +1577,7 @@ function quizReview(items) {
 
 /* --- Examen del tema --- */
 VIEWS.exam = {
-  tab: 'home',
+  tab: 'temario',
   title: p => `Tema ${p.t} · Examen`,
   render(p) {
     if (!S.items) {
@@ -1591,6 +1647,7 @@ function simBest(conv) {
 }
 
 VIEWS.simMenu = {
+  tab: 'tests',
   title: 'Simulacro',
   render() {
     const hist = P.sims.slice(-10).reverse();
@@ -1620,7 +1677,7 @@ ${hist.length ? `<div class="panel"><ul class="list">${hist.map(s => `<li><span 
 };
 
 VIEWS.sim = {
-  tab: 'simMenu',
+  tab: 'tests',
   title: p => (p.c ? 'Examen ' + convName(p.c) : 'Simulacro'),
   render(p) {
     if (!S.items) Object.assign(S, { items: buildSim(p.c), i: 0, started: false, conv: p.c || null });
@@ -1758,27 +1815,44 @@ const TANDA = 20;
 // fallos pendientes: última respuesta mal (caja 1), en exámenes de tema, simulacros o tests; salen al acertarlas
 const sirve = q => !(q.av && (q.av.n === 'derogada' || q.av.n === 'fuera'));
 const fallosIds = t => Object.keys(P.L).filter(id => QBY[id] && P.L[id][0] === 1 && sirve(QBY[id]) && (!t || QBY[id].t === t));
-VIEWS.review = {
-  title: 'Repaso',
-  render() {
-    const rt = P.rt || {};
-    const fx = fallosIds();
-    const porTema = TOPICS.map(t => [t, fx.filter(id => QBY[id].t === t.id).length]).filter(x => x[1]);
-    return `
-<div class="label" style="margin-top:16px">Tus fallos</div>
+function testsFallos() {
+  const fx = fallosIds();
+  const porTema = TOPICS.map(t => [t, fx.filter(id => QBY[id].t === t.id).length]).filter(x => x[1]);
+  return `
+<div class="label">Tus fallos</div>
 <div class="panel">${fx.length ? `<div class="row"><div class="flag" style="width:48px;height:32px">${flagSvg('R')}</div><div class="grow"><b style="font-size:17px">${plural(fx.length, 'pregunta fallada', 'preguntas falladas')}</b><div class="small muted">De exámenes de tema, simulacros y tests. Cada una sale de aquí cuando la aciertas.</div></div></div>
 <button class="btn mag wide" style="margin-top:12px" data-act="go" data-v="reviewRun" data-k="fallos">Repasar mis fallos${fx.length > TANDA ? ` (tanda de ${TANDA})` : ` (${fx.length})`}</button>
 <div class="fxt">${porTema.map(([t, n]) => `<button data-act="go" data-v="reviewRun" data-k="fallos" data-t="${t.id}"><span class="grow">Tema ${t.id} · ${esc(t.title)}</span><b>${n}</b></button>`).join('')}</div>` : '<p class="small muted" style="margin:0">No tienes fallos pendientes. Las preguntas que falles en los exámenes de tema, los simulacros o los tests aparecerán aquí hasta que las aciertes.</p>'}</div>
 ${marcadasPanel()}
 ${restanPanel()}
-<div class="label">Test por temas</div>
+`;
+}
+function testsTemas() {
+  const rt = P.rt || {};
+  return `
 <p class="small muted" style="margin:0 0 8px">Elige un tema y haz un test solo con sus preguntas oficiales de examen. Se quitan las de normas derogadas o que ya no están en el temario. En cada tanda salen primero las que no has visto o más fallas.</p>
 ${TOPICS.map(t => {
   const n = vigentesDe(t.id).length;
   const b = rt[t.id];
   return `<button class="stage ${b != null && b >= 60 ? 'done' : ''}" data-act="go" data-v="reviewRun" data-k="vig" data-t="${t.id}" ${n ? '' : 'disabled'}><span class="n">${b != null && b >= 60 ? '✓' : t.id}</span><span class="grow"><b>${esc(t.title)}</b><span class="s">${plural(n, 'pregunta oficial', 'preguntas oficiales')}${n > TANDA ? ` · tandas de ${TANDA}` : ''}${b != null ? ` · mejor ${b} %` : ''}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
 }).join('')}`;
+}
+const TSECS = [['temas', 'Por temas'], ['sim', 'Simulacros'], ['fallos', 'Repaso de fallos']];
+VIEWS.tests = {
+  title: 'Tests',
+  render() {
+    const sec = TSECS.some(x => x[0] === P.testsSec) ? P.testsSec : 'temas';
+    const fx = fallosIds().length;
+    const cuerpo = sec === 'sim' ? VIEWS.simMenu.render() : sec === 'fallos' ? testsFallos() : testsTemas();
+    return `<div class="seg tsec" role="tablist" aria-label="Tipo de test">${TSECS.map(([k, n]) => `<button role="tab" class="${k === sec ? 'on' : ''}" aria-selected="${k === sec}" data-act="testsSec" data-k="${k}">${n}${k === 'fallos' && fx ? ` <span class="nfx">${fx}</span>` : ''}</button>`).join('')}</div>
+${cuerpo}`;
   },
+};
+ACT.testsSec = d => { P.testsSec = d.k; save(); rerender(); };
+VIEWS.review = {
+  tab: 'tests',
+  title: 'Repaso',
+  render() { return testsFallos() + testsTemas(); },
 };
 function pickReview(k, t) {
   if (k === 'fallos') return shuffle(fallosIds(t)).slice(0, TANDA).map(id => QBY[id]);
@@ -1799,7 +1873,7 @@ function pickReview(k, t) {
   return shuffle(ids).sort((a, b) => P.L[a][0] - P.L[b][0]).slice(0, 20).map(id => QBY[id]);
 }
 VIEWS.reviewRun = {
-  tab: p => (['rep', 'tema', 'doble'].includes(p.k) ? 'claves' : 'review'),
+  tab: p => (['rep', 'tema', 'doble'].includes(p.k) ? 'claves' : 'tests'),
   title: p => (p.k === 'mk' ? 'Preguntas marcadas' : p.k === 'fallos' ? (p.t ? 'Fallos del tema ' + p.t : 'Mis fallos') : p.k === 'vig' ? 'Tema ' + p.t + ' · Test oficial' : p.k === 'rep' ? 'Las que se repiten' : p.k === 'doble' ? 'Temas que valen 2' : p.k === 'tema' ? 'Oficiales del tema ' + p.t : p.k === 'bank' ? 'Banco oficial' : p.k === 'fails' ? 'Repaso de fallos' : 'Repaso'),
   render(p) {
     if (!S.items) Object.assign(S, { kind: 'review', items: pickReview(p.k, p.t).map(q => present(q)), i: 0, ok: 0 });
@@ -1861,24 +1935,30 @@ function topFacts(lim) {
     .sort((a, b) => b.n - a.n || a.t - b.t).slice(0, lim);
 }
 
+const posIni = pos => parseInt(String(pos || '99'), 10) || 99;
+function topKeys(c, n) {
+  return (c.k || []).map((k, i) => ({ txt: k[0], n: k[1] || 0, i })).sort((a, b) => b.n - a.n || a.i - b.i).slice(0, n);
+}
 VIEWS.claves = {
-  title: 'Lo que siempre cae',
+  title: 'El examen tipo',
   render() {
     const nRep = clavePickIds('rep').length;
-    const nDoble = clavePickIds('doble').length;
+    const filas = TOPICS.filter(t => CLAVE[t.id]).sort((a, b) => posIni(CLAVE[a.id].pos) - posIni(CLAVE[b.id].pos));
     return `
 <div class="panel" style="margin-top:16px">
-  <p class="lead" style="margin:0">${((CURSO.claves || {}).lead || '').replace('{n}', nConv)}</p>
-  <div class="btnrow" style="margin-top:12px"><button class="btn mag" data-act="go" data-v="reviewRun" data-k="rep">Practicar repetidas (${nRep})</button><button class="btn ghost" data-act="go" data-v="reviewRun" data-k="doble">Temas que valen 2 (${nDoble})</button></div>
+  <p class="lead" style="margin:0">Así es el examen por dentro: <b>cada número de pregunta cae siempre en el mismo tema</b>. Debajo de cada uno tienes lo que suele entrar, sacado de ${nConv} convocatorias oficiales. Pulsa una pregunta para ver todo lo que ha salido.</p>
+  <div class="btnrow" style="margin-top:12px"><button class="btn mag" data-act="go" data-v="reviewRun" data-k="rep">Practicar las que se repiten (${nRep})</button></div>
 </div>
-<div class="label">Imprescindibles · lo que más ha salido</div>
-<div class="panel"><ol class="ctop">${topFacts(8).map(f => `<li><button data-act="go" data-v="clave" data-t="${f.t}"><span class="cpos sm">${esc(f.pos)}</span><span class="grow"><span class="ctxt">${esc(f.txt)}</span><span class="cn">${cbar(f.n)}${nOf(f.n)}</span></span></button></li>`).join('')}</ol></div>
-<div class="label">El examen, número a número</div>
-${CSECS.map(([name, ts]) => `<div class="csec">${esc(name)}</div><div class="panel crows">${ts.map(id => {
-  const t = TOPIC[id], c = CLAVE[id] || {};
-  const nr = repOf(id).length;
-  return `<button class="crow" data-act="go" data-v="clave" data-t="${id}"><span class="cpos">${esc(c.pos || '')}</span><span class="grow"><b>${esc(t.title)}</b><span class="s">${esc((c.s || []).slice(0, 2).join(' · '))}</span><span class="cmeta">${t.weight === 2 ? '<span class="tag">2 preguntas</span>' : ''}${nr ? `<span class="tag nrep">${plural(nr, 'repetida', 'repetidas')}</span>` : ''}</span></span><span class="chev" aria-hidden="true">›</span></button>`;
-}).join('')}</div>`).join('')}`;
+<div class="hoja">${filas.map(t => {
+  const c = CLAVE[t.id], ks = topKeys(c, 2), nr = repOf(t.id).length;
+  return `<button class="hq" data-act="go" data-v="clave" data-t="${t.id}">
+  <span class="hq-n" aria-label="Pregunta ${esc(c.pos)}">${esc(c.pos)}</span>
+  <span class="grow"><span class="hq-t">Tema ${t.id} · <b>${esc(t.title)}</b>${t.weight === 2 ? ' <span class="tag">2 preguntas</span>' : ''}</span>
+  <span class="hq-k">Suele entrar:</span>
+  <ul class="hq-l">${ks.map(k => `<li>${esc(k.txt)}${k.n ? ` <span class="hq-f">${nOf(k.n)}</span>` : ''}</li>`).join('')}</ul>
+  ${nr ? `<span class="hq-r">${plural(nr, 'pregunta repetida', 'preguntas repetidas')}</span>` : ''}</span>
+  <span class="chev" aria-hidden="true">›</span></button>`;
+}).join('')}</div>`;
   },
 };
 
@@ -1926,7 +2006,8 @@ ACT.cgo = d => { clearTimers(); S = {}; NAV.stack[NAV.stack.length - 1] = { v: '
 
 /* ===== Bitácora (progreso y ajustes) y datos del examen ===== */
 VIEWS.log = {
-  title: 'Bitácora',
+  tab: 'home',
+  title: 'Tu progreso',
   render() {
     const r = rankOf(P.xp);
     const w = (a, b) => Math.min(100, pct(a, b));
@@ -1977,6 +2058,12 @@ ACT.reset = () => confirmBox({ title: 'Borrar progreso', text: 'Se borrarán tus
   toast('Progreso borrado');
 });
 
+function oficialHtml() {
+  const C = CURSO;
+  return `<div class="panel oficial" style="margin-top:16px"><b>Comprueba siempre la fecha en la fuente oficial</b>
+<p class="small muted" style="margin:4px 0 10px">Estas fechas las ponemos nosotros a partir de lo publicado. Si cambian, manda lo oficial: entra aquí antes de matricularte o de ir al examen.</p>
+<div class="olinks">${(C.donde || []).map(([u, n, x]) => `<a class="olink" href="${u}" target="_blank" rel="noopener noreferrer"><b>${esc(n)}</b><span class="small muted">${x}</span><span class="chev" aria-hidden="true">↗</span></a>`).join('')}</div></div>`;
+}
 VIEWS.info = {
   title: 'El examen',
   render() {
@@ -1999,10 +2086,6 @@ ${EXAM.approx ? `<div class="panel"><div class="qmeta" style="margin-top:0"><spa
   ${EXAM.enlace ? `<dt>Fuente</dt><dd>${ext(EXAM.enlace, 'Publicación oficial')}</dd>` : ''}
   ${C.requisito ? `<dt>Requisito</dt><dd>${C.requisito}</dd>` : ''}
 </dl></div>`}
-<div class="label">Dónde consultarlo cuando salga</div>
-<div class="panel prose small"><ul>
-${(C.donde || []).map(([u, n, x]) => `<li>${ext(u, esc(n))}: ${x}</li>`).join('')}
-</ul></div>
 <div class="label">Cómo es la prueba</div>
 <div class="panel"><dl class="dl">
   <dt>Preguntas</dt><dd>${EXAM.questions}, con cuatro respuestas y una sola correcta</dd>
@@ -2367,8 +2450,8 @@ ACT.recH = d => { P.recH = +d.k; save(); rerender(); };
 const TOUR = [
   ['#hoy', 'Tu sesión de hoy', 'Cada día, la app te dice qué toca. Pulsa el botón y te lleva directamente.'],
   ['#nota', 'Tu nota estimada', `Lo que sacarías hoy sobre ${EXAM.questions}, según lo que aciertas. Con ${EXAM.pass} se aprueba.`],
-  ['.route', 'La ruta', `Los ${NT()} temas en orden. Cada uno tiene cinco etapas cortas y se aprueba con un examen del tema.`],
-  ['#tabs', 'El menú', (TABS.some(t => t[0] === 'claves') ? 'Claves: lo que más cae. ' : '') + 'Repaso: tus fallos y las marcadas. Simulacro: los exámenes oficiales. Bitácora: tu progreso y ajustes. Examen: fechas y requisitos.'],
+  ['.accesos', 'Todo a mano', 'Desde aquí vas al temario, las claves, los tests, el examen y tu progreso.'],
+  ['#tabs', 'El menú', 'Temario: los temas con sus fichas. ' + (TABS.some(t => t[0] === 'claves') ? 'Claves: el examen tipo, pregunta a pregunta. ' : '') + 'Tests: por temas, simulacros y repaso de fallos. Examen: fechas y enlaces oficiales.'],
   ['#buscar', 'Buscar', 'Cualquier dato, norma o palabra del temario, con un glosario de términos.'],
 ];
 let tourI = -1;
@@ -2417,7 +2500,7 @@ ACT.guiaOn = () => { P.guia = Object.assign({}, P.guia, { x: 0 }); save(); tab('
 const infoRender = VIEWS.info.render;
 VIEWS.info.render = function () {
   const MIN = CURSO.webExamen || '';
-  return (typeof convocatoriasHtml === 'function' ? convocatoriasHtml() : '') + `<div class="label">Lo básico, si empiezas de cero</div>
+  return oficialHtml() + (typeof convocatoriasHtml === 'function' ? convocatoriasHtml() : '') + `<div class="label">Lo básico, si empiezas de cero</div>
 <div class="panel"><dl class="dl">
   <dt>Quién</dt><dd>${CURSO.quien || ''}</dd>
   <dt>Apuntarse</dt><dd>${CURSO.apuntarse || ''}</dd>
