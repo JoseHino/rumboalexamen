@@ -158,7 +158,7 @@ th{color:var(--ink-2);font-weight:600}
 // Los datos del titular (NIF, domicilio, correo) y el precio se leen de la base de datos: no van en el código público.
 // NIF y domicilio solo llegan mientras el cobro está activo.
 (async () => {
-  const URL_ = 'https://fcmestnnsmfkatrjfayf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZjbWVzdG5uc21ma2F0cmpmYXlmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0NTQyMDYsImV4cCI6MjExMTAzMDIwNn0.2h775Xg7dxfaylb6t_dItn-nNj7wKCxgBqWCHkJRO4w';
+  const URL_ = 'https://fcmestnnsmfkatrjfayf.supabase.co', KEY = 'sb_publishable_57SfQ-bNfLtWiIDth2vr-w_ZDZl-uuV';
   let d = null;
   try {
     const r = await fetch(URL_ + '/rest/v1/rpc/datos_legales', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: '{}' });

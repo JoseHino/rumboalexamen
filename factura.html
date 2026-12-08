@@ -34,7 +34,7 @@ button{font:inherit;font-weight:700;padding:10px 18px;border-radius:8px;border:0
 <div id="f"><p class="err">Cargando la factura…</p></div>
 <script>
 (async () => {
-  const URL_ = 'https://fcmestnnsmfkatrjfayf.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZjbWVzdG5uc21ma2F0cmpmYXlmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0NTQyMDYsImV4cCI6MjExMTAzMDIwNn0.2h775Xg7dxfaylb6t_dItn-nNj7wKCxgBqWCHkJRO4w';
+  const URL_ = 'https://fcmestnnsmfkatrjfayf.supabase.co', KEY = 'sb_publishable_57SfQ-bNfLtWiIDth2vr-w_ZDZl-uuV';
   const t = (new URLSearchParams(location.search).get('t') || '').replace(/[^a-f0-9]/g, '');
   const el = document.getElementById('f');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
