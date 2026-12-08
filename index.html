@@ -661,6 +661,26 @@ main:has(> .guia):has(> .hoy)>.guia,main:has(> .guia):has(> .hoy)>.hoy{grid-colu
 .olink .chev{color:var(--magenta);font-weight:700}
 @media (min-width:900px){.accesos{grid-template-columns:repeat(2,minmax(0,1fr))}.hoja{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+/* --- Esquemas dentro de las fichas (campo fig del temario) --- */
+.cfig{margin:14px 0 4px;padding:12px;border-radius:12px;background:var(--surface-2);font-size:14px;line-height:1.35}
+.cfig figcaption{font-size:12px;color:var(--ink-3);margin-top:8px}
+.cfig table{width:100%;border-collapse:collapse;font-size:13.5px}
+.cfig th,.cfig td{padding:6px 6px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+.cfig th{font-weight:600;color:var(--ink-2);font-size:12.5px}
+.cfig tr:last-child td{border-bottom:0}
+.esq-bars{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center}
+.esq-bars .et{font-family:var(--f-mono);font-weight:700;color:#fff;background:var(--magenta);border-radius:8px;min-width:30px;text-align:center;padding:3px 6px}
+.esq-bars .eb{display:flex;flex-direction:column;gap:3px}
+.esq-bars .eb i{display:block;height:9px;border-radius:5px;background:var(--magenta)}
+.esq-bars .eb i.ola{background:#2E8BC0}
+.esq-bars .eb span{font-size:12.5px;color:var(--ink-2)}
+.esq-ley{display:flex;gap:14px;font-size:12px;color:var(--ink-2);margin-bottom:8px}
+.esq-ley i{display:inline-block;width:14px;height:8px;border-radius:4px;background:var(--magenta);margin-right:5px;vertical-align:middle}
+.esq-ley i.ola{background:#2E8BC0}
+.esq-flujo{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.esq-flujo span{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:6px 9px;font-weight:600}
+.esq-flujo b{color:var(--magenta)}
+
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
 </head>
@@ -1290,6 +1310,7 @@ function cardHtml(c, i, n, list) {
   ${list ? `<div class="mono muted" style="margin-bottom:4px">${i + 1}/${n}</div>` : ''}
   <h3>${c.t}</h3>
   <div class="body">${c.b}</div>
+  ${c.fig ? `<figure class="cfig">${c.fig}</figure>` : ''}
   ${c.tip ? `<div class="tip">${flagSvg('L', 'Atención')}<span><b>Ojo al examen.</b> ${c.tip}</span></div>` : ''}
   ${c.ref ? `<div class="ref">${esc(c.ref)}</div>` : ''}
 </article>`;
