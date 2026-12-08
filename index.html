@@ -800,6 +800,7 @@ main:has(> .guia):has(> .hoy)>.guia,main:has(> .guia):has(> .hoy)>.hoy{grid-colu
 .auth select{min-height:48px;padding:0 12px;border-radius:var(--r);border:1px solid var(--rule);background:var(--bg);color:var(--ink);font:inherit;font-weight:400;font-size:16px}
 .auth select:focus{outline:2px solid var(--magenta);outline-offset:1px}
 .ccsel{margin-top:16px;border-color:var(--magenta)}
+.parte-cab{margin:4px 0 6px;font-weight:700;font-size:16px}.parte-cab span{display:inline-block;background:var(--magenta-soft);color:var(--magenta);font-size:12px;padding:2px 8px;border-radius:5px;margin-right:6px;vertical-align:1px}
 
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
@@ -812,7 +813,7 @@ main:has(> .guia):has(> .hoy)>.guia,main:has(> .guia):has(> .hoy)>.hoy{grid-colu
 </div>
 <script src="vendor/supabase.min.js"></script>
 <script src="vendor/sentry.min.js"></script>
-<script>window.PPER_WEB = true; window.PPER_SUPA = {"url":"https://fcmestnnsmfkatrjfayf.supabase.co","key":"sb_publishable_57SfQ-bNfLtWiIDth2vr-w_ZDZl-uuV"}; window.CURSOS_WEB = [{"id":"pnb","siglas":"PNB","nombre":"Patrón para Navegación Básica","desc":"Motor y vela hasta 8 m, a 5 millas de un puerto.","estado":"activo","siguiente":"per"},{"id":"per","siglas":"PER","nombre":"Patrón de Embarcaciones de Recreo","desc":"Hasta 15 m y 12 millas de la costa.","estado":"activo","siguiente":"py"},{"id":"py","siglas":"PY","nombre":"Patrón de Yate","desc":"Hasta 24 m y 150 millas de la costa.","estado":"preparacion","siguiente":"cy"},{"id":"cy","siglas":"CY","nombre":"Capitán de Yate","desc":"Hasta 24 m y sin límite de distancia.","estado":"preparacion","siguiente":"pper"},{"id":"pper","siglas":"PPER","nombre":"Patrón Profesional de Embarcaciones de Recreo","desc":"Para trabajar como patrón de recreo. Requiere Capitán de Yate.","estado":"activo"}];</script>
+<script>window.PPER_WEB = true; window.PPER_SUPA = {"url":"https://fcmestnnsmfkatrjfayf.supabase.co","key":"sb_publishable_57SfQ-bNfLtWiIDth2vr-w_ZDZl-uuV"}; window.CURSOS_WEB = [{"id":"pnb","siglas":"PNB","nombre":"Patrón para Navegación Básica","desc":"Motor y vela hasta 8 m, a 5 millas de un puerto.","estado":"activo","siguiente":"per"},{"id":"per","siglas":"PER","nombre":"Patrón de Embarcaciones de Recreo","desc":"Hasta 15 m y 12 millas de la costa.","estado":"activo","siguiente":"py"},{"id":"py","siglas":"PY","nombre":"Patrón de Yate","desc":"Hasta 24 m y 150 millas de la costa.","estado":"preparacion","siguiente":"cy"},{"id":"cy","siglas":"CY","nombre":"Capitán de Yate","desc":"Hasta 24 m y sin límite de distancia.","estado":"preparacion","siguiente":"pper"},{"id":"pper","siglas":"PPER","nombre":"Patrón Profesional de Embarcaciones de Recreo","desc":"Para trabajar como patrón de recreo. Requiere Capitán de Yate.","estado":"activo","nacional":true}];</script>
 <script type="text/plain" id="pper-app">
 "use strict";
 /* ===== Avisos de errores con Sentry (solo web publicada, región UE) =====
@@ -939,7 +940,12 @@ const QBY = Object.fromEntries(QUESTIONS.map(q => [q.id, q]));
 const QCC = {};
 (DATA.replicas || []).forEach(r => r.ccaa && r.ids.forEach(id => (QCC[id] = QCC[id] || new Set()).add(r.ccaa)));
 const CCAAS = [...new Set((DATA.replicas || []).map(r => r.ccaa).filter(Boolean))];
-const miCcaa = () => (P && P.ccaa && CCAAS.includes(P.ccaa) ? P.ccaa : null);
+const miCcaa = () => (P && P.ccaa && CCAAS.includes(P.ccaa) ? P.ccaa : null); // con exámenes publicados en este curso
+const tieneCcaa = () => !!(P && P.ccaa); // ya ha dicho dónde se examina (es obligatorio en los cursos por comunidades)
+// sin convocatoria publicada de su comunidad: no se dan fechas aproximadas, se le manda a la web oficial
+const sinFecha = () => !!EXAM.approx;
+// quién convoca el examen del alumno (su comunidad o, en los cursos nacionales, la Marina Mercante)
+const quienConvoca = () => (CCAAS.length ? (P && P.ccaa && typeof ccaaNombre === 'function' ? ccaaNombre(P.ccaa) : 'tu administración') : 'la Marina Mercante');
 const deMiCcaa = q => !miCcaa() || q.src !== 'oficial' || !!(QCC[q.id] && QCC[q.id].has(miCcaa()));
 const BYT = {};
 QUESTIONS.forEach(q => (BYT[q.t] = BYT[q.t] || []).push(q));
@@ -990,10 +996,34 @@ let P = null;
 function fresh() { return { v: 1, ts: 0, xp: 0, days: {}, tp: {}, L: {}, sims: [], badges: {}, theme: 'auto', instant: true, st: { ans: 0, ok: 0, rev: 0 } }; }
 function normalize(o) {
   const f = fresh();
-  if (!o || typeof o !== 'object' || o.v !== 1) return f;
+  if (!o || typeof o !== 'object' || o.v !== 1) return Object.assign(f, CURSO.temasV ? { tmv: CURSO.temasV } : {});
   const r = Object.assign(f, o);
   r.st = Object.assign(fresh().st, o.st || {});
+  migraTemas(r);
   return r;
+}
+/* Cuando un curso cambia la numeración de sus temas (PER: 13 temas -> 11, uno por unidad; el reglamento en
+   tres partes), el progreso guardado se pasa a la nueva: fichas leídas, verdadero/falso y notas de tema. */
+function migraTemas(r) {
+  const V = CURSO.temasV;
+  if (!V || (r.tmv || 1) >= V) return;
+  const ren = CURSO.renumera || {}, nuevo = o => +(ren[o] || o);
+  const tp = {}, rt = {}, junta = {};
+  Object.keys(r.tp || {}).map(Number).forEach(o => {
+    const n = nuevo(o), T = TOPIC[n], x = r.tp[o]; if (!T || !x) return;
+    const pa = (T.partes || []).find(q => q.file === o);
+    if (!pa) { tp[n] = Object.assign({}, x); return; }
+    const y = tp[n] = tp[n] || { seen: '', lesson: 0, tf: -1, pairs: 0, cloze: -1, exam: -1, stars: 0, vf: {} };
+    const len = pa.hasta - pa.desde + 1, s0 = (y.seen || '').padEnd(T.cards.length, '0');
+    y.seen = s0.slice(0, pa.desde) + (x.seen || '').slice(0, len).padEnd(len, '0') + s0.slice(pa.hasta + 1);
+    Object.keys(x.vf || {}).forEach(k => { y.vf[pa.tfDesde + +k] = x.vf[k]; });
+    (junta[n] = junta[n] || []).push(x);
+  });
+  Object.keys(junta).forEach(n => { const xs = junta[n], T = TOPIC[n], y = tp[n]; y.lesson = xs.length === T.partes.length && xs.every(x => x.lesson) ? 1 : 0; const ex = xs.map(x => x.exam).filter(v => v != null && v >= 0); y.exam = ex.length ? Math.min(...ex) : -1; });
+  const rtv = {};
+  Object.keys(r.rt || {}).map(Number).forEach(o => { (rtv[nuevo(o)] = rtv[nuevo(o)] || []).push(r.rt[o]); });
+  Object.keys(rtv).forEach(n => { rt[n] = Math.min(...rtv[n]); });
+  r.tp = tp; r.rt = rt; r.tmv = V;
 }
 function tp(t) { return P.tp[t] || (P.tp[t] = { seen: '', lesson: 0, tf: -1, pairs: 0, cloze: -1, exam: -1, stars: 0 }); }
 const tpr = t => P.tp[t] || {};
@@ -1230,7 +1260,7 @@ function confirmBox(o, onOk) {
 /* --- acciones comunes --- */
 ACT.back = () => back();
 ACT.tab = d => tab(d.v);
-ACT.go = d => go(d.v, { t: d.t ? +d.t : undefined, c: d.c, k: d.k });
+ACT.go = d => go(d.v, { t: d.t ? +d.t : undefined, c: d.c, k: d.k, ...(d.parte != null ? { parte: +d.parte } : {}) });
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (!el || el.disabled) return;
@@ -1257,13 +1287,17 @@ VIEWS.home = {
     const LUGAR = EXAM.admin ? EXAM.place : CURSO.lugar;
     const longDate = fmtDate(EXAM.date, { weekday: 'long', day: 'numeric', month: 'long' });
     let count;
-    if (EXAM.approx && dte > 1) count = `<span class="n">≈${dte}</span><span class="t">días para el próximo examen<br><b>${fmtDate(EXAM.date, { month: 'long', year: 'numeric' })}</b> · fecha aproximada</span>`;
+    const fPlan = P.plan && P.plan.f, dPlan = fPlan ? keyToNum(fPlan) - today() : null;
+    if (sinFecha()) count = fPlan && dPlan >= 0 ? `<span class="n">${dPlan}</span><span class="t">días para tu examen<br><b>${fmtDate(fPlan, { weekday: 'long', day: 'numeric', month: 'long' })}</b> · la fecha que pusiste</span>`
+      : `<span class="t"><b>Tu examen${CCAAS.length && tieneCcaa() ? ' en ' + esc(ccaaNombre(P.ccaa)) : ''}</b><br>La fecha la publica ${esc(CCAAS.length ? 'tu administración' : 'la Marina Mercante')}: consúltala y ponla en la app.</span>`;
+    else if (EXAM.approx && dte > 1) count = `<span class="n">≈${dte}</span><span class="t">días para el próximo examen<br><b>${fmtDate(EXAM.date, { month: 'long', year: 'numeric' })}</b> · fecha aproximada</span>`;
     else if (dte > 1) count = `<span class="n">${dte}</span><span class="t">días para el examen<br><b>${longDate}</b>${LUGAR ? ' · ' + esc(LUGAR) : ''}</span>`;
     else if (dte === 1) count = `<span class="n">1</span><span class="t">día: el examen es <b>mañana</b><br>${longDate}${LUGAR ? ' · ' + esc(LUGAR) : ''}</span>`;
     else if (dte === 0) count = `<span class="n">0</span><span class="t"><b>Hoy es el examen.</b><br>Buen viento y mar llana.</span>`;
     else count = `<span class="t"><b>La convocatoria del ${longDate} ya pasó.</b><br>Sigue entrenando para la próxima.</span>`;
     let enrol = '';
-    if (EXAM.approx) enrol = `<span class="tag warn">Sin fecha oficial todavía</span> <button class="link small" data-act="tab" data-v="info">Dónde consultarla ›</button>`;
+    if (sinFecha()) enrol = `<button class="link small" data-act="tab" data-v="info">Dónde consultar la convocatoria ›</button>${fPlan ? '' : ' · <button class="link small" data-act="go" data-v="plan">Poner la fecha de mi examen ›</button>'}`;
+    else if (EXAM.approx) enrol = `<span class="tag warn">Sin fecha oficial todavía</span> <button class="link small" data-act="tab" data-v="info">Dónde consultarla ›</button>`;
     else if (!EXAM.enrolFrom) enrol = '';
     else if (d0 < from) enrol = `<span class="tag warn">Matrícula del ${fmtDate(EXAM.enrolFrom, { day: 'numeric', month: 'long' })} al ${fmtDate(EXAM.enrolTo, { day: 'numeric', month: 'long' })}</span>`;
     else if (d0 <= to) enrol = `<span class="tag">Matrícula abierta hasta el ${fmtDate(EXAM.enrolTo, { day: 'numeric', month: 'long' })}</span>`;
@@ -1280,7 +1314,6 @@ VIEWS.home = {
   </div>
   <p class="rank">${notaTexto(ne)}</p>
 </section>
-${CCAAS.length && !miCcaa() ? ccaaSelector() : ''}
 ${bienvenida()}
 ${sesionHoy()}
 ${planResumen()}
@@ -1379,6 +1412,11 @@ ${nextT ? `<button class="btn ghost wide" style="margin-top:6px" data-act="topic
   },
 };
 function temaBtn(t) {
+  const T = TOPIC[t];
+  if (T.partes) return `<div class="label" style="margin-top:14px">Temario · ${T.partes.length} partes</div>` + T.partes.map((x, k) => {
+    const n = x.hasta - x.desde + 1, v = vistasEn(t, x.desde, x.hasta), ok = v >= n;
+    return `<button class="stage ${ok ? 'done' : ''}" data-act="go" data-v="lesson" data-t="${t}" data-parte="${k}"><span class="n">${ok ? '✓' : k + 1}</span><span class="grow"><b>${esc(x.n)}</b><span class="s">${v ? `${v} de ${n} fichas leídas` : `${n} fichas y ${x.tfHasta - x.tfDesde + 1} de verdadero o falso`}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
+  }).join('');
   const n = TOPIC[t].cards.length, v = seenCount(t), x = tpr(t);
   const meta = v ? `${v} de ${n} fichas leídas${x.lesson ? ' · terminado' : ''}` : `${n} fichas y ${TOPIC[t].tf.length} preguntas de verdadero o falso`;
   return `<button class="stage tema ${x.lesson ? 'done' : ''}" data-act="go" data-v="lesson" data-t="${t}"><span class="n">${x.lesson ? '✓' : '›'}</span><span class="grow"><b>${v && !x.lesson ? 'Seguir con el temario' : x.lesson ? 'Repasar el temario' : 'Empezar el temario'}</b><span class="s">${meta}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
@@ -1403,29 +1441,40 @@ ACT.stage = d => swap(d.v, { t: +d.t });
 ACT.retry = () => { clearTimers(); S = {}; render(true); };
 
 /* --- Lección: fichas --- */
+// lo que abarca la lección: el tema entero o una de sus partes (el reglamento de abordajes va en tres)
+function rango(t, parte) {
+  const T = TOPIC[t], P0 = T.partes && T.partes[parte];
+  return P0 ? { d: P0.desde, h: P0.hasta, td: P0.tfDesde, th: P0.tfHasta, n: P0.hasta - P0.desde + 1, k: parte, nombre: P0.n }
+    : { d: 0, h: T.cards.length - 1, td: 0, th: T.tf.length - 1, n: T.cards.length, k: null, nombre: '' };
+}
+const R0 = () => rango(cur().p.t, cur().p.parte);
+const vistasEn = (t, a, b) => (tpr(t).seen || '').slice(a, b + 1).split('').filter(c => c === '1').length;
 VIEWS.lesson = {
   tab: 'temario',
-  title: p => `Tema ${p.t} · Temario`,
+  title: p => `Tema ${p.t} · ${TOPIC[p.t].partes && p.parte != null ? `Parte ${p.parte + 1}` : 'Temario'}`,
   render(p) {
     const t = TOPIC[p.t];
-    const n = t.cards.length;
+    // un tema con partes se lee por partes: si no se dice cuál, la primera sin terminar
+    if (t.partes && p.parte == null) { const j = t.partes.findIndex(x => vistasEn(p.t, x.desde, x.hasta) < x.hasta - x.desde + 1); p.parte = j < 0 ? 0 : j; }
+    const R = rango(p.t, p.parte), n = R.n;
     if (S.end) return lessonEnd(p.t);
     if (S.i == null) {
       const seen = tpr(p.t).seen || '';
-      let i = 0; while (i < n && seen[i] === '1') i++;
-      S.i = i >= n ? 0 : i;
+      let i = R.d; while (i <= R.h && seen[i] === '1') i++;
+      S.i = i > R.h ? R.d : i;
     }
+    const cab = R.nombre ? `<p class="parte-cab"><span>Parte ${R.k + 1} de ${t.partes.length}</span> ${esc(R.nombre)}</p>` : '';
     if (S.list) {
-      return `<div class="prog"><span>${n} fichas</span><span class="grow"></span><button class="chip" data-act="lessonList">Ficha a ficha</button></div>` +
-        t.cards.map((c, i) => cardHtml(c, i, n, true) + (paradaTras(p.t, i) != null ? vfBloque(p.t, paradaTras(p.t, i)) : '')).join('') +
+      return cab + `<div class="prog"><span>${n} fichas</span><span class="grow"></span><button class="chip" data-act="lessonList">Ficha a ficha</button></div>` +
+        t.cards.slice(R.d, R.h + 1).map((c, j) => { const i = R.d + j; return cardHtml(c, j, n, true) + (paradaTras(p.t, i) != null ? vfBloque(p.t, paradaTras(p.t, i)) : ''); }).join('') +
         `<button class="btn wide" style="margin-top:16px" data-act="lessonList">Volver a ficha a ficha</button>`;
     }
-    if (S.vf != null) return vfParada(p.t, S.vf);
-    const c = t.cards[S.i];
-    return `
-<div class="prog"><span>${S.i + 1}/${n}</span><div class="bar"><i style="width:${pct(S.i + 1, n)}%"></i></div><button class="chip" data-act="lessonList">Ver todas</button></div>
-${cardHtml(c, S.i, n)}
-<div class="btnrow"><button class="btn ghost" data-act="lessonPrev" ${S.i === 0 ? 'disabled' : ''}>Anterior</button><button class="btn" data-act="lessonNext">${S.i === n - 1 ? 'Terminar' : 'Siguiente'}</button></div>
+    if (S.vf != null) return cab + vfParada(p.t, S.vf);
+    const c = t.cards[S.i], pos = S.i - R.d;
+    return `${cab}
+<div class="prog"><span>${pos + 1}/${n}</span><div class="bar"><i style="width:${pct(pos + 1, n)}%"></i></div><button class="chip" data-act="lessonList">Ver todas</button></div>
+${cardHtml(c, pos, n)}
+<div class="btnrow"><button class="btn ghost" data-act="lessonPrev" ${S.i === R.d ? 'disabled' : ''}>Anterior</button><button class="btn" data-act="lessonNext">${S.i === R.h ? (R.nombre ? 'Terminar la parte' : 'Terminar') : 'Siguiente'}</button></div>
 <p class="small muted" style="text-align:center;margin-top:10px">Desliza la ficha a izquierda o derecha para avanzar o volver.</p>`;
   },
   after(p) {
@@ -1448,13 +1497,31 @@ ${cardHtml(c, S.i, n)}
     if (e.key === 'ArrowLeft') ACT.lessonPrev();
   },
 };
+// «Cae en el examen» según la comunidad del alumno: solo cuentan las preguntas oficiales de sus exámenes
+const normEx = x => String(x || '').replace(/<[^>]+>/g, ' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ,.%º ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const EXC = {};
+function exMio(t) {
+  const k = t + ':' + miCcaa();
+  return EXC[k] || (EXC[k] = (BYT[t] || []).filter(q => q.src === 'oficial' && sirve(q) && deMiCcaa(q)).map(q => ({ id: q.id, a: ' ' + normEx(q.o[q.a]) + ' ' })));
+}
+function marcasCcaa(c, t) {
+  if (!miCcaa() || !c.ex || !t) return { b: c.b, ex: c.ex, de: '' };
+  const qs = exMio(t), tocadas = new Set();
+  const b = c.b.replace(/<mark>(.*?)<\/mark>/g, (m, frag) => {
+    const f = normEx(frag), hits = qs.filter(q => q.a.includes(' ' + f + ' ') || q.a.includes(' ' + f + '.') || q.a.includes(' ' + f + ','));
+    if (!hits.length) return `<b>${frag}</b>`;
+    hits.forEach(q => tocadas.add(q.id)); return m;
+  });
+  return { b, ex: tocadas.size, de: ` de ${ccaaNombre(miCcaa())}` };
+}
 function cardHtml(c, i, n, list) {
+  const mc = marcasCcaa(c, cur().p && cur().p.t);
   return `<article class="lcard ${list ? 'list' : ''}" ${list ? '' : 'id="lcard"'}>
   ${list ? `<div class="mono muted" style="margin-bottom:4px">${i + 1}/${n}</div>` : ''}
   <h3>${c.t}</h3>
-  <div class="body">${c.b}</div>
+  <div class="body">${mc.b}</div>
   ${c.fig ? `<figure class="cfig">${c.fig}</figure>` : ''}
-  ${c.ex ? `<div class="excae"><span>Cae en el examen</span> lo marcado en rojo ha salido en ${plural(c.ex, 'pregunta oficial', 'preguntas oficiales')}</div>` : ''}
+  ${mc.ex ? `<div class="excae"><span>Cae en el examen</span> lo marcado en rojo ha salido en ${plural(mc.ex, 'pregunta oficial', 'preguntas oficiales')}${mc.de}</div>` : ''}
   ${c.tip ? `<div class="tip">${flagSvg('L', 'Atención')}<span><b>Ojo al examen.</b> ${c.tip}</span></div>` : ''}
   ${c.ref ? `<div class="ref">${esc(c.ref)}</div>` : ''}
 </article>`;
@@ -1468,25 +1535,32 @@ function markSeen(t, i) {
   addXP(XP.card);
 }
 ACT.lessonNext = () => {
-  const p = cur().p;
+  const p = cur().p, R = R0();
   const n = TOPIC[p.t].cards.length;
   if (S.vf == null && paradaTras(p.t, S.i) != null) { S.vf = paradaTras(p.t, S.i); rerender(); window.scrollTo(0, 0); return; }
   S.vf = null;
-  if (S.i < n - 1) { S.i++; rerender(); window.scrollTo(0, 0); return; }
+  if (S.i < R.h) { S.i++; rerender(); window.scrollTo(0, 0); return; }
   const x = tp(p.t);
-  x.lesson = 1;
+  if (!R.nombre || seenCount(p.t) >= n) x.lesson = 1;
   award('first');
   if (seenCount(p.t) >= n) award('chart');
   save();
   S.end = true;
   render(true);
 };
-ACT.lessonPrev = () => { if (S.vf != null) { S.vf = null; rerender(); return; } if (S.i > 0) { S.i--; rerender(); window.scrollTo(0, 0); } };
+ACT.lessonPrev = () => { if (S.vf != null) { S.vf = null; rerender(); return; } if (S.i > R0().d) { S.i--; rerender(); window.scrollTo(0, 0); } };
 ACT.lessonList = () => { S.list = !S.list; render(true); };
-ACT.lessonRestart = () => { S = { i: 0 }; render(true); };
+ACT.lessonRestart = () => { S = { i: R0().d }; render(true); };
 function lessonEnd(t) {
-  const n = TOPIC[t].cards.length;
+  const n = TOPIC[t].cards.length, R = R0(), T = TOPIC[t];
   const seen = seenCount(t);
+  if (R.nombre && R.k < T.partes.length - 1) {
+    const sig = T.partes[R.k + 1];
+    return `<div class="result"><div class="flag pop">${topicFlag(t)}</div><h2>Parte ${R.k + 1} terminada</h2>
+<p class="muted">${esc(R.nombre)}: ${vistasEn(t, R.d, R.h)} de ${R.n} fichas leídas.</p></div>
+<div class="stack"><button class="btn wide" data-act="parteIr" data-k="${R.k + 1}">Parte ${R.k + 2}: ${esc(sig.n)} ›</button>
+<button class="btn ghost wide" data-act="lessonRestart">Repasar esta parte desde el principio</button></div>`;
+  }
   return `<div class="result"><div class="flag pop">${topicFlag(t)}</div><h2>Temario terminado</h2>
 <p class="muted">${seen >= n ? `Has leído las ${n} fichas del tema ${t}.` : `Llevas ${seen} de ${n} fichas leídas.`} Ahora, a ponerlo a prueba.</p></div>
 <div class="stack"><button class="btn wide" data-act="go" data-v="reviewRun" data-k="vig" data-t="${t}">Hacer el test del tema (preguntas oficiales)</button>
@@ -1497,10 +1571,10 @@ ${TOPIC[t + 1] ? `<button class="btn ghost wide" data-act="topicJump" data-t="${
 /* --- paradas de verdadero o falso dentro del temario: cada 5 fichas, 3 preguntas; las que sobran, al final --- */
 const VF_CADA = 5, VF_N = 3;
 function paradas(t) {
-  const n = TOPIC[t].cards.length, m = TOPIC[t].tf.length, out = [];
+  const R = cur().p.t === t ? R0() : rango(t), n = R.n, m = R.th - R.td + 1, out = [];
   let k = 0;
-  for (let i = VF_CADA - 1; i < n && k < m; i += VF_CADA) { out.push({ tras: i === n - 1 ? n - 1 : i, ids: [...Array(Math.min(VF_N, m - k)).keys()].map(j => k + j) }); k += VF_N; }
-  if (k < m) { const ult = out.find(o => o.tras === n - 1); const resto = [...Array(m - k).keys()].map(j => k + j); if (ult) ult.ids.push(...resto); else out.push({ tras: n - 1, ids: resto }); }
+  for (let i = VF_CADA - 1; i < n && k < m; i += VF_CADA) { out.push({ tras: R.d + (i === n - 1 ? n - 1 : i), ids: [...Array(Math.min(VF_N, m - k)).keys()].map(j => R.td + k + j) }); k += VF_N; }
+  if (k < m) { const ult = out.find(o => o.tras === R.h); const resto = [...Array(m - k).keys()].map(j => R.td + k + j); if (ult) ult.ids.push(...resto); else out.push({ tras: R.h, ids: resto }); }
   return out;
 }
 function paradaTras(t, i) { const ps = paradas(t), j = ps.findIndex(o => o.tras === i); return j < 0 ? null : j; }
@@ -1511,11 +1585,12 @@ ${par.ids.map(i => { const it = T.tf[i], k = t + ':' + i, a = r[k]; return `<div
 </section>`;
 }
 function vfParada(t, j) {
-  const ps = paradas(t), n = TOPIC[t].cards.length;
-  return `<div class="prog"><span>${S.i + 1}/${n}</span><div class="bar"><i style="width:${pct(S.i + 1, n)}%"></i></div><button class="chip" data-act="lessonList">Ver todas</button></div>
+  const R = R0(), pos = S.i - R.d;
+  return `<div class="prog"><span>${pos + 1}/${R.n}</span><div class="bar"><i style="width:${pct(pos + 1, R.n)}%"></i></div><button class="chip" data-act="lessonList">Ver todas</button></div>
 ${vfBloque(t, j)}
-<div class="btnrow"><button class="btn ghost" data-act="lessonPrev">Volver a la ficha</button><button class="btn" data-act="lessonNext">${S.i >= n - 1 ? 'Terminar el tema' : 'Seguir con las fichas'}</button></div>`;
+<div class="btnrow"><button class="btn ghost" data-act="lessonPrev">Volver a la ficha</button><button class="btn" data-act="lessonNext">${S.i >= R.h ? (R.nombre ? 'Terminar la parte' : 'Terminar el tema') : 'Seguir con las fichas'}</button></div>`;
 }
+ACT.parteIr = d => swap('lesson', { t: cur().p.t, parte: +d.k });
 ACT.vfResp = d => {
   const [t, i] = d.k.split(':').map(Number), it = TOPIC[t].tf[i];
   S.vfr = S.vfr || {}; if (S.vfr[d.k] != null) return;
@@ -1858,7 +1933,7 @@ VIEWS.simMenu = {
       const mia = miCcaa(), cur = S.ccVer && ccs.includes(S.ccVer) ? S.ccVer : mia;
       const orden = ccs.slice().sort((a, b) => nom(a).localeCompare(nom(b), 'es'));
       const chips = `<div class="ccrow" role="group" aria-label="Comunidad">${orden.map(c => `<button class="chip${c === cur ? ' on' : ''}" data-act="simCcaa" data-k="${c}" aria-pressed="${c === cur}">${esc(nom(c))}${c === mia ? ' · la tuya' : ''} <span class="muted">${DATA.replicas.filter(r => r.ccaa === c).length}</span></button>`).join('')}</div>`;
-      filtro = mia && !S.ccOtras ? `<p class="small muted" style="margin:4px 0 8px">Los exámenes de <b>${esc(nom(mia))}</b>, donde te examinas. <button class="link small" data-act="simOtras">Ver los de otras comunidades</button></p>`
+      filtro = mia ? `<p class="small muted" style="margin:4px 0 8px">Los exámenes de <b>${esc(nom(mia))}</b>, donde te examinas. Para cambiarlo, ve a Tu progreso y ajustes.</p>`
         : `<p class="small muted" style="margin:4px 0 8px">${mia ? 'Exámenes de otras comunidades (tu comunidad no cambia):' : 'Elige dónde te vas a examinar: cada comunidad pone sus propios exámenes.'}</p>${chips}`;
       reps = cur ? DATA.replicas.filter(r => r.ccaa === cur).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))) : [];
     }
@@ -2015,9 +2090,9 @@ const MIN_CCAA = 15; // con menos preguntas de su comunidad en un tema, se compl
 const vigentesDe = t => {
   const todas = (BYT[t] || []).filter(vigente);
   if (!todas.length) return (BYT[t] || []).filter(q => q.src === 'practica');
+  // solo las de su comunidad; si su comunidad no tiene ninguna de este tema, las de práctica
   const mias = todas.filter(deMiCcaa);
-  if (mias.length >= MIN_CCAA || !miCcaa()) return mias;
-  const v = mias.concat(todas.filter(q => !deMiCcaa(q))); v.mezcla = mias.length; return v;
+  return mias.length ? mias : (BYT[t] || []).filter(q => q.src === 'practica');
 };
 const TANDA = 20;
 // fallos pendientes: última respuesta mal (caja 1), en exámenes de tema, simulacros o tests; salen al acertarlas
@@ -2038,11 +2113,11 @@ ${restanPanel()}
 function testsTemas() {
   const rt = P.rt || {};
   return `
-<p class="small muted" style="margin:0 0 8px">${miCcaa() ? `Preguntas oficiales de <b>${esc(ccaaNombre(miCcaa()))}</b>, donde te examinas. ` : ''}Elige un tema y haz un test solo con sus preguntas oficiales de examen. Se quitan las de normas derogadas o que ya no están en el temario. En cada tanda salen primero las que no has visto o más fallas.</p>
+<p class="small muted" style="margin:0 0 8px">${miCcaa() ? `Preguntas oficiales de <b>${esc(ccaaNombre(miCcaa()))}</b>, donde te examinas. ` : tieneCcaa() && CCAAS.length ? `${esc(ccaaNombre(P.ccaa))} no publica sus exámenes: practicas con los de las demás comunidades. ` : ''}Elige un tema y haz un test solo con sus preguntas oficiales de examen. Se quitan las de normas derogadas o que ya no están en el temario. En cada tanda salen primero las que no has visto o más fallas.</p>
 ${TOPICS.map(t => {
   const n = vigentesDe(t.id).length;
   const b = rt[t.id];
-  const mz = vigentesDe(t.id).mezcla;
+  const mz = null;
   return `<button class="stage ${b != null && b >= 60 ? 'done' : ''}" data-act="go" data-v="reviewRun" data-k="vig" data-t="${t.id}" ${n ? '' : 'disabled'}><span class="n">${b != null && b >= 60 ? '✓' : t.id}</span><span class="grow"><b>${esc(t.title)}</b><span class="s">${mz != null ? `${mz} de tu comunidad y ${n - mz} de otras · ` : ''}${plural(n, 'pregunta oficial', 'preguntas oficiales')}${n > TANDA ? ` · tandas de ${TANDA}` : ''}${b != null ? ` · mejor ${b} %` : ''}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
 }).join('')}`;
 }
@@ -3557,9 +3632,18 @@ ACT.reset = () => confirmBox({ title: 'Borrar progreso', text: 'Se borrarán tus
 
 function oficialHtml() {
   const C = CURSO;
-  return `<div class="panel oficial" style="margin-top:16px"><b>Comprueba siempre la fecha en la fuente oficial</b>
-<p class="small muted" style="margin:4px 0 10px">Estas fechas las ponemos nosotros a partir de lo publicado. Si cambian, manda lo oficial: entra aquí antes de matricularte o de ir al examen.</p>
-<div class="olinks">${(C.donde || []).map(([u, n, x]) => `<a class="olink" href="${u}" target="_blank" rel="noopener noreferrer"><b>${esc(n)}</b><span class="small muted">${x}</span><span class="chev" aria-hidden="true">↗</span></a>`).join('')}</div></div>`;
+  return `<div class="panel oficial" style="margin-top:16px"><b>${sinFecha() ? `Convocatorias oficiales${CCAAS.length && tieneCcaa() ? ' de ' + esc(ccaaNombre(P.ccaa)) : ''}` : 'Comprueba siempre la fecha en la fuente oficial'}</b>
+<p class="small muted" style="margin:4px 0 10px">${sinFecha() ? 'Aquí se publican la fecha, el plazo de matrícula, el lugar, las listas y los resultados. Entra antes de matricularte y antes de ir al examen.' : 'Estas fechas salen de lo publicado. Si cambian, manda lo oficial: entra aquí antes de matricularte o de ir al examen.'}</p>
+<div class="olinks">${enlacesOficiales().map(([u, n, x]) => `<a class="olink" href="${u}" target="_blank" rel="noopener noreferrer"><b>${esc(n)}</b><span class="small muted">${x}</span><span class="chev" aria-hidden="true">↗</span></a>`).join('')}</div></div>`;
+}
+/* Enlaces de la pestaña Examen: los de la comunidad del alumno; sin comunidad, los de todas las que examinan este curso */
+function enlacesOficiales() {
+  const C = CURSO;
+  if (!CCAAS.length || typeof OFICIAL_CCAA === 'undefined') return C.donde || [];
+  const de = a => { const o = OFICIAL_CCAA[a]; return !o ? [] : o[0] === o[3] ? [[o[0], o[1], o[2]]] : [[o[0], o[1], o[2]], [o[3], `${o[4]}: boletín oficial`, `donde se publica la convocatoria oficial${a === 'dgmm' ? ' de la Marina Mercante' : ''}, con sus plazos.`]]; };
+  const mia = P.ccaa && OFICIAL_CCAA[P.ccaa] ? P.ccaa : null;
+  if (mia) return de(mia).concat(mia !== 'dgmm' ? [] : [['https://sede.transportes.gob.es/areas-actividad/marina-mercantemaritimo/titulaciones/titulos-recreo/gestion-examenes-recreo', 'Sede electrónica del Ministerio', 'para matricularte cuando se abra el plazo.']]);
+  return CCAAS.filter(a => OFICIAL_CCAA[a]).sort((a, b) => ccaaNombre(a).localeCompare(ccaaNombre(b), 'es')).map(a => OFICIAL_CCAA[a].slice(0, 3));
 }
 VIEWS.info = {
   title: 'El examen',
@@ -3569,7 +3653,9 @@ VIEWS.info = {
     const lim = (EXAM.limits || []).map(l => `${l.max} en ${l.n.toLowerCase()}`);
     return `
 <div class="label">${EXAM.admin ? 'Tu próximo examen' : 'Próximo examen'}</div>
-${EXAM.approx ? `<div class="panel"><div class="qmeta" style="margin-top:0"><span class="tag warn">Fecha aproximada</span></div><dl class="dl" style="margin-top:10px">
+${sinFecha() ? `<div class="panel"><b>${CCAAS.length && tieneCcaa() ? `Tu convocatoria en ${esc(ccaaNombre(P.ccaa))}` : 'Tu convocatoria'}</b>
+<p class="small" style="margin:6px 0 0">La fecha, el plazo de matrícula y el lugar los publica ${CCAAS.length && tieneCcaa() && OFICIAL_CCAA[P.ccaa] ? `${esc(ccaaNombre(P.ccaa))} en su web y en el ${esc(OFICIAL_CCAA[P.ccaa][4])}` : CCAAS.length ? 'tu administración en su web y en su boletín' : 'la Marina Mercante en su web y en el BOE'}: tienes los enlaces aquí debajo. Cuando sepas el día, ponlo en <button class="link small" data-act="go" data-v="plan">Fecha de tu examen</button> y la app te reparte el temario hasta entonces.</p>
+${C.requisito ? `<dl class="dl" style="margin-top:10px"><dt>Requisito</dt><dd>${C.requisito}</dd></dl>` : ''}</div>` : EXAM.approx ? `<div class="panel"><div class="qmeta" style="margin-top:0"><span class="tag warn">Fecha aproximada</span></div><dl class="dl" style="margin-top:10px">
   <dt>Convocatoria</dt><dd>${esc(EXAM.name)}</dd>
   <dt>Fecha</dt><dd>Hacia el ${fmtDate(EXAM.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}. Aún no está publicada</dd>
   <dt>Matrícula</dt><dd>Previsiblemente del ${d(EXAM.enrolFrom)} al ${d(EXAM.enrolTo)}${C.matricula ? ', ' + C.matricula : ''}</dd>
@@ -3629,7 +3715,7 @@ function notaTexto(ne) {
 }
 
 /* --- fecha del examen y plan --- */
-const examKey = () => (P.plan && P.plan.f) || EXAM.date;
+const examKey = () => (P.plan && P.plan.f) || (sinFecha() ? null : EXAM.date);
 const diasExamen = () => keyToNum(examKey()) - today();
 const aprobados = () => TOPICS.filter(t => topicPassed(t.id)).length;
 function calcPlan(f, d) {
@@ -3739,19 +3825,19 @@ VIEWS.plan = {
   title: 'Fecha de tu examen',
   render() {
     const pl = P.plan || {};
-    if (!S.f) { S.f = pl.f || EXAM.date; S.d = pl.d || 4; }
-    const c = calcPlan(S.f, S.d);
+    if (S.f == null) { S.f = pl.f || (sinFecha() ? '' : EXAM.date); S.d = pl.d || 4; }
+    const c = S.f ? calcPlan(S.f, S.d) : { err: 'Elige la fecha de tu examen.' };
     const conv = S.f === EXAM.date;
     return `
 <div class="label" style="margin-top:16px">¿Cuándo te examinas?</div>
 <div class="panel">
-  <button class="opt-line ${conv ? 'on' : ''}" data-act="planConv"><b>Próxima convocatoria</b><span class="small muted">${esc(EXAM.name)} · ${fmtDate(EXAM.date, { month: 'long', year: 'numeric' })}${EXAM.approx ? ' (fecha aproximada)' : ''}</span></button>
-  <label class="small muted" for="planf" style="display:block;margin:14px 0 6px">U otra fecha</label>
+  ${sinFecha() ? `<p class="small muted" style="margin:0 0 6px">Pon el día de tu examen tal como lo publica tu administración (en la pestaña Examen tienes el enlace).</p>` : `<button class="opt-line ${conv ? 'on' : ''}" data-act="planConv"><b>Próxima convocatoria</b><span class="small muted">${esc(EXAM.name)} · ${fmtDate(EXAM.date, { month: 'long', year: 'numeric' })}${EXAM.approx ? ' (fecha aproximada)' : ''}</span></button>
+  <label class="small muted" for="planf" style="display:block;margin:14px 0 6px">U otra fecha</label>`}
   <input type="date" id="planf" class="campo" value="${S.f}" min="${dayKey()}">
 </div>
 <div class="label">¿Cuántos días a la semana puedes estudiar?</div>
 <div class="seg" role="group" aria-label="Días por semana">${[2, 3, 4, 5, 6, 7].map(n => `<button class="${S.d === n ? 'on' : ''}" data-act="planD" data-k="${n}">${n}</button>`).join('')}</div>
-<div class="panel" style="margin-top:16px"><b>Así queda</b><p class="small" style="margin:6px 0 0">${esc(planTexto(c))}</p></div>
+<div class="panel" style="margin-top:16px"><b>Así queda</b><p class="small" style="margin:6px 0 0">${esc(c.err && !S.f ? c.err : planTexto(c))}</p></div>
 <button class="btn wide" style="margin-top:16px" data-act="planOk" ${c.err ? 'disabled' : ''}>Guardar mi plan</button>
 ${P.plan ? '<button class="btn ghost wide" style="margin-top:10px" data-act="planDel">Quitar el plan</button>' : ''}`;
   },
@@ -3916,6 +4002,7 @@ VIEWS.buscar = {
 function icsFecha(k) { return k.replace(/-/g, ''); }
 ACT.ics = () => {
   const f = examKey();
+  if (!f) { toast('Pon antes la fecha de tu examen'); go('plan'); return; }
   const h = P.recH || 20;
   const mañana = new Date(); mañana.setDate(mañana.getDate() + 1);
   const d0 = dayKey(mañana).replace(/-/g, '');
@@ -4134,6 +4221,22 @@ ACT.borrarCuenta = () => confirmBox({ title: 'Borrar mi cuenta', text: 'Se borra
    (proximas_convocatorias) y las guarda para verlas sin conexión. La próxima de la comunidad del alumno
    (P.ccaa, la misma que elige en los simulacros) sustituye a la fecha aproximada del curso. */
 const ADMIN_NOMBRE = { and: 'Andalucía', bal: 'Illes Balears', dgmm: 'Marina Mercante (Madrid)', mur: 'Región de Murcia', gal: 'Galicia', can: 'Canarias', ast: 'Asturias', eus: 'Euskadi', val: 'C. Valenciana', cat: 'Catalunya', mel: 'Melilla', cnt: 'Cantabria', ceu: 'Ceuta' };
+// página oficial de titulaciones de recreo de cada administración y su boletín (comprobadas el 08/12/2026)
+const OFICIAL_CCAA = {
+  and: ['https://www.juntadeandalucia.es/organismos/culturapatrimoniohistoricoydeporte/areas/deporte/formacion-investigacion-innovacion/titulaciones-nauticas.html', 'Junta de Andalucía: titulaciones náuticas', 'convocatorias, listas de admitidos, cuestionarios y soluciones.', 'https://www.juntadeandalucia.es/eboja.html', 'BOJA'],
+  bal: ['https://www.caib.es/sites/transportmaritim/es/', 'Govern de les Illes Balears: transporte marítimo', 'calendario de exámenes, listas de admitidos y resultados.', 'https://www.caib.es/eboibfront/', 'BOIB'],
+  can: ['https://www.gobiernodecanarias.org/pesca/temas/titulaciones-nauticas/index.html', 'Gobierno de Canarias: titulaciones náuticas', 'convocatorias, plantillas y listas.', 'https://www.gobiernodecanarias.org/boc/', 'BOC'],
+  cat: ['https://agricultura.gencat.cat/ca/ambits/nautica-busseig/nautica-esbarjo/', 'Generalitat de Catalunya: nàutica d\'esbarjo', 'convocatòries, llistes, horaris i notes.', 'https://dogc.gencat.cat/', 'DOGC'],
+  dgmm: ['https://www.transportes.gob.es/marina-mercante/titulaciones/titulaciones-de-recreo/examenes/examenes-para-la-obtencion-de-titulaciones-de-recreo', 'Marina Mercante: exámenes teóricos de recreo', 'convocatorias, matriculados, notas, enunciados y plantillas.', 'https://www.boe.es/', 'BOE'],
+  eus: ['https://www.euskadi.eus/titulaciones-nauticas-deportivas-2026/web01-a2nekaza/es/', 'Gobierno Vasco: titulaciones náuticas deportivas', 'convocatorias, listas y exámenes del año.', 'https://www.euskadi.eus/bopv2/datos/Ultimo.shtml', 'BOPV'],
+  gal: ['https://mar.xunta.gal/gl/formacion/informacion-do-alumnado/titulacions-de-lecer', 'Xunta de Galicia: titulacións de lecer', 'convocatorias, listas e exames.', 'https://www.xunta.gal/diario-oficial-galicia', 'DOG'],
+  mur: ['https://nautica.carm.es/', 'Región de Murcia: náutica de recreo', 'convocatorias, listas y exámenes.', 'https://www.borm.es/', 'BORM'],
+  val: ['https://mediambient.gva.es/es/web/actividades-nauticas/titulos-de-embarcaciones/examenes', 'Generalitat Valenciana: exámenes náuticos', 'convocatorias, resultados y plantillas.', 'https://dogv.gva.es/', 'DOGV'],
+  ast: ['https://pesca.asturias.es/modelos-de-ex%C3%A1menes', 'Principado de Asturias: exámenes náuticos', 'modelos de examen con respuestas.', 'https://sede.asturias.es/bopa', 'BOPA'],
+  mel: ['https://www.melilla.es/', 'Ciudad Autónoma de Melilla', 'la convocatoria la publica la Consejería en el boletín de la ciudad.', 'https://bomemelilla.es/', 'BOME'],
+  cnt: ['https://boc.cantabria.es/', 'Gobierno de Cantabria: Boletín Oficial de Cantabria', 'busca «titulaciones náuticas de recreo»: ahí sale la convocatoria con sus plazos.', 'https://boc.cantabria.es/', 'BOC'],
+  ceu: ['https://www.ceuta.es/', 'Ciudad Autónoma de Ceuta', 'la convocatoria la publica la Ciudad en su boletín.', 'https://www.ceuta.es/ceuta/bocce', 'BOCCE'],
+};
 const EXAM0 = Object.assign({}, EXAM); // la fecha aproximada del curso, por si no hay convocatoria publicada
 const convKey = () => 'rumbo-conv-' + (CURSO.id || 'pper');
 let CONV = (() => { try { return JSON.parse(localStorage.getItem(convKey()) || '[]'); } catch (e) { return []; } })();
@@ -4170,13 +4273,21 @@ async function cargarConvocatorias() {
     if (typeof rerender === 'function' && P) rerender();
   } catch (e) { /* sin conexión: se usa la copia guardada */ }
 }
-ACT.convCcaa = d => { P.ccaa = d.k; save(); aplicarConvocatoria(); rerender(); };
+ACT.convCcaa = d => { P.ccaa = d.k; save(); aplicarConvocatoria(); document.querySelectorAll('.modal.ccmodal').forEach(m => m.remove()); rerender(); };
+/** Al entrar: si el curso tiene exámenes de varias comunidades y el alumno no ha dicho dónde se examina, se le pregunta. */
+function ccaaPregunta() {
+  if (!CCAAS.length || tieneCcaa() || document.querySelector('.ccmodal')) return;
+  const m = document.createElement('div');
+  m.className = 'modal ccmodal';
+  m.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="cct">${ccaaSelector('¿Dónde te vas a examinar?').replace('<b style="font-size:17px">', '<b id="cct" style="font-size:19px">')}<p class="small muted" style="margin:10px 0 0">Es obligatorio: así solo te salen los exámenes de tu comunidad. Lo puedes cambiar luego en Tu progreso y ajustes.</p></div>`;
+  document.body.appendChild(m);
+}
 const ccaaNombre = c => ADMIN_NOMBRE[c] || ((DATA.replicas || []).find(r => r.ccaa === c) || {}).ccaaNombre || c;
 /** Dónde se examina el alumno: elegirlo o cambiarlo. Solo las administraciones con exámenes en este curso. */
 function ccaaSelector(titulo) {
   if (!CCAAS.length) return '';
-  const mia = miCcaa();
-  const orden = CCAAS.slice().sort((a, b) => ccaaNombre(a).localeCompare(ccaaNombre(b), 'es'));
+  const mia = P && P.ccaa;
+  const orden = Object.keys(ADMIN_NOMBRE).sort((a, b) => ccaaNombre(a).localeCompare(ccaaNombre(b), 'es'));
   return `<div class="panel ccsel"><b style="font-size:17px">${titulo || '¿Dónde te vas a examinar?'}</b>
 <p class="small muted" style="margin:4px 0 10px">Cada comunidad pone sus propios exámenes. La app te prepara con las preguntas oficiales, los simulacros y la fecha de <b>tu</b> convocatoria.</p>
 <div class="ccrow" role="group" aria-label="Dónde te examinas">${orden.map(c => `<button class="chip${c === mia ? ' on' : ''}" data-act="convCcaa" data-k="${c}" aria-pressed="${c === mia}">${esc(ccaaNombre(c))}</button>`).join('')}</div></div>`;
@@ -4849,7 +4960,7 @@ ${pedido ? `<p class="small muted">${esc(pedido.nombre)}. <button type="button" 
 <label>Nombre<input name="name" autocomplete="name" required minlength="2" maxlength="80"></label>
 <label>Correo<input name="email" type="email" autocomplete="email" required value="${e}"></label>
 <label>Contraseña <span class="small muted">(8 caracteres o más)</span><input name="pass" type="password" autocomplete="new-password" required minlength="8"></label>
-<label>¿Dónde te vas a examinar? <span class="small muted">(lo puedes cambiar después)</span><select name="ccaa"><option value="">Aún no lo sé</option>${Object.entries(ADMIN_NOMBRE).sort((a, b) => a[1].localeCompare(b[1], 'es')).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></label>
+${pedido && pedido.nacional ? '' : `<label>¿Dónde te vas a examinar? <span class="small muted">(obligatorio: te preparamos con los exámenes de tu comunidad)</span><select name="ccaa" required><option value="" disabled selected>Elige tu comunidad</option>${Object.entries(ADMIN_NOMBRE).sort((a, b) => a[1].localeCompare(b[1], 'es')).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></label>`}
 <p class="small muted">Te enviaremos un código de 6 cifras para comprobar que el correo es tuyo. Después te damos los datos para el pago${this.precioTxt() ? ` (${esc(this.precioTxt())})` : ''} y, en cuanto llegue, activamos tu curso y te avisamos por correo.</p>
 ${this.precio ? `<label>Código de un amigo <span class="small muted">(opcional: ${esc(this.precio.descuento || 5)} € menos)</span><input name="amigo" autocomplete="off" maxlength="12" value="${esc((() => { try { return localStorage.getItem('rumbo-amigo') || ''; } catch (e) { return ''; } })())}" placeholder="AMIGO-XXXX" style="text-transform:uppercase"></label>` : ''}
 ${this.precio ? `<label class="casilla"><input type="checkbox" name="acepto" required><span>He leído y acepto las <a href="/legal.html#condiciones" target="_blank">condiciones de compra</a> y la <a href="/legal.html#privacidad" target="_blank">política de privacidad</a>.</span></label>
@@ -5038,6 +5149,7 @@ function start(data) {
   applyTheme();
   if (typeof aplicarConvocatoria === 'function') aplicarConvocatoria();
   render(true);
+  if (typeof ccaaPregunta === 'function') ccaaPregunta();
   Store.connect();
   if (typeof cargarConvocatorias === 'function') cargarConvocatorias();
 }
@@ -5059,7 +5171,7 @@ window.PPERC = (function () {
   };
 })();
 (function () {
-  var STUBS = {"pnb":{"curso":{"id":"pnb","siglas":"PNB","nombre":"Patrón para Navegación Básica","app":"Rumbo al PNB"},"version":"2026-11-26","exam":{"name":"Primera convocatoria de 2027 (Andalucía)","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad (en Andalucía, Málaga, Sevilla, Cádiz y otras capitales)","prev":"En Andalucía suele haber tres convocatorias al año (marzo, junio y otoño); las fechas salen en el BOJA a principios de año.","questions":27,"options":4,"minutes":45,"pass":17,"units":[{"n":"UT1 · Nomenclatura náutica","q":4,"max":null},{"n":"UT2 · Elementos de amarre y fondeo","q":2,"max":null},{"n":"UT3 · Seguridad","q":4,"max":null},{"n":"UT4 · Legislación","q":2,"max":null},{"n":"UT5 · Balizamiento","q":5,"max":2},{"n":"UT6 · Reglamento (RIPA)","q":10,"max":5}],"limits":[{"n":"Balizamiento","ts":[5],"max":2},{"n":"Reglamento","ts":[6,7,8],"max":5}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"per":{"curso":{"id":"per","siglas":"PER","nombre":"Patrón de Embarcaciones de Recreo","app":"Rumbo al PER"},"version":"2026-11-30","exam":{"name":"Primera convocatoria de 2027 (Andalucía)","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad (en Andalucía, Málaga, Sevilla, Cádiz y otras capitales)","prev":"En Andalucía suele haber tres convocatorias al año (marzo, junio y otoño); las fechas salen en el BOJA a principios de año.","questions":45,"options":4,"minutes":90,"pass":32,"units":[{"n":"UT1 · Nomenclatura náutica","q":4,"max":null},{"n":"UT2 · Elementos de amarre y fondeo","q":2,"max":null},{"n":"UT3 · Seguridad","q":4,"max":null},{"n":"UT4 · Legislación","q":2,"max":null},{"n":"UT5 · Balizamiento","q":5,"max":2},{"n":"UT6 · Reglamento (RIPA)","q":10,"max":5},{"n":"UT7 · Maniobra","q":2,"max":null},{"n":"UT8 · Emergencias en la mar","q":3,"max":null},{"n":"UT9 · Meteorología","q":4,"max":null},{"n":"UT10 · Teoría de navegación","q":5,"max":null},{"n":"UT11 · Carta de navegación","q":4,"max":2}],"limits":[{"n":"Balizamiento","ts":[5],"max":2},{"n":"Reglamento","ts":[6,7,8],"max":5},{"n":"Carta de navegación","ts":[13],"max":2}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"pper":{"curso":{"id":"pper","siglas":"PPER","nombre":"Patrón Profesional de Embarcaciones de Recreo","app":"Rumbo al PPER","storeKey":"rumbo-pper-v1"},"version":"2026.11.24","exam":{"name":"Primera convocatoria de 2027","approx":true,"date":"2027-04-17","enrolFrom":"2027-03-01","enrolTo":"2027-03-15","place":"Madrid (lugar por confirmar)","prev":"En 2026 fue el sábado 18 de abril, con matrícula del 1 al 15 de marzo; la segunda, el 21 de noviembre.","questions":30,"options":4,"minutes":60,"pass":18},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]}};
+  var STUBS = {"pnb":{"curso":{"id":"pnb","siglas":"PNB","nombre":"Patrón para Navegación Básica","app":"Rumbo al PNB"},"version":"2026-11-26","exam":{"name":"Primera convocatoria de 2027 (Andalucía)","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad (en Andalucía, Málaga, Sevilla, Cádiz y otras capitales)","prev":"En Andalucía suele haber tres convocatorias al año (marzo, junio y otoño); las fechas salen en el BOJA a principios de año.","questions":27,"options":4,"minutes":45,"pass":17,"units":[{"n":"UT1 · Nomenclatura náutica","q":4,"max":null},{"n":"UT2 · Elementos de amarre y fondeo","q":2,"max":null},{"n":"UT3 · Seguridad","q":4,"max":null},{"n":"UT4 · Legislación","q":2,"max":null},{"n":"UT5 · Balizamiento","q":5,"max":2},{"n":"UT6 · Reglamento (RIPA)","q":10,"max":5}],"limits":[{"n":"Balizamiento","ts":[5],"max":2},{"n":"Reglamento","ts":[6,7,8],"max":5}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"per":{"curso":{"id":"per","siglas":"PER","nombre":"Patrón de Embarcaciones de Recreo","app":"Rumbo al PER"},"version":"2026-11-30","exam":{"name":"Primera convocatoria de 2027 (Andalucía)","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad (en Andalucía, Málaga, Sevilla, Cádiz y otras capitales)","prev":"En Andalucía suele haber tres convocatorias al año (marzo, junio y otoño); las fechas salen en el BOJA a principios de año.","questions":45,"options":4,"minutes":90,"pass":32,"units":[{"n":"UT1 · Nomenclatura náutica","q":4,"max":null},{"n":"UT2 · Elementos de amarre y fondeo","q":2,"max":null},{"n":"UT3 · Seguridad","q":4,"max":null},{"n":"UT4 · Legislación","q":2,"max":null},{"n":"UT5 · Balizamiento","q":5,"max":2},{"n":"UT6 · Reglamento (RIPA)","q":10,"max":5},{"n":"UT7 · Maniobra","q":2,"max":null},{"n":"UT8 · Emergencias en la mar","q":3,"max":null},{"n":"UT9 · Meteorología","q":4,"max":null},{"n":"UT10 · Teoría de navegación","q":5,"max":null},{"n":"UT11 · Carta de navegación","q":4,"max":2}],"limits":[{"n":"Balizamiento","ts":[5],"max":2},{"n":"Reglamento","ts":[6],"max":5},{"n":"Carta de navegación","ts":[11],"max":2}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"pper":{"curso":{"id":"pper","siglas":"PPER","nombre":"Patrón Profesional de Embarcaciones de Recreo","app":"Rumbo al PPER","storeKey":"rumbo-pper-v1"},"version":"2026.11.24","exam":{"name":"Primera convocatoria de 2027","approx":true,"date":"2027-04-17","enrolFrom":"2027-03-01","enrolTo":"2027-03-15","place":"Madrid (lugar por confirmar)","prev":"En 2026 fue el sábado 18 de abril, con matrícula del 1 al 15 de marzo; la segunda, el 21 de noviembre.","questions":30,"options":4,"minutes":60,"pass":18},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]}};
   var id = 'pper';
   try { id = localStorage.getItem('rumbo-curso') || 'pper'; } catch (e) { /* sin almacenamiento */ }
   if (!STUBS[id]) id = 'pper';
