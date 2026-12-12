@@ -4063,6 +4063,89 @@ VIZ.cabovoc = {
   act(st, d) { if (d.vz === 'k') st.k = d.k; st.n++; },
 };
 
+/* --- figuras del temario X: PY y CY (estabilidad, ciclón tropical, constelaciones) --- */
+// estabilidad transversal: G, C y M; altura metacéntrica y par adrizante
+VIZ.estabilidad = {
+  init: o => ({ esc: 15, kg: o.kg != null ? o.kg : 0 }),
+  draw(st) {
+    const id = ++vzId, Cx = 180, WLy = 120, ang = st.esc, km = 54; // KM fijo (depende del calado); KG variable
+    const kgPx = 30 + st.kg * 16; // altura de G sobre la quilla, en px
+    const K = [Cx, 186], G = [Cx, K[1] - kgPx], M = [Cx, K[1] - km];
+    const gm = (km - kgPx);
+    const tipo = gm > 2 ? 'estable' : gm < -2 ? 'inestable' : 'indiferente';
+    // barco escorado alrededor del punto de flotación
+    let g = aguaFondo(360, 215, WLy, id);
+    g += `<g transform="rotate(${ang} ${Cx} ${WLy})">${seccionArte(id + 'b', true)}<circle cx="${G[0]}" cy="${vzR(G[1])}" r="5" fill="#C8102E" stroke="#fff" stroke-width="1.4"/><text x="${G[0] + 8}" y="${vzR(G[1] + 4)}" font-size="11" font-weight="800" fill="#C8102E">G</text><circle cx="${K[0]}" cy="${K[1]}" r="3" fill="#1E2B38"/><text x="${K[0] + 6}" y="${K[1] + 4}" font-size="10" font-weight="800">K</text></g>`;
+    g += aguaDelante(360, 215, WLy);
+    // el empuje pasa por el metacentro, que gira con el barco; C está en esa vertical, bajo la flotación
+    const rG = rotP(G, ang, [Cx, WLy]), rM = rotP(M, ang, [Cx, WLy]);
+    const Cc = [rM[0] + Math.sin(vzRad(ang)) * 30, 156];
+    const Cb = [rM[0], 156];
+    g += `<line x1="${vzR(Cb[0])}" y1="${vzR(Cb[1])}" x2="${vzR(Cb[0])}" y2="40" stroke="#0B4EA2" stroke-width="2" stroke-dasharray="5 3"/>`;
+    g += `<path d="M${vzR(Cb[0])} ${vzR(Cb[1] - 4)}v-30m-5 8l5 -8l5 8" stroke="#0B4EA2" stroke-width="2.6" fill="none"/>`;
+    g += `<circle cx="${vzR(Cb[0])}" cy="${vzR(Cb[1])}" r="5" fill="#0B4EA2" stroke="#fff" stroke-width="1.4"/><text x="${vzR(Cb[0] + 8)}" y="${vzR(Cb[1] + 4)}" font-size="11" font-weight="800" fill="#0B4EA2">C</text>`;
+    g += `<path d="M${vzR(rG[0])} ${vzR(rG[1] + 4)}v30m-5 -8l5 8l5 -8" stroke="#C8102E" stroke-width="2.6" fill="none"/>`;
+    g += `<circle cx="${vzR(rM[0])}" cy="${vzR(rM[1])}" r="5" fill="#1B7A45" stroke="#fff" stroke-width="1.4"/><text x="${vzR(rM[0] - 10)}" y="${vzR(rM[1] + 4)}" font-size="11" font-weight="800" fill="#1B7A45" text-anchor="end">M</text>`;
+    const brazo = Math.abs(Cb[0] - rG[0]) < .5 ? 0 : (Cb[0] - rG[0]) * (ang ? 1 : 0);
+    const txt = tipo === 'estable' ? `<b style="color:var(--ok,#1B7A45)">Equilibrio estable</b>: M está por encima de G (KM > KG, GM positivo). El empuje (azul, en C) y el peso (rojo, en G) forman un par que <b>adriza</b> el barco.` : tipo === 'indiferente' ? `<b style="color:#B07D06">Equilibrio indiferente</b>: M coincide con G (GM = 0). No hay par: el barco <b>se queda escorado</b>.` : `<b style="color:var(--bad,#C8102E)">Equilibrio inestable</b>: M está por debajo de G (GM negativo). El par <b>escora más</b> el barco: puede volcar.`;
+    return `<svg viewBox="0 0 360 215" class="vz-scene" role="img" aria-label="Estabilidad transversal">${g}</svg><div class="vz-lee">${txt} <span class="muted">(Brazo del par: ${brazo > 0 ? 'adrizante' : brazo < 0 ? 'escorante' : 'nulo'}.)</span></div>
+<label class="vz-sl">Pesos abajo <input type="range" min="0" max="3" step=".5" value="${st.kg}" data-vzi="kg"> Pesos arriba</label>
+<label class="vz-sl">Escora <input type="range" min="0" max="30" step="5" value="${st.esc}" data-vzi="esc"> ${st.esc}°</label>`;
+  },
+  act(st, d) { if (d.vz in st) st[d.vz] = +d.val; },
+};
+// ciclón tropical: semicírculos y maniobra
+VIZ.ciclon = {
+  init: o => ({ h: o.h || 'N' }),
+  draw(st) {
+    const N = st.h === 'N', id = 'cl' + (++vzId), C = [180, 120];
+    let g = `<defs>${mk(id, '#fff')}${mk(id + 'r', '#FFD21E')}</defs><rect width="360" height="230" fill="#2E6FA6"/>`;
+    // trayectoria hacia el W-NW (arriba a la izquierda en el norte; en el sur, hacia el W-SW)
+    const dir = N ? [-1, -0.45] : [-1, 0.45], n = Math.hypot(dir[0], dir[1]);
+    const ux = dir[0] / n, uy = dir[1] / n, Rx = -uy, Ry = ux; // R: a la derecha de la marcha (pantalla con y hacia abajo)
+    const lado = (sx, sy, col) => { let d = ''; for (let f = -90; f <= 90; f += 6) { const c = Math.cos(vzRad(f)), sn = Math.sin(vzRad(f)); d += `${d ? 'L' : 'M'}${vzR(C[0] + 95 * (ux * sn + sx * c))} ${vzR(C[1] + 95 * (uy * sn + sy * c))}`; } return `<path d="${d}Z" fill="${col}" opacity=".35"/>`; };
+    // peligroso: a la derecha en el norte, a la izquierda en el sur
+    const P = N ? [Rx, Ry] : [-Rx, -Ry], Mj = [-P[0], -P[1]];
+    g += lado(P[0], P[1], '#C8102E') + lado(Mj[0], Mj[1], '#1B7A45');
+    for (let r = 30; r <= 90; r += 30) g += `<circle cx="${C[0]}" cy="${C[1]}" r="${r}" fill="none" stroke="#fff" stroke-opacity=".5"/>`;
+    // viento girando
+    let flechas = '';
+    [0, 60, 120, 180, 240, 300].forEach(a => { const t = vzRad(a), r = 62, x = C[0] + r * Math.cos(t), y = C[1] + r * Math.sin(t); const tx = (N ? 1 : -1) * Math.sin(t), ty = (N ? -1 : 1) * Math.cos(t), k = .35; flechas += flecha(x - (tx - k * Math.cos(t)) * 12, y - (ty - k * Math.sin(t)) * 12, x + (tx - k * Math.cos(t)) * 12, y + (ty - k * Math.sin(t)) * 12, '#fff', 2.4, id); });
+    g += `<g>${flechas}<animateTransform attributeName="transform" type="rotate" from="0 ${C[0]} ${C[1]}" to="${N ? -30 : 30} ${C[0]} ${C[1]}" dur="2.4s" repeatCount="indefinite"/></g>`;
+    g += `<circle cx="${C[0]}" cy="${C[1]}" r="9" fill="#9FD6FF" stroke="#fff"/><text x="${C[0]}" y="${C[1] + 3}" text-anchor="middle" font-size="7" font-weight="800" fill="#14324d">ojo</text>`;
+    g += `<path d="M${C[0]} ${C[1]}L${vzR(C[0] + ux * 120)} ${vzR(C[1] + uy * 120)}" stroke="#FFD21E" stroke-width="3" marker-end="url(#${id}r)"/><text x="${vzR(C[0] + ux * 120)}" y="${vzR(C[1] + uy * 120 - 8)}" font-size="9" font-weight="800" fill="#FFD21E" text-anchor="middle">trayectoria</text>`;
+    const lp = [C[0] + P[0] * 82, C[1] + P[1] * 82 + 4], lm = [C[0] + Mj[0] * 82, C[1] + Mj[1] * 82 + 4];
+    g += `<text x="${vzR(lp[0])}" y="${vzR(lp[1])}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">PELIGROSO</text><text x="${vzR(lm[0])}" y="${vzR(lm[1])}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">MANEJABLE</text>`;
+    return `<svg viewBox="0 0 360 230" class="vz-scene" role="img" aria-label="Ciclón tropical">${g}</svg>
+<div class="vz-lee">${N ? 'Hemisferio <b>norte</b>: gira al contrario que las agujas del reloj. El semicírculo <b>peligroso</b> está a la <b>derecha</b> de la trayectoria. A motor, en el peligroso, viento por la <b>amura de estribor</b>; en el manejable, por la <b>aleta de estribor</b>.' : 'Hemisferio <b>sur</b>: gira en el sentido de las agujas del reloj. El semicírculo <b>peligroso</b> está a la <b>izquierda</b> de la trayectoria. A motor, en el peligroso, viento por la <b>amura de babor</b>; en el manejable, por la <b>aleta de babor</b>.'}</div>
+<div class="vzbar">${vzBtn('h', 'Hemisferio norte', N, 'data-k="N"')}${vzBtn('h', 'Hemisferio sur', !N, 'data-k="S"')}</div>`;
+  },
+  act(st, d) { if (d.vz === 'h') st.h = d.k; },
+};
+// constelaciones: encontrar la Polar
+VIZ.constelaciones = {
+  init: o => ({ k: o.k || 'osa' }),
+  draw(st) {
+    // posiciones aproximadas de las estrellas, para estudio (no a escala exacta)
+    const osa = { Dubhe: [114, 112], Merak: [100, 120], Phecda: [72, 116], Megrez: [84, 100], Alioth: [62, 92], Mizar: [42, 86], Alkaid: [20, 94] };
+    const cas = { Caph: [276, 62], Schedar: [290, 84], Navi: [306, 66], Ruchbah: [322, 86], Segin: [340, 70] };
+    const polar = [184, 72];
+    let g = `<rect width="360" height="200" fill="#0A1726"/>`;
+    for (let i = 0; i < 60; i++) g += `<circle cx="${(i * 97) % 360}" cy="${(i * 53) % 200}" r=".7" fill="#fff" opacity=".35"/>`;
+    const est = (o, col, r) => Object.entries(o).map(([n, [x, y]]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/><text x="${x}" y="${y + 13}" text-anchor="middle" font-size="7" fill="#9FB3C8">${n}</text>`).join('');
+    g += `<path d="M${['Alkaid', 'Mizar', 'Alioth', 'Megrez', 'Dubhe', 'Merak', 'Phecda', 'Megrez'].map(n => osa[n].join(' ')).join('L')}" stroke="#5B7A99" fill="none"/>`;
+    g += `<path d="M${['Caph', 'Schedar', 'Navi', 'Ruchbah', 'Segin'].map(n => cas[n].join(' ')).join('L')}" stroke="#5B7A99" fill="none"/>`;
+    g += est(osa, '#E6EEF7', 2.6) + est(cas, '#E6EEF7', 2.6);
+    if (st.k === 'osa') g += `<path d="M100 120L${polar[0]} ${polar[1]}" stroke="#FFD21E" stroke-width="1.6" stroke-dasharray="5 4"><animate attributeName="stroke-dashoffset" from="40" to="0" dur="1.5s" repeatCount="indefinite"/></path><text x="150" y="112" font-size="9" fill="#FFD21E">× 5 la distancia Merak–Dubhe</text>`;
+    if (st.k === 'cas') g += `<path d="M290 84L${polar[0]} ${polar[1]}M306 66L${polar[0]} ${polar[1]}" stroke="#FFD21E" stroke-width="1.4" stroke-dasharray="5 4"/><text x="216" y="40" font-size="9" fill="#FFD21E">por la W de Casiopea</text>`;
+    g += `<circle cx="${polar[0]}" cy="${polar[1]}" r="4" fill="#FFF6D6"/><circle cx="${polar[0]}" cy="${polar[1]}" r="9" fill="#FFF6D6" opacity=".25"/><text x="${polar[0]}" y="${polar[1] - 10}" text-anchor="middle" font-size="10" font-weight="800" fill="#FFF6D6">Polar</text>`;
+    g += `<text x="60" y="160" text-anchor="middle" font-size="9" font-weight="700" fill="#9FB3C8">OSA MAYOR</text><text x="308" y="120" text-anchor="middle" font-size="9" font-weight="700" fill="#9FB3C8">CASIOPEA</text>`;
+    return `<svg viewBox="0 0 360 200" class="vz-scene" role="img" aria-label="Cómo encontrar la Polar">${g}</svg><div class="vz-lee">${st.k === 'osa' ? 'Prolonga unas <b>5 veces</b> la distancia entre <b>Merak y Dubhe</b>, el borde del «carro» de la Osa Mayor, y llegarás a la <b>Polar</b>.' : '<b>Casiopea</b>, en forma de W, está al otro lado de la Polar: las bisectrices de los ángulos de su W apuntan hacia ella.'} <span class="muted">(Esquema, no a escala.)</span></div>
+<div class="vzbar">${vzBtn('k', 'Por la Osa Mayor', st.k === 'osa', 'data-k="osa"')}${vzBtn('k', 'Por Casiopea', st.k === 'cas', 'data-k="cas"')}</div>`;
+  },
+  act(st, d) { if (d.vz === 'k') st.k = d.k; },
+};
+
 /* ===== Ruta, tema y lección ===== */
 const BOE_LINKS = CURSO.boe || {};
 const boeUrl = (id, kind) => (/^https:/.test(id) ? id : `https://www.boe.es/buscar/${kind === 'doc' ? 'doc' : 'act'}.php?id=${id}`);
@@ -8103,7 +8186,7 @@ window.PPERC = (function () {
   };
 })();
 (function () {
-  var STUBS = {"pnb":{"curso":{"id":"pnb","siglas":"PNB","nombre":"Patrón para Navegación Básica","app":"Rumbo al PNB"},"version":"2026-11-26","exam":{"name":"Primera convocatoria de 2027 (Andalucía)","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad (en Andalucía, Málaga, Sevilla, Cádiz y otras capitales)","prev":"En Andalucía suele haber tres convocatorias al año (marzo, junio y otoño); las fechas salen en el BOJA a principios de año.","questions":27,"options":4,"minutes":45,"pass":17,"units":[{"n":"UT1 · Nomenclatura náutica","q":4,"max":null},{"n":"UT2 · Elementos de amarre y fondeo","q":2,"max":null},{"n":"UT3 · Seguridad","q":4,"max":null},{"n":"UT4 · Legislación","q":2,"max":null},{"n":"UT5 · Balizamiento","q":5,"max":2},{"n":"UT6 · Reglamento (RIPA)","q":10,"max":5}],"limits":[{"n":"Balizamiento","ts":[5],"max":2},{"n":"Reglamento","ts":[6,7,8],"max":5}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"per":{"curso":{"id":"per","siglas":"PER","nombre":"Patrón de Embarcaciones de Recreo","app":"Rumbo al PER"},"version":"2026-11-30","exam":{"name":"Primera convocatoria de 2027 (Andalucía)","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad (en Andalucía, Málaga, Sevilla, Cádiz y otras capitales)","prev":"En Andalucía suele haber tres convocatorias al año (marzo, junio y otoño); las fechas salen en el BOJA a principios de año.","questions":45,"options":4,"minutes":90,"pass":32,"units":[{"n":"UT1 · Nomenclatura náutica","q":4,"max":null},{"n":"UT2 · Elementos de amarre y fondeo","q":2,"max":null},{"n":"UT3 · Seguridad","q":4,"max":null},{"n":"UT4 · Legislación","q":2,"max":null},{"n":"UT5 · Balizamiento","q":5,"max":2},{"n":"UT6 · Reglamento (RIPA)","q":10,"max":5},{"n":"UT7 · Maniobra","q":2,"max":null},{"n":"UT8 · Emergencias en la mar","q":3,"max":null},{"n":"UT9 · Meteorología","q":4,"max":null},{"n":"UT10 · Teoría de navegación","q":5,"max":null},{"n":"UT11 · Carta de navegación","q":4,"max":2}],"limits":[{"n":"Balizamiento","ts":[5],"max":2},{"n":"Reglamento","ts":[6],"max":5},{"n":"Carta de navegación","ts":[11],"max":2}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"pper":{"curso":{"id":"pper","siglas":"PPER","nombre":"Patrón Profesional de Embarcaciones de Recreo","app":"Rumbo al PPER","storeKey":"rumbo-pper-v1"},"version":"2026.11.24","exam":{"name":"Primera convocatoria de 2027","approx":true,"date":"2027-04-17","enrolFrom":"2027-03-01","enrolTo":"2027-03-15","place":"Madrid (lugar por confirmar)","prev":"En 2026 fue el sábado 18 de abril, con matrícula del 1 al 15 de marzo; la segunda, el 21 de noviembre.","questions":30,"options":4,"minutes":60,"pass":18},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]}};
+  var STUBS = {"pnb":{"curso":{"id":"pnb","siglas":"PNB","nombre":"Patrón para Navegación Básica","app":"Rumbo al PNB"},"version":"2026-11-26","exam":{"name":"Primera convocatoria de 2027 (Andalucía)","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad (en Andalucía, Málaga, Sevilla, Cádiz y otras capitales)","prev":"En Andalucía suele haber tres convocatorias al año (marzo, junio y otoño); las fechas salen en el BOJA a principios de año.","questions":27,"options":4,"minutes":45,"pass":17,"units":[{"n":"UT1 · Nomenclatura náutica","q":4,"max":null},{"n":"UT2 · Elementos de amarre y fondeo","q":2,"max":null},{"n":"UT3 · Seguridad","q":4,"max":null},{"n":"UT4 · Legislación","q":2,"max":null},{"n":"UT5 · Balizamiento","q":5,"max":2},{"n":"UT6 · Reglamento (RIPA)","q":10,"max":5}],"limits":[{"n":"Balizamiento","ts":[5],"max":2},{"n":"Reglamento","ts":[6,7,8],"max":5}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"per":{"curso":{"id":"per","siglas":"PER","nombre":"Patrón de Embarcaciones de Recreo","app":"Rumbo al PER"},"version":"2026-11-30","exam":{"name":"Primera convocatoria de 2027 (Andalucía)","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad (en Andalucía, Málaga, Sevilla, Cádiz y otras capitales)","prev":"En Andalucía suele haber tres convocatorias al año (marzo, junio y otoño); las fechas salen en el BOJA a principios de año.","questions":45,"options":4,"minutes":90,"pass":32,"units":[{"n":"UT1 · Nomenclatura náutica","q":4,"max":null},{"n":"UT2 · Elementos de amarre y fondeo","q":2,"max":null},{"n":"UT3 · Seguridad","q":4,"max":null},{"n":"UT4 · Legislación","q":2,"max":null},{"n":"UT5 · Balizamiento","q":5,"max":2},{"n":"UT6 · Reglamento (RIPA)","q":10,"max":5},{"n":"UT7 · Maniobra","q":2,"max":null},{"n":"UT8 · Emergencias en la mar","q":3,"max":null},{"n":"UT9 · Meteorología","q":4,"max":null},{"n":"UT10 · Teoría de navegación","q":5,"max":null},{"n":"UT11 · Carta de navegación","q":4,"max":2}],"limits":[{"n":"Balizamiento","ts":[5],"max":2},{"n":"Reglamento","ts":[6],"max":5},{"n":"Carta de navegación","ts":[11],"max":2}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"py":{"curso":{"id":"py","siglas":"PY","nombre":"Patrón de Yate","app":"Rumbo al PY"},"version":"2026-12-12","exam":{"name":"Próxima convocatoria","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad","prev":"Las fechas salen en el boletín oficial de cada administración.","questions":40,"options":4,"minutes":120,"pass":28,"units":[{"n":"Seguridad en la mar","q":10,"max":null},{"n":"Meteorología","q":10,"max":null},{"n":"Teoría de navegación","q":10,"max":5},{"n":"Navegación carta","q":10,"max":3}],"limits":[{"n":"Teoría de navegación","ts":[3],"max":5},{"n":"Navegación carta","ts":[4],"max":3}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"cy":{"curso":{"id":"cy","siglas":"CY","nombre":"Capitán de Yate","app":"Rumbo al CY"},"version":"2026-12-12","exam":{"name":"Próxima convocatoria","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad","prev":"Las fechas salen en el boletín oficial de cada administración.","questions":40,"options":4,"minutes":150,"pass":28,"units":[{"n":"Teoría de navegación","q":10,"max":5},{"n":"Cálculo de navegación","q":10,"max":4},{"n":"Meteorología","q":10,"max":null},{"n":"Inglés","q":10,"max":null}],"limits":[{"n":"Teoría de navegación","ts":[1],"max":5},{"n":"Cálculo de navegación","ts":[2],"max":4}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"pper":{"curso":{"id":"pper","siglas":"PPER","nombre":"Patrón Profesional de Embarcaciones de Recreo","app":"Rumbo al PPER","storeKey":"rumbo-pper-v1"},"version":"2026.11.24","exam":{"name":"Primera convocatoria de 2027","approx":true,"date":"2027-04-17","enrolFrom":"2027-03-01","enrolTo":"2027-03-15","place":"Madrid (lugar por confirmar)","prev":"En 2026 fue el sábado 18 de abril, con matrícula del 1 al 15 de marzo; la segunda, el 21 de noviembre.","questions":30,"options":4,"minutes":60,"pass":18},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]}};
   var id = 'pper';
   try { id = localStorage.getItem('rumbo-curso') || 'pper'; } catch (e) { /* sin almacenamiento */ }
   if (!STUBS[id]) id = 'pper';
