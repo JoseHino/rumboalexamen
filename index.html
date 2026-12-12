@@ -905,7 +905,7 @@ main:has(> .guia):has(> .hoy)>.guia,main:has(> .guia):has(> .hoy)>.hoy{grid-colu
 </div>
 <script src="vendor/supabase.min.js"></script>
 <script src="vendor/sentry.min.js"></script>
-<script>window.PPER_WEB = true; window.PPER_SUPA = {"url":"https://fcmestnnsmfkatrjfayf.supabase.co","key":"sb_publishable_57SfQ-bNfLtWiIDth2vr-w_ZDZl-uuV"}; window.CURSOS_WEB = [{"id":"pnb","siglas":"PNB","nombre":"Patrón para Navegación Básica","desc":"Motor y vela hasta 8 m, a 5 millas de un puerto.","estado":"activo","siguiente":"per"},{"id":"per","siglas":"PER","nombre":"Patrón de Embarcaciones de Recreo","desc":"Hasta 15 m y 12 millas de la costa.","estado":"activo","siguiente":"py"},{"id":"py","siglas":"PY","nombre":"Patrón de Yate","desc":"Hasta 24 m y 150 millas de la costa.","estado":"preparacion","siguiente":"cy"},{"id":"cy","siglas":"CY","nombre":"Capitán de Yate","desc":"Hasta 24 m y sin límite de distancia.","estado":"preparacion","siguiente":"pper"},{"id":"pper","siglas":"PPER","nombre":"Patrón Profesional de Embarcaciones de Recreo","desc":"Para trabajar como patrón de recreo. Requiere Capitán de Yate.","estado":"activo","nacional":true}];</script>
+<script>window.PPER_WEB = true; window.PPER_SUPA = {"url":"https://fcmestnnsmfkatrjfayf.supabase.co","key":"sb_publishable_57SfQ-bNfLtWiIDth2vr-w_ZDZl-uuV"}; window.CURSOS_WEB = [{"id":"pnb","siglas":"PNB","nombre":"Patrón para Navegación Básica","desc":"Motor y vela hasta 8 m, a 5 millas de un puerto.","estado":"activo","siguiente":"per"},{"id":"per","siglas":"PER","nombre":"Patrón de Embarcaciones de Recreo","desc":"Hasta 15 m y 12 millas de la costa.","estado":"activo","siguiente":"py"},{"id":"py","siglas":"PY","nombre":"Patrón de Yate","desc":"Hasta 24 m y 150 millas de la costa.","estado":"activo","siguiente":"cy"},{"id":"cy","siglas":"CY","nombre":"Capitán de Yate","desc":"Hasta 24 m y sin límite de distancia.","estado":"activo","siguiente":"pper"},{"id":"pper","siglas":"PPER","nombre":"Patrón Profesional de Embarcaciones de Recreo","desc":"Para trabajar como patrón de recreo. Requiere Capitán de Yate.","estado":"activo","nacional":true}];</script>
 <script type="text/plain" id="pper-app">
 "use strict";
 /* ===== Avisos de errores con Sentry (solo web publicada, región UE) =====
@@ -4144,6 +4144,547 @@ VIZ.constelaciones = {
 <div class="vzbar">${vzBtn('k', 'Por la Osa Mayor', st.k === 'osa', 'data-k="osa"')}${vzBtn('k', 'Por Casiopea', st.k === 'cas', 'data-k="cas"')}</div>`;
   },
   act(st, d) { if (d.vz === 'k') st.k = d.k; },
+};
+
+/* --- figuras del PY y del CY: esfera celeste en 3D, sextante, recta de altura, ortodrómica,
+   circulación general, corrientes del Atlántico, hielos, monzones, frentes, nubes, psicrómetro,
+   órdenes al timón y a la máquina, y frases en inglés --- */
+// ---------- esfera celeste (proyección ortográfica de verdad: ejes N, W y cenit) ----------
+const ES = {
+  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  add: (...vs) => vs.reduce((s, v) => [s[0] + v[0], s[1] + v[1], s[2] + v[2]], [0, 0, 0]),
+  mul: (v, k) => [v[0] * k, v[1] * k, v[2] * k],
+  unit: v => { const n = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / n, v[1] / n, v[2] / n]; },
+};
+function esCam(C, R) {
+  const el = vzRad(22), az = vzRad(140); // el observador mira la esfera desde el ESE y un poco por encima
+  const f = [Math.cos(el) * Math.cos(az), -Math.cos(el) * Math.sin(az), Math.sin(el)];
+  const r = ES.unit(ES.cross([0, 0, 1], f)), u = ES.cross(f, r);
+  return { f, p: v => [C[0] + R * ES.dot(v, r), C[1] - R * ES.dot(v, u)], front: v => ES.dot(v, f) >= -1e-9 };
+}
+// circunferencia de la esfera: plano dot(v, n) = k; delante, continua; detrás, discontinua
+function esCirc(cam, n, k, col, w, extra) {
+  n = ES.unit(n);
+  const t0 = Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+  const a = ES.unit(ES.cross(n, t0)), b = ES.cross(n, a), rho = Math.sqrt(Math.max(0, 1 - k * k));
+  const pts = [];
+  for (let i = 0; i <= 144; i++) { const t = i / 144 * 2 * Math.PI; pts.push(ES.add(ES.mul(n, k), ES.mul(a, rho * Math.cos(t)), ES.mul(b, rho * Math.sin(t)))); }
+  return esPoly(cam, pts, col, w, extra);
+}
+function esPoly(cam, pts, col, w, extra) {
+  let out = '', cur = [], vis = null;
+  const flush = () => { if (cur.length > 1) out += `<polyline points="${cur.map(p => p.map(vzR).join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="${vis ? w : Math.max(1, w * 0.6)}" ${vis ? '' : 'stroke-dasharray="3 3" opacity=".55"'} ${extra || ''}/>`; };
+  pts.forEach(v => { const fv = cam.front(v); if (vis === null) vis = fv; if (fv !== vis) { const q = cam.p(v); cur.push(q); flush(); cur = [q]; vis = fv; } else cur.push(cam.p(v)); });
+  flush();
+  return out;
+}
+// arco de círculo máximo entre dos puntos (por el camino corto)
+function esArco(cam, a, b, col, w, extra) {
+  const om = Math.acos(Math.max(-1, Math.min(1, ES.dot(a, b))));
+  if (om < 1e-6 || Math.PI - om < 1e-6) return '';
+  const pts = [];
+  for (let i = 0; i <= 40; i++) { const t = i / 40, s = Math.sin(om); pts.push(ES.add(ES.mul(a, Math.sin((1 - t) * om) / s), ES.mul(b, Math.sin(t * om) / s))); }
+  return esPoly(cam, pts, col, w, extra);
+}
+function esPunto(cam, v, col, txt, dx, dy, r) {
+  const [x, y] = cam.p(v), op = cam.front(v) ? 1 : 0.55;
+  return `<g opacity="${op}"><circle cx="${vzR(x)}" cy="${vzR(y)}" r="${r || 3.6}" fill="${col}" stroke="#fff" stroke-width="1.2"/>${txt ? `<text x="${vzR(x + (dx || 6))}" y="${vzR(y + (dy || -5))}" font-size="10" font-weight="800" fill="${col}" text-anchor="${(dx || 6) < 0 ? 'end' : 'start'}" paint-order="stroke" stroke="#0E2238" stroke-width="3">${txt}</text>` : ''}</g>`;
+}
+const ES_MODOS = { puntos: 'Puntos y círculos', horarias: 'Horarias', horizontales: 'Horizontales', triangulo: 'Triángulo', diurno: 'Arco diurno', meridiana: 'Meridiana', polar: 'Polar', ecliptica: 'Eclíptica' };
+VIZ.esfera = {
+  init: o => ({ k: o.k || 'puntos', lat: o.lat != null ? o.lat : 40, dec: o.dec != null ? o.dec : 20, H: o.H != null ? o.H : 50, modos: o.modos || null }),
+  draw(st) {
+    const C = [180, 128], R = 98, cam = esCam(C, R);
+    const phi = vzRad(st.lat), del = vzRad(st.dec), H = vzRad(st.k === 'meridiana' ? 0 : st.H);
+    const Z = [0, 0, 1], Na = [0, 0, -1], Np = [1, 0, 0], Sp = [-1, 0, 0], E = [0, -1, 0], W = [0, 1, 0];
+    const P = [Math.cos(phi), 0, Math.sin(phi)], Pd = ES.mul(P, -1), e1 = [-Math.sin(phi), 0, Math.cos(phi)], e2 = W;
+    const eqP = h => ES.add(ES.mul(e1, Math.cos(h)), ES.mul(e2, Math.sin(h)));
+    const F = eqP(H), A = ES.add(ES.mul(F, Math.cos(del)), ES.mul(P, Math.sin(del)));
+    const alt = Math.asin(Math.max(-1, Math.min(1, A[2]))), Az = ((Math.atan2(-A[1], A[0]) * 180 / Math.PI) + 360) % 360;
+    const Fh = ES.unit([A[0], A[1], 0]);
+    const k = st.k, g1 = v => vzR(v * 180 / Math.PI);
+    let g = `<rect width="360" height="250" fill="#0E2238"/><circle cx="${C[0]}" cy="${C[1]}" r="${R}" fill="#16324F" stroke="#5B7A99"/>`;
+    // horizonte (siempre), con el plano del horizonte sombreado
+    g += esCirc(cam, Z, 0, '#7BC67E', 2.2);
+    if (k === 'puntos' || k === 'horizontales' || k === 'triangulo' || k === 'meridiana' || k === 'polar') g += esCirc(cam, W, 0, '#B9C6D3', 1.4); // meridiano del lugar
+    if (k !== 'horizontales' && k !== 'polar') g += esCirc(cam, P, 0, '#6FB7FF', 1.8); // ecuador celeste
+    { const a = cam.p(P), b = cam.p(Pd); g += `<line x1="${vzR(a[0])}" y1="${vzR(a[1])}" x2="${vzR(b[0])}" y2="${vzR(b[1])}" stroke="#B9C6D3" stroke-width=".8" stroke-dasharray="2 3" opacity=".6"/>`; } // eje del mundo
+    let lee = '';
+    const pt = (v, c, t, dx, dy) => esPunto(cam, v, c, t, dx, dy);
+    const card = pt(Np, '#7BC67E', 'N', 6, 12) + pt(Sp, '#7BC67E', 'S', -6, 12) + pt(E, '#7BC67E', 'E', 6, 12) + pt(W, '#7BC67E', 'W', 6, 12);
+    const polos = pt(P, '#FFFFFF', 'Pn', 6, -4) + pt(Pd, '#FFFFFF', 'Ps', 6, 10) + pt(Z, '#FFD21E', 'Z', 6, -4) + pt(Na, '#FFD21E', 'Z′', 6, 10);
+    const astro = esPunto(cam, A, '#FFB347', 'astro', 7, -6, 5);
+    if (k === 'puntos') {
+      g += esCirc(cam, Np, 0, '#E89BFF', 1.2); // primer vertical
+      g += card + polos;
+      lee = `Con el observador en <b>${st.lat}° N</b>: el <b>polo elevado</b> (Pn) está sobre el horizonte a una altura igual a la latitud, el depreso (Ps) por debajo. <b>Cenit</b> (Z) encima y <b>nadir</b> (Z′) debajo. En gris, el <b>meridiano del lugar</b>; en verde, el <b>horizonte</b>; en azul, el <b>ecuador celeste</b>; en lila, el <b>primer vertical</b>, que pasa por E y W.`;
+    } else if (k === 'horarias') {
+      g += esCirc(cam, P, Math.sin(del), '#FFB347', 1.2, 'opacity=".8"'); // paralelo de declinación
+      g += esArco(cam, P, F, '#FFFFFF', 1.4) + esArco(cam, F, Pd, '#FFFFFF', 1, 'opacity=".5"'); // semicírculo horario
+      const arcH = []; for (let i = 0; i <= 40; i++) arcH.push(eqP(H * i / 40));
+      g += esPoly(cam, arcH, '#FF5D73', 3.4) + esArco(cam, F, A, '#FFD21E', 3.4);
+      g += pt(e1, '#6FB7FF', 'Q', -6, -4) + pt(P, '#FFFFFF', 'Pn', 6, -4) + card + astro;
+      lee = `<b style="color:#FF5D73">Horario</b> (h = ${st.H}°): arco del ecuador desde el meridiano superior del lugar (Q) hasta el círculo horario del astro, hacia el W. <b style="color:#B07D06">Declinación</b> (d = ${st.dec}° ${st.dec >= 0 ? 'N' : 'S'}): arco del círculo horario desde el ecuador hasta el astro. En naranja, su <b>paralelo de declinación</b>.`;
+    } else if (k === 'horizontales') {
+      g += esCirc(cam, Z, Math.sin(alt), '#FFB347', 1.2, 'opacity=".8"'); // almicantarat
+      g += esArco(cam, Z, Fh, '#FFFFFF', 1.4);
+      const arcZ = []; for (let i = 0; i <= 50; i++) { const t = vzRad(Az) * i / 50; arcZ.push([Math.cos(t), -Math.sin(t), 0]); }
+      g += esPoly(cam, arcZ, '#FF5D73', 3.4) + esArco(cam, Fh, A, '#FFD21E', 3.4);
+      g += card + pt(Z, '#FFD21E', 'Z', 6, -4) + astro;
+      lee = `<b style="color:#B07D06">Altura</b> (a = ${g1(alt)}°): arco del vertical del astro desde el horizonte hasta el astro${alt < 0 ? ' (negativa: el astro está bajo el horizonte)' : ''}. <b style="color:#FF5D73">Azimut</b> (Z = ${Math.round(Az)}°): arco del horizonte desde el N, hacia el E, hasta el vertical del astro. En naranja, el <b>almicantarat</b> (círculo de igual altura); en blanco, el <b>vertical</b>.`;
+    } else if (k === 'triangulo') {
+      g += esArco(cam, P, Z, '#6FB7FF', 3) + esArco(cam, Z, A, '#FFD21E', 3) + esArco(cam, P, A, '#FF5D73', 3);
+      g += pt(P, '#FFFFFF', 'P', 6, -4) + pt(Z, '#FFFFFF', 'Z', 6, -4) + esPunto(cam, A, '#FFB347', 'A', 7, -6, 5) + card;
+      const pol = st.H <= 180 ? st.H : 360 - st.H;
+      lee = `Vértices: <b>polo elevado</b> (P), <b>cenit</b> (Z) y <b>astro</b> (A). Lados: <b style="color:#0B4EA2">colatitud</b> PZ = 90° − l = ${90 - st.lat}°; <b style="color:#C8102E">codeclinación</b> PA = 90° − d = ${90 - st.dec}°; <b style="color:#B07D06">distancia cenital</b> ZA = 90° − a = ${g1(Math.PI / 2 - alt)}°. Ángulos: en el polo, el <b>ángulo en el polo</b> (${pol}° ${st.H <= 180 ? 'W' : 'E'}); en el cenit, el <b>azimut</b>; en el astro, el <b>ángulo paraláctico</b>.`;
+    } else if (k === 'diurno' || k === 'meridiana') {
+      const sobre = [], bajo = [];
+      for (let i = 0; i <= 144; i++) { const h = i / 144 * 2 * Math.PI, v = ES.add(ES.mul(eqP(h), Math.cos(del)), ES.mul(P, Math.sin(del))); (v[2] >= 0 ? sobre : bajo).push(v); }
+      if (k === 'diurno') {
+        g += esCirc(cam, P, Math.sin(del), '#5B7A99', 1.2);
+        // arco diurno resaltado, punto a punto
+        for (let i = 0; i < 144; i++) { const h1 = i / 144 * 2 * Math.PI, h2 = (i + 1) / 144 * 2 * Math.PI; const v1 = ES.add(ES.mul(eqP(h1), Math.cos(del)), ES.mul(P, Math.sin(del))), v2 = ES.add(ES.mul(eqP(h2), Math.cos(del)), ES.mul(P, Math.sin(del))); if (v1[2] >= 0 && v2[2] >= 0) g += esPoly(cam, [v1, v2], '#FFD21E', 3.4); }
+        const cz = -Math.tan(phi) * Math.tan(del);
+        let txt;
+        if (cz <= -1) txt = `Con d = ${st.dec}° y l = ${st.lat}° N el astro es <b>circumpolar</b>: d ≥ 90° − l, todo su paralelo queda sobre el horizonte y nunca se pone.`;
+        else if (cz >= 1) txt = `Con d = ${st.dec}° y l = ${st.lat}° N el astro <b>nunca sale</b>: todo su paralelo queda bajo el horizonte.`;
+        else { const h0 = Math.acos(cz); g += pt(ES.add(ES.mul(eqP(-h0), Math.cos(del)), ES.mul(P, Math.sin(del))), '#FF5D73', 'orto', 6, 12) + pt(ES.add(ES.mul(eqP(h0), Math.cos(del)), ES.mul(P, Math.sin(del))), '#FF5D73', 'ocaso', 6, 12); txt = `En amarillo, el <b>arco diurno</b> (sobre el horizonte); en gris, el <b>nocturno</b>. Sale (<b>orto</b>) por el lado E y se pone (<b>ocaso</b>) por el W; el arco diurno dura ${g1(2 * h0)}° de horario, unas ${(2 * h0 * 12 / Math.PI).toFixed(1)} horas. ${st.dec > 0 ? 'Con declinación del mismo nombre que la latitud, el arco diurno es mayor que el nocturno.' : st.dec < 0 ? 'Con declinación de nombre contrario a la latitud, el arco diurno es menor que el nocturno.' : 'Con declinación cero, los dos arcos son iguales.'}`; }
+        g += card + pt(P, '#FFFFFF', 'Pn', 6, -4) + pt(Z, '#FFD21E', 'Z', 6, -4);
+        lee = txt;
+      } else {
+        // paso por el meridiano superior: latitud = distancia cenital + declinación (con sus signos)
+        const Mz = A, z = Math.PI / 2 - alt;
+        g += esArco(cam, Z, Mz, '#FFD21E', 3.4) + esArco(cam, e1, Mz, '#FF5D73', 3) + esArco(cam, e1, Z, '#6FB7FF', 2, 'stroke-dasharray="5 3"');
+        g += card + pt(Z, '#FFFFFF', 'Z', 6, -4) + pt(e1, '#6FB7FF', 'Q', -6, -4) + esPunto(cam, Mz, '#FFB347', 'astro en el meridiano', 7, -6, 5);
+        const sur = st.dec < st.lat;
+        lee = `En el paso por el meridiano superior, la altura es máxima: a = ${g1(alt)}°, distancia cenital z = 90° − a = ${g1(z)}°. El astro culmina al <b>${sur ? 'S' : 'N'}</b> del cenit, así que <b>l = ${sur ? 'z + d' : 'd − z'}</b> = ${sur ? `${g1(z)}° + ${st.dec}°` : `${st.dec}° − ${g1(z)}°`} = <b>${st.lat}° N</b>. El arco QZ (discontinuo) es la latitud.`;
+      }
+    } else if (k === 'polar') {
+      g += esArco(cam, Np, P, '#FFD21E', 3.6);
+      g += card + pt(P, '#FFFFFF', 'Polar', 6, -4) + pt(Z, '#FFD21E', 'Z', 6, -4);
+      lee = `La Polar está muy cerca del polo norte celeste, y la <b>altura del polo sobre el horizonte es igual a la latitud</b>: aquí, <b>${st.lat}°</b>. Por eso la altura de la Polar da la latitud (con pequeñas correcciones del almanaque) y su azimut es casi 0°, el norte verdadero.`;
+    } else if (k === 'ecliptica') {
+      const eps = vzRad(23.44), gam = eqP(vzRad(st.H)), w = ES.unit(ES.cross(P, gam));
+      const nE = ES.unit(ES.add(ES.mul(P, Math.cos(eps)), ES.mul(w, Math.sin(eps))));
+      g += esCirc(cam, nE, 0, '#FFD21E', 2.4);
+      g += pt(gam, '#FF5D73', '♈ Aries', 6, -4) + pt(ES.mul(gam, -1), '#FF5D73', '♎ Libra', 6, -4) + pt(P, '#FFFFFF', 'Pn', 6, -4) + card;
+      lee = `En amarillo, la <b>eclíptica</b>: el camino aparente del Sol en el año, inclinado unos <b>23° 27′</b> respecto al ecuador (azul). Se cortan en el <b>punto de Aries</b> (equinoccio de primavera, el Sol pasa al hemisferio N) y en el de <b>Libra</b> (equinoccio de otoño). El máximo alejamiento, 23° 27′ N y S, son los solsticios.`;
+    }
+    g += `<text x="10" y="18" font-size="10" font-weight="800" fill="#9FB3C8">l = ${st.lat}° N · d = ${st.dec}° · h = ${k === 'meridiana' ? 0 : st.H}°</text><text x="10" y="32" font-size="10" fill="#9FB3C8">a = ${g1(alt)}° · Z = ${Math.round(Az)}°</text>`;
+    const modos = st.modos || Object.keys(ES_MODOS);
+    const sl = (n, lab, min, max, v) => `<label class="vz-sl">${lab} <input type="range" min="${min}" max="${max}" step="1" value="${v}" data-vzi="${n}"> ${v}°</label>`;
+    return `<svg viewBox="0 0 360 250" class="vz-scene" role="img" aria-label="Esfera celeste">${g}</svg><div class="vz-lee">${lee}</div>
+${modos.length > 1 ? `<div class="vzbar">${modos.map(m => vzBtn('k', ES_MODOS[m], m === k, `data-k="${m}"`)).join('')}</div>` : ''}
+${sl('lat', 'Latitud', 0, 70, st.lat)}${k !== 'polar' ? sl('dec', 'Declinación', -60, 60, st.dec) : ''}${k !== 'meridiana' && k !== 'polar' && k !== 'diurno' ? sl('H', k === 'ecliptica' ? 'Girar' : 'Horario', 0, 359, st.H) : ''}`;
+  },
+  act(st, d) { if (d.vz === 'k') st.k = d.k; else if (d.vz in st) st[d.vz] = +d.val; },
+};
+// ---------- sextante: partes y lectura ----------
+const SEXT = {
+  armadura: ['Armadura', 'El cuerpo en forma de sector de 60°: sostiene todas las piezas.'],
+  limbo: ['Limbo', 'El arco graduado. Mide 60° de arco, pero está graduado hasta unos 120°: cada grado que gira la alidada son dos grados de altura, porque el espejo duplica el ángulo.'],
+  alidada: ['Alidada', 'El brazo móvil que gira desde el centro del arco; en su extremo marca la lectura del limbo.'],
+  grande: ['Espejo grande (índice)', 'Va sobre la alidada y gira con ella: refleja el astro hacia el espejo pequeño.'],
+  pequeno: ['Espejo pequeño (horizonte)', 'Fijo a la armadura; la mitad es espejo y la otra mitad transparente: por un lado se ve el horizonte y por el otro el astro reflejado.'],
+  anteojo: ['Anteojo', 'El telescopio por el que se mira hacia el espejo pequeño.'],
+  tambor: ['Tambor micrométrico', 'Afina la lectura: da los minutos (y décimas) que se suman a los grados del limbo.'],
+  filtros: ['Vidrios de colores', 'Filtros para proteger la vista al observar el Sol.'],
+  mango: ['Mango', 'Por donde se sujeta con la mano derecha.'],
+};
+VIZ.sextante = {
+  init: o => ({ p: o.p || 'limbo', a: o.a != null ? o.a : 40 }),
+  draw(st) {
+    const O = [200, 34], Rl = 160, id = 'sx' + (++vzId);
+    const pol = (ang, r) => [O[0] + r * Math.sin(vzRad(ang)), O[1] + r * Math.cos(vzRad(ang))]; // ángulo 0 = hacia abajo; positivo hacia la derecha... (x crece)
+    const on = k => st.p === k;
+    const col = k => on(k) ? '#C8102E' : '#1E2B38';
+    const L = pol(-30, Rl), Rr = pol(30, Rl);
+    let g = `<rect width="360" height="230" fill="#EEF3F8"/>`;
+    // armadura (sector) y limbo
+    g += `<path d="M${O[0]} ${O[1]}L${vzR(L[0])} ${vzR(L[1])}A${Rl} ${Rl} 0 0 0 ${vzR(Rr[0])} ${vzR(Rr[1])}Z" fill="${on('armadura') ? '#F6D7DC' : '#D9C6A3'}" stroke="${col('armadura')}" stroke-width="2"/>`;
+    g += `<path d="M${O[0]} ${O[1]}L${vzR(L[0])} ${vzR(L[1])}M${O[0]} ${O[1]}L${vzR(Rr[0])} ${vzR(Rr[1])}" stroke="${col('armadura')}" stroke-width="5"/>`;
+    const Li = pol(-30, Rl - 14), Ri = pol(30, Rl - 14);
+    g += `<path d="M${vzR(L[0])} ${vzR(L[1])}A${Rl} ${Rl} 0 0 0 ${vzR(Rr[0])} ${vzR(Rr[1])}L${vzR(Ri[0])} ${vzR(Ri[1])}A${Rl - 14} ${Rl - 14} 0 0 1 ${vzR(Li[0])} ${vzR(Li[1])}Z" fill="${on('limbo') ? '#FFD6DC' : '#F3EBDD'}" stroke="${col('limbo')}" stroke-width="${on('limbo') ? 2.4 : 1.4}"/>`;
+    // graduaciones: el 0 a la derecha del observador que mira por el anteojo (lado del espejo pequeño), crece hacia la izquierda
+    for (let v = 0; v <= 120; v += 10) { const ang = 30 - v / 2, p1 = pol(ang, Rl - 14), p2 = pol(ang, Rl - 4), p3 = pol(ang, Rl - 22); g += `<line x1="${vzR(p1[0])}" y1="${vzR(p1[1])}" x2="${vzR(p2[0])}" y2="${vzR(p2[1])}" stroke="#1E2B38"/>${v % 20 === 0 ? `<text x="${vzR(p3[0])}" y="${vzR(p3[1] + 3)}" font-size="7" text-anchor="middle" fill="#1E2B38">${v}</text>` : ''}`; }
+    // alidada: gira la mitad del ángulo medido
+    const angA = 30 - st.a / 2, A2 = pol(angA, Rl + 6);
+    g += `<line x1="${O[0]}" y1="${O[1]}" x2="${vzR(A2[0])}" y2="${vzR(A2[1])}" stroke="${col('alidada')}" stroke-width="${on('alidada') ? 7 : 5}" stroke-linecap="round"/>`;
+    const T = pol(angA, Rl + 14);
+    g += `<circle cx="${vzR(T[0])}" cy="${vzR(T[1])}" r="9" fill="${on('tambor') ? '#FFD6DC' : '#B9C6D3'}" stroke="${col('tambor')}" stroke-width="2"/><path d="M${vzR(T[0] - 6)} ${vzR(T[1])}h12M${vzR(T[0])} ${vzR(T[1] - 6)}v12" stroke="${col('tambor')}"/>`;
+    // espejo grande sobre la alidada
+    g += `<g transform="rotate(${vzR(-angA)} ${O[0]} ${O[1]})"><rect x="${O[0] - 14}" y="${O[1] - 18}" width="28" height="8" fill="${on('grande') ? '#C8102E' : '#7FA7C9'}" stroke="#1E2B38"/></g>`;
+    // espejo pequeño en el brazo izquierdo, y vidrios de colores
+    const Pm = pol(-30, 70);
+    g += `<rect x="${vzR(Pm[0] - 6)}" y="${vzR(Pm[1] - 12)}" width="12" height="24" fill="${on('pequeno') ? '#C8102E' : '#7FA7C9'}" stroke="#1E2B38" transform="rotate(-20 ${vzR(Pm[0])} ${vzR(Pm[1])})"/><rect x="${vzR(Pm[0] - 6)}" y="${vzR(Pm[1])}" width="12" height="12" fill="#fff" opacity=".55" transform="rotate(-20 ${vzR(Pm[0])} ${vzR(Pm[1])})"/>`;
+    const Fp = pol(-14, 44);
+    g += [0, 1, 2].map(i => `<rect x="${vzR(Fp[0] - 4 + i * 7)}" y="${vzR(Fp[1] - 8)}" width="5" height="14" fill="${['#2E7D32', '#8E24AA', '#C62828'][i]}" opacity="${on('filtros') ? 1 : 0.6}" stroke="${col('filtros')}"/>`).join('');
+    // anteojo: en el brazo derecho, apunta al espejo pequeño
+    const Ta = pol(30, 82), Tb = pol(8, 92);
+    g += `<line x1="${vzR(Ta[0])}" y1="${vzR(Ta[1])}" x2="${vzR(Tb[0])}" y2="${vzR(Tb[1])}" stroke="${on('anteojo') ? '#C8102E' : '#3B4A58'}" stroke-width="11" stroke-linecap="round"/>`;
+    // mango (detrás, en el brazo derecho)
+    const M1 = pol(30, 100), M2 = pol(30, 140);
+    g += `<line x1="${vzR(M1[0] + 16)}" y1="${vzR(M1[1])}" x2="${vzR(M2[0] + 16)}" y2="${vzR(M2[1])}" stroke="${on('mango') ? '#C8102E' : '#6D4C2F'}" stroke-width="10" stroke-linecap="round" opacity=".9"/>`;
+    g += `<circle cx="${O[0]}" cy="${O[1]}" r="4" fill="#1E2B38"/>`;
+    const gr = Math.floor(st.a), mi = Math.round((st.a - gr) * 60);
+    const [n, d] = SEXT[st.p];
+    return `<svg viewBox="0 0 360 230" class="vz-scene" role="img" aria-label="El sextante">${g}<text x="10" y="20" font-size="11" font-weight="800" fill="#1E2B38">Lectura: ${gr}° ${String(mi).padStart(2, '0')}′</text><text x="10" y="34" font-size="9" fill="#56606B">La alidada gira ${vzR(st.a / 2)}°</text></svg>
+<div class="vz-lee"><b>${n}</b>: ${d}</div>
+<div class="vzbar">${Object.keys(SEXT).map(k => vzBtn('p', SEXT[k][0].replace(/ \(.*\)/, ''), k === st.p, `data-k="${k}"`)).join('')}</div>
+<label class="vz-sl">Altura medida <input type="range" min="0" max="120" step=".5" value="${st.a}" data-vzi="a"> ${gr}°</label>`;
+  },
+  act(st, d) { if (d.vz === 'p') st.p = d.k; else if (d.vz === 'a') st.a = +d.val; },
+};
+// ---------- recta de altura (método de Marcq Saint-Hilaire) ----------
+VIZ.recta = {
+  init: o => ({ k: o.k || 'recta', Z: o.Z != null ? o.Z : 130, da: o.da != null ? o.da : 6 }),
+  draw(st) {
+    const id = 'ra' + (++vzId), E = [180, 125], esc = 7; // 7 px por minuto (milla)
+    let g = `<defs>${mk(id, '#C8102E')}${mk(id + 'b', '#0B4EA2')}</defs><rect width="360" height="240" fill="#F4F8FB"/>`;
+    for (let x = 20; x < 360; x += 40) g += `<line x1="${x}" y1="0" x2="${x}" y2="240" stroke="#D7E3EE"/>`;
+    for (let y = 5; y < 240; y += 40) g += `<line x1="0" y1="${y}" x2="360" y2="${y}" stroke="#D7E3EE"/>`;
+    g += `<path d="M340 30v-18m-5 7l5 -7l5 7" stroke="#1E2B38" stroke-width="2" fill="none"/><text x="340" y="42" font-size="10" font-weight="800" text-anchor="middle">N</text>`;
+    const dir = z => [Math.sin(vzRad(z)), -Math.cos(vzRad(z))];
+    if (st.k === 'circulo') {
+      // el círculo de alturas iguales, visto en pequeño: cerca del observador es casi una recta
+      const GP = [E[0] + dir(st.Z)[0] * 300, E[1] + dir(st.Z)[1] * 300];
+      g += `<circle cx="${vzR(GP[0])}" cy="${vzR(GP[1])}" r="300" fill="none" stroke="#C8102E" stroke-width="2.4"/>`;
+      g += `<line x1="${E[0]}" y1="${E[1]}" x2="${vzR(E[0] + dir(st.Z)[0] * 110)}" y2="${vzR(E[1] + dir(st.Z)[1] * 110)}" stroke="#0B4EA2" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#${id}b)"/><text x="${vzR(E[0] + dir(st.Z)[0] * 118)}" y="${vzR(E[1] + dir(st.Z)[1] * 118)}" font-size="10" font-weight="800" fill="#0B4EA2" text-anchor="middle">hacia el punto astral</text>`;
+      g += `<circle cx="${E[0]}" cy="${E[1]}" r="4" fill="#1E2B38"/>`;
+      return `<svg viewBox="0 0 360 240" class="vz-scene" role="img" aria-label="Círculo de alturas iguales">${g}</svg><div class="vz-lee">Todos los observadores que ven el astro a la <b>misma altura</b> están en un círculo con centro en el <b>punto astral</b> (el punto de la Tierra que tiene el astro en su cenit) y radio igual a la <b>distancia cenital</b> (90° − a, en millas: 1′ = 1 milla). Es tan grande que, en la zona donde estamos, el arco se confunde con una <b>recta perpendicular al azimut</b>: la recta de altura.</div>
+<label class="vz-sl">Azimut <input type="range" min="0" max="359" step="1" value="${st.Z}" data-vzi="Z"> ${st.Z}°</label>`;
+    }
+    const zs = st.k === 'dos' ? [st.Z, (st.Z + 80) % 360] : [st.Z], das = st.k === 'dos' ? [st.da, -4] : [st.da];
+    const rectas = [];
+    zs.forEach((z, i) => {
+      const u = dir(z), da = das[i], D = [E[0] + u[0] * da * esc, E[1] + u[1] * da * esc], v = [-u[1], u[0]];
+      const col = i ? '#1B7A45' : '#C8102E';
+      g += `<line x1="${E[0]}" y1="${E[1]}" x2="${vzR(E[0] + u[0] * 120)}" y2="${vzR(E[1] + u[1] * 120)}" stroke="#0B4EA2" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#${id}b)"/><text x="${vzR(E[0] + u[0] * 128)}" y="${vzR(E[1] + u[1] * 128 + 3)}" font-size="9" font-weight="800" fill="#0B4EA2" text-anchor="middle">Zv ${z}°</text>`;
+      if (da) g += `<line x1="${E[0]}" y1="${E[1]}" x2="${vzR(D[0])}" y2="${vzR(D[1])}" stroke="${col}" stroke-width="3"/>`;
+      g += `<line x1="${vzR(D[0] - v[0] * 150)}" y1="${vzR(D[1] - v[1] * 150)}" x2="${vzR(D[0] + v[0] * 150)}" y2="${vzR(D[1] + v[1] * 150)}" stroke="${col}" stroke-width="2.6"/><circle cx="${vzR(D[0])}" cy="${vzR(D[1])}" r="3.6" fill="${col}"/><text x="${vzR(D[0] + v[0] * 110 + 4)}" y="${vzR(D[1] + v[1] * 110 - 6)}" font-size="10" font-weight="800" fill="${col}">recta ${i + 1}</text>`;
+      rectas.push({ D, v });
+    });
+    g += `<circle cx="${E[0]}" cy="${E[1]}" r="5" fill="#1E2B38"/><text x="${E[0] - 8}" y="${E[1] + 16}" font-size="10" font-weight="800" text-anchor="end">Se (estima)</text>`;
+    let lee;
+    if (st.k === 'dos') {
+      const [a, b] = rectas, det = a.v[0] * b.v[1] - a.v[1] * b.v[0];
+      const t = ((b.D[0] - a.D[0]) * b.v[1] - (b.D[1] - a.D[1]) * b.v[0]) / det, X = [a.D[0] + a.v[0] * t, a.D[1] + a.v[1] * t];
+      g += `<circle cx="${vzR(X[0])}" cy="${vzR(X[1])}" r="7" fill="none" stroke="#1E2B38" stroke-width="2.4"/><text x="${vzR(X[0] + 10)}" y="${vzR(X[1] + 14)}" font-size="10" font-weight="800">So</text>`;
+      lee = `Dos rectas de altura <b>simultáneas</b> de astros con azimuts distintos se cortan en la <b>situación observada</b> (So). Cuanto más se acerque a 90° la diferencia de azimuts, mejor el corte. Si no son simultáneas, la primera se traslada con el rumbo y la distancia navegada entre las dos observaciones.`;
+    } else {
+      const da = st.da;
+      lee = `<b>Determinantes</b>: la situación de estima, el <b>azimut</b> (Zv) y la <b>diferencia de alturas</b> Δa = ao − ae = <b>${da > 0 ? '+' : ''}${da}′</b>. Desde la estima se lleva Δa millas sobre el azimut, <b>${da > 0 ? 'hacia el astro (ao mayor que ae: estamos más cerca de él)' : da < 0 ? 'en sentido contrario al astro (ao menor que ae: estamos más lejos)' : 'sin moverse (Δa = 0)'}</b>, y por ese punto, la <b>perpendicular al azimut</b>: la recta de altura.`;
+    }
+    return `<svg viewBox="0 0 360 240" class="vz-scene" role="img" aria-label="Recta de altura">${g}</svg><div class="vz-lee">${lee}</div>
+<label class="vz-sl">Azimut <input type="range" min="0" max="359" step="1" value="${st.Z}" data-vzi="Z"> ${st.Z}°</label>
+<label class="vz-sl">Δa <input type="range" min="-10" max="10" step="1" value="${st.da}" data-vzi="da"> ${st.da > 0 ? '+' : ''}${st.da}′</label>`;
+  },
+  act(st, d) { if (d.vz in st) st[d.vz] = +d.val; },
+};
+// ---------- ortodrómica frente a loxodrómica, en la carta mercatoriana ----------
+VIZ.ortodromica = {
+  init: o => ({ h: o.h || 'N' }),
+  draw(st) {
+    const N = st.h === 'N', id = 'or' + (++vzId);
+    const A = { l: N ? 40.5 : -33.9, L: N ? -74 : 18.4 }, B = { l: N ? 38.7 : -34.6, L: N ? -9.2 : 151.2 };
+    const lon0 = N ? -82 : 10, lon1 = N ? 0 : 160, lat0 = N ? 25 : -62, lat1 = N ? 60 : -25;
+    const yM = l => Math.log(Math.tan(Math.PI / 4 + vzRad(l) / 2));
+    const X = L => 20 + (L - lon0) / (lon1 - lon0) * 320, Y = l => 214 - (yM(l) - yM(lat0)) / (yM(lat1) - yM(lat0)) * 170;
+    let g = `<defs>${mk(id, '#C8102E')}${mk(id + 'b', '#0B4EA2')}</defs><rect width="360" height="230" fill="#E8F1F8"/>`;
+    for (let L = Math.ceil(lon0 / 10) * 10; L <= lon1; L += 10) g += `<line x1="${vzR(X(L))}" y1="30" x2="${vzR(X(L))}" y2="210" stroke="#C9D8E6"/>`;
+    for (let l = Math.ceil(lat0 / 10) * 10; l <= lat1; l += 10) g += `<line x1="20" y1="${vzR(Y(l))}" x2="340" y2="${vzR(Y(l))}" stroke="#C9D8E6"/><text x="22" y="${vzR(Y(l) - 2)}" font-size="7" fill="#7E93A8">${Math.abs(l)}° ${l >= 0 ? 'N' : 'S'}</text>`;
+    // círculo máximo: interpolación esférica entre A y B
+    const v = p => [Math.cos(vzRad(p.l)) * Math.cos(vzRad(p.L)), Math.cos(vzRad(p.l)) * Math.sin(vzRad(p.L)), Math.sin(vzRad(p.l))];
+    const a = v(A), b = v(B), om = Math.acos(ES.dot(a, b));
+    const pts = [];
+    for (let i = 0; i <= 60; i++) { const t = i / 60, p = ES.add(ES.mul(a, Math.sin((1 - t) * om) / Math.sin(om)), ES.mul(b, Math.sin(t * om) / Math.sin(om))); pts.push([X(Math.atan2(p[1], p[0]) * 180 / Math.PI), Y(Math.asin(p[2]) * 180 / Math.PI)]); }
+    g += `<polyline points="${pts.map(p => p.map(vzR).join(',')).join(' ')}" fill="none" stroke="#C8102E" stroke-width="2.8"/>`;
+    g += `<line x1="${vzR(X(A.L))}" y1="${vzR(Y(A.l))}" x2="${vzR(X(B.L))}" y2="${vzR(Y(B.l))}" stroke="#0B4EA2" stroke-width="2.4" stroke-dasharray="7 4"/>`;
+    g += `<circle cx="${vzR(X(A.L))}" cy="${vzR(Y(A.l))}" r="4.5" fill="#1E2B38"/><circle cx="${vzR(X(B.L))}" cy="${vzR(Y(B.l))}" r="4.5" fill="#1E2B38"/><text x="${vzR(X(A.L) - 6)}" y="${vzR(Y(A.l) + 15)}" font-size="10" font-weight="800">A</text><text x="${vzR(X(B.L) + 6)}" y="${vzR(Y(B.l) + 15)}" font-size="10" font-weight="800">B</text>`;
+    // distancias y rumbo inicial
+    const dOrt = om * 180 / Math.PI * 60;
+    const dl = B.l - A.l, Lr = vzRad(B.L - A.L), dphi = yM(B.l) - yM(A.l), Rl = Math.atan2(Lr, dphi), lm = vzRad((A.l + B.l) / 2);
+    const dLox = Math.abs(Math.cos(Rl)) > 0.1 ? Math.abs(dl) / Math.abs(Math.cos(Rl)) * 60 : Math.abs((B.L - A.L) * Math.cos(lm)) * 60 / Math.abs(Math.sin(Rl));
+    const p1 = vzRad(A.l), p2 = vzRad(B.l), dL = Lr;
+    const Ri = (Math.atan2(Math.sin(dL) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dL)) * 180 / Math.PI + 360) % 360;
+    g += `<text x="20" y="20" font-size="10" font-weight="800" fill="#C8102E">Ortodrómica ${Math.round(dOrt)} M · rumbo inicial ${Math.round(Ri)}°</text><text x="20" y="34" font-size="10" font-weight="800" fill="#0B4EA2">Loxodrómica ${Math.round(dLox)} M · ${Math.round((Rl * 180 / Math.PI + 360) % 360)}°</text>`;
+    return `<svg viewBox="0 0 360 230" class="vz-scene" role="img" aria-label="Ortodrómica y loxodrómica">${g}</svg>
+<div class="vz-lee">En la carta mercatoriana la <b style="color:#0B4EA2">loxodrómica</b> es una recta: corta todos los meridianos con el mismo ángulo, rumbo constante. La <b style="color:#C8102E">ortodrómica</b> (arco de círculo máximo) es el <b>camino más corto</b> (${Math.round(dLox - dOrt)} millas menos aquí), pero en esta carta se ve <b>curva, con la panza hacia el polo</b> ${N ? 'norte' : 'sur'}, y su rumbo cambia continuamente. La diferencia de distancias es la <b>ganancia</b>.</div>
+<div class="vzbar">${vzBtn('h', 'Atlántico norte', N, 'data-k="N"')}${vzBtn('h', 'Hemisferio sur', !N, 'data-k="S"')}</div>`;
+  },
+  act(st, d) { if (d.vz === 'h') st.h = d.k; },
+};
+// ---------- circulación general de la atmósfera ----------
+VIZ.circulacion = {
+  init: o => ({ k: o.k || 'vientos' }),
+  draw(st) {
+    const id = 'cg' + (++vzId), C = [180, 120], R = 100;
+    const yl = l => C[1] - R * Math.sin(vzRad(l)), hw = l => R * Math.cos(vzRad(l));
+    let g = `<defs>${mk(id, '#1E2B38')}${mk(id + 'w', '#C8102E')}${mk(id + 'c', '#0B4EA2')}</defs><rect width="360" height="240" fill="#0E2238"/>`;
+    if (st.k === 'celulas') {
+      // corte vertical del hemisferio norte: del Ecuador (izquierda) al polo (derecha)
+      const x = l => 30 + l / 90 * 300, base = 200, top = 60;
+      g += `<rect x="30" y="${base}" width="300" height="10" fill="#3F6E3A"/><line x1="30" y1="${top}" x2="330" y2="${top}" stroke="#5B7A99" stroke-dasharray="4 4"/><text x="332" y="${top - 4}" font-size="8" fill="#9FB3C8" text-anchor="end">tropopausa</text>`;
+      const celda = (l1, l2, sube, nom, col) => {
+        const a = x(l1) + 8, b = x(l2) - 8, y1 = base - 12, y2 = top + 14, s = sube === 'izq';
+        const d = s ? `M${a} ${y1}L${a} ${y2}L${b} ${y2}L${b} ${y1}Z` : `M${b} ${y1}L${b} ${y2}L${a} ${y2}L${a} ${y1}Z`;
+        return `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>` +
+          (s ? `${flecha(a, y1 - 40, a, y2 + 30, col, 2.4, id + (col === '#FF8A65' ? 'w' : 'c'))}${flecha(b, y2 + 30, b, y1 - 30, col, 2.4, id + (col === '#FF8A65' ? 'w' : 'c'))}${flecha(b - 20, y1, a + 30, y1, col, 2.4, id + (col === '#FF8A65' ? 'w' : 'c'))}`
+             : `${flecha(b, y1 - 40, b, y2 + 30, col, 2.4, id + (col === '#FF8A65' ? 'w' : 'c'))}${flecha(a, y2 + 30, a, y1 - 30, col, 2.4, id + (col === '#FF8A65' ? 'w' : 'c'))}${flecha(a + 20, y1, b - 30, y1, col, 2.4, id + (col === '#FF8A65' ? 'w' : 'c'))}`) +
+          `<text x="${(a + b) / 2}" y="${(y1 + y2) / 2 + 4}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">${nom}</text>`;
+      };
+      g += celda(0, 30, 'izq', 'Hadley', '#FF8A65') + celda(30, 60, 'der', 'Ferrel', '#9FD6FF') + celda(60, 90, 'izq', 'Polar', '#9FD6FF');
+      [[0, 'Ecuador'], [30, '30° N'], [60, '60° N'], [90, 'Polo']].forEach(([l, t]) => { g += `<text x="${x(l)}" y="${base + 24}" font-size="9" text-anchor="middle" fill="#E6EEF7">${t}</text>`; });
+      g += `<text x="${x(15)}" y="${base - 2}" font-size="8" text-anchor="middle" fill="#FFD21E">alisios</text><text x="${x(45)}" y="${base - 2}" font-size="8" text-anchor="middle" fill="#FFD21E">vientos del oeste</text><text x="${x(75)}" y="${base - 2}" font-size="8" text-anchor="middle" fill="#FFD21E">polares del este</text>`;
+      return `<svg viewBox="0 0 360 240" class="vz-scene" role="img" aria-label="Células de la circulación general">${g}</svg><div class="vz-lee">En el Ecuador el aire caliente <b>sube</b> y baja hacia los <b>30°</b>: <b>célula de Hadley</b>; en superficie vuelve al Ecuador como alisio. Entre 30° y 60°, la <b>célula de Ferrel</b>: en superficie va hacia el polo (vientos del oeste). Del polo a 60°, la <b>célula polar</b>: el aire frío baja en el polo y sale como viento polar del este.</div>
+<div class="vzbar">${vzBtn('k', 'Vientos en superficie', false, 'data-k="vientos"')}${vzBtn('k', 'Células', true, 'data-k="celulas"')}</div>`;
+    }
+    g += `<circle cx="${C[0]}" cy="${C[1]}" r="${R}" fill="#1D4E7A"/>`;
+    const bandas = [[-90, -60, '#2A5D8A'], [-60, -30, '#245482'], [-30, 0, '#2C6A9C'], [0, 30, '#2C6A9C'], [30, 60, '#245482'], [60, 90, '#2A5D8A']];
+    bandas.forEach(([a, b, c]) => { g += `<path d="M${vzR(C[0] - hw(a))} ${vzR(yl(a))}L${vzR(C[0] + hw(a))} ${vzR(yl(a))}L${vzR(C[0] + hw(b))} ${vzR(yl(b))}L${vzR(C[0] - hw(b))} ${vzR(yl(b))}Z" fill="${c}"/>`; });
+    [-60, -30, 0, 30, 60].forEach(l => { g += `<line x1="${vzR(C[0] - hw(l))}" y1="${vzR(yl(l))}" x2="${vzR(C[0] + hw(l))}" y2="${vzR(yl(l))}" stroke="#fff" stroke-opacity="${l ? 0.35 : 0.8}" ${l ? 'stroke-dasharray="4 3"' : ''}/>`; });
+    // vientos en superficie: (lat media de la banda, componente x hacia el E, componente y hacia el N)
+    const vi = [[15, -1, -1, 'alisios del NE'], [45, 1, 1, 'oeste (del SW)'], [75, -1, -1, 'polares del NE'], [-15, -1, 1, 'alisios del SE'], [-45, 1, -1, 'oeste (del NW)'], [-75, -1, 1, 'polares del SE']];
+    vi.forEach(([l, ex, ny, t]) => { const y = yl(l), w = hw(l) * 0.55; [-1, 1].forEach(s => { const cx = C[0] + s * w * 0.5; g += flecha(cx - ex * 11, y + ny * 7, cx + ex * 11, y - ny * 7, '#FFD21E', 2.6, id + 'w'); }); g += `<text x="${vzR(C[0] - hw(l) - 5)}" y="${vzR(y + 3)}" font-size="8" font-weight="800" fill="#fff" text-anchor="end">${t}</text>`; });
+    // cinturones de presión
+    [[0, 'B', 'ZCIT'], [30, 'A', 'altas subtropicales'], [-30, 'A', 'altas subtropicales'], [60, 'B', 'bajas subpolares'], [-60, 'B', 'bajas subpolares']].forEach(([l, s, t]) => { g += `<text x="${vzR(C[0] + hw(l) + 6)}" y="${vzR(yl(l) + 4)}" font-size="9" font-weight="800" fill="${s === 'A' ? '#9FD6FF' : '#FF8A80'}">${s}</text><text x="${vzR(C[0] + hw(l) + 16)}" y="${vzR(yl(l) + 4)}" font-size="7" fill="#E6EEF7">${t}</text>`; });
+    g = g.replace(new RegExp(`marker-end="url\\(#${id}w\\)"`, 'g'), `marker-end="url(#${id}y)"`).replace('</defs>', `${mk(id + 'y', '#FFD21E')}</defs>`);
+    return `<svg viewBox="0 0 360 240" class="vz-scene" role="img" aria-label="Vientos generales">${g}</svg><div class="vz-lee">Los <b>alisios</b> soplan hacia la ZCIT con componente <b>E</b>: del <b>NE</b> en el hemisferio norte y del <b>SE</b> en el sur. Entre 30° y 60°, los <b>vientos del oeste</b> (del SW en el norte y del NW en el sur, los «cuarenta rugientes»). Cerca de los polos, los <b>polares del este</b>. Entre ellos, los cinturones de presión: bajas en el Ecuador y a 60°, altas a 30° y en los polos.</div>
+<div class="vzbar">${vzBtn('k', 'Vientos en superficie', true, 'data-k="vientos"')}${vzBtn('k', 'Células', false, 'data-k="celulas"')}</div>`;
+  },
+  act(st, d) { if (d.vz === 'k') st.k = d.k; },
+};
+// ---------- corrientes del Atlántico (esquema) ----------
+const CORR = {
+  golfo: ['Corriente del Golfo', '#E53935', [[-80, 25], [-79, 31], [-73, 36], [-62, 40], [-45, 43]], 'Cálida. Nace de la unión de la corriente de <b>Florida</b> y la de las <b>Bahamas</b> y va hacia el <b>NE</b>; es termohalina y permanente.'],
+  deriva: ['Deriva noratlántica', '#E53935', [[-45, 44], [-30, 49], [-17, 54], [-8, 60]], 'Continuación cálida del Golfo hacia Europa: suaviza el clima de las costas del NW de Europa.'],
+  canarias: ['Canarias', '#1E88E5', [[-13, 41], [-15, 31], [-21, 20]], 'Fría para su latitud; baja hacia el <b>S y el SW</b> frente a Portugal, Marruecos y Canarias y enlaza con la Ecuatorial del Norte.'],
+  ecn: ['Ecuatorial del Norte', '#E53935', [[-22, 15], [-40, 15], [-60, 15]], 'Cálida, hacia el <b>W</b>, empujada por los alisios del NE.'],
+  labrador: ['Labrador', '#1E88E5', [[-62, 63], [-56, 54], [-51, 46]], 'Fría, hacia el <b>S</b>; baja los icebergs hacia los bancos de Terranova.'],
+  irminger: ['Irminger', '#E53935', [[-24, 60], [-34, 64]], 'Rama cálida al <b>sur de Islandia</b>, hacia el W.'],
+  ecs: ['Ecuatorial del Sur', '#E53935', [[6, -3], [-15, -5], [-33, -6]], 'Cálida, hacia el <b>W</b>; la más septentrional del Atlántico sur.'],
+  brasil: ['Brasil', '#E53935', [[-35, -9], [-40, -20], [-48, -31]], 'Cálida, hacia el <b>S</b> por la costa de Brasil: navegando al sur, aumenta la velocidad efectiva.'],
+  malvinas: ['Malvinas', '#1E88E5', [[-63, -53], [-58, -45], [-55, -37]], 'Fría, hacia el <b>N</b> por la costa de Argentina.'],
+  benguela: ['Benguela', '#1E88E5', [[15, -33], [11, -22], [6, -11]], 'Fría, hacia el <b>N</b> por la costa occidental sudafricana y de Namibia.'],
+  hornos: ['Cabo de Hornos', '#1E88E5', [[-95, -57], [-70, -58], [-45, -55]], 'La circumpolar antártica, hacia el <b>E</b>, al pasar al sur de América.'],
+};
+VIZ.corrientes = {
+  init: o => ({ c: o.c || 'golfo' }),
+  draw(st) {
+    const id = 'ca' + (++vzId);
+    const X = L => (L + 100) * 2.88, Y = l => (70 - l) * 1.92;
+    const poly = pts => pts.map(([L, l]) => `${vzR(X(L))},${vzR(Y(l))}`).join(' ');
+    let g = `<defs>${mk(id + 'r', '#E53935')}${mk(id + 'b', '#1E88E5')}${mk(id + 's', '#FFD21E')}</defs><rect width="360" height="250" fill="#CFE3F2"/>`;
+    const tierra = 'fill="#E7DCC3" stroke="#B9A57E" stroke-width="1"';
+    g += `<polygon points="${poly([[-100, 70], [-80, 70], [-64, 61], [-56, 52], [-66, 45], [-75, 38], [-81, 31], [-80, 25], [-84, 30], [-90, 30], [-97, 27], [-97, 19], [-88, 16], [-83, 10], [-78, 8], [-100, 8]])}" ${tierra}/>`;
+    g += `<polygon points="${poly([[-78, 8], [-62, 11], [-50, 1], [-35, -6], [-39, -16], [-48, -26], [-58, -38], [-65, -45], [-68, -55], [-75, -50], [-72, -30], [-80, -6], [-80, 8]])}" ${tierra}/>`;
+    g += `<polygon points="${poly([[-52, 60], [-44, 60], [-22, 70], [-58, 70]])}" ${tierra}/><polygon points="${poly([[-24, 64], [-14, 64], [-14, 66.5], [-24, 66.5]])}" ${tierra}/><polygon points="${poly([[-6, 50], [-3, 58.6], [1, 53], [1, 51]])}" ${tierra}/>`;
+    g += `<polygon points="${poly([[25, 70], [5, 62], [5, 58], [-2, 49], [-9, 44], [-9, 37], [-6, 36], [-10, 30], [-17, 21], [-17, 14], [-12, 7], [-8, 4], [5, 4], [9, 3], [10, -5], [13, -12], [12, -17], [15, -28], [18, -34], [20, -35], [25, -34]])}" ${tierra}/>`;
+    Object.entries(CORR).forEach(([k, [n, col, pts]]) => {
+      const sel = k === st.c, d = 'M' + pts.map(([L, l]) => `${vzR(X(L))} ${vzR(Y(l))}`).join('L');
+      g += `<path d="${d}" fill="none" stroke="${sel ? '#FFD21E' : col}" stroke-width="${sel ? 4.4 : 2.6}" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#${id + (sel ? 's' : col === '#E53935' ? 'r' : 'b')})" opacity="${sel ? 1 : 0.8}"/>`;
+    });
+    const [n, , pts, d] = CORR[st.c], last = pts[Math.floor(pts.length / 2)];
+    g += `<text x="${vzR(X(last[0]))}" y="${vzR(Y(last[1]) - 8)}" font-size="10" font-weight="800" fill="#14324d" text-anchor="middle" paint-order="stroke" stroke="#FFD21E" stroke-width="3">${n}</text>`;
+    g += `<text x="8" y="244" font-size="8" fill="#E53935" font-weight="800">cálidas</text><text x="48" y="244" font-size="8" fill="#1E88E5" font-weight="800">frías</text><text x="352" y="244" font-size="7" fill="#56606B" text-anchor="end">Esquema, no a escala</text>`;
+    return `<svg viewBox="0 0 360 250" class="vz-scene" role="img" aria-label="Corrientes del Atlántico">${g}</svg><div class="vz-lee"><b>${n}</b>: ${d}</div>
+<select class="vzsel" data-vzc="c" aria-label="Corriente">${Object.entries(CORR).map(([k, v]) => `<option value="${k}" ${k === st.c ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>`;
+  },
+  act(st, d) { if (d.vz === 'c') st.c = d.val; },
+};
+// ---------- hielos ----------
+VIZ.hielos = {
+  init: o => ({ k: o.k || 'tipos' }),
+  draw(st) {
+    const id = 'hi' + (++vzId);
+    let g = `<defs>${mk(id, '#1E2B38')}<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4F8DC0"/><stop offset="1" stop-color="#173B5C"/></linearGradient></defs>`;
+    if (st.k === 'paso') {
+      g += `<rect width="360" height="220" fill="#2E6FA6"/>`;
+      g += flecha(30, 40, 90, 40, '#fff', 3, id).replace('#1E2B38', '#fff') + `<text x="60" y="30" font-size="10" font-weight="800" fill="#fff" text-anchor="middle">viento</text>`;
+      g += `<path d="M150 90L178 70L206 84L214 112L188 128L156 118Z" fill="#F2F8FC" stroke="#9FC3DF" stroke-width="2"/><text x="182" y="146" font-size="10" font-weight="800" fill="#fff" text-anchor="middle">iceberg</text>`;
+      [[236, 96], [252, 112], [246, 80], [270, 100]].forEach(([x, y]) => { g += `<path d="M${x} ${y}l6 -4l6 3l-1 6l-7 2z" fill="#F2F8FC" stroke="#9FC3DF"/>`; });
+      g += `<text x="258" y="134" font-size="9" font-weight="800" fill="#FFD21E" text-anchor="middle">growlers a sotavento</text>`;
+      g += `<path d="M104 210Q92 120 106 10" stroke="#FFD21E" stroke-width="2.4" stroke-dasharray="6 4" fill="none"/><path d="M0 -13C5 -5 6 4 5 13H-5C-6 4 -5 -5 0 -13Z" fill="#fff" stroke="#1E2B38" transform="translate(98 150)"/><text x="80" y="200" font-size="9" font-weight="800" fill="#FFD21E" text-anchor="middle">por barlovento</text>`;
+      return `<svg viewBox="0 0 360 220" class="vz-scene" role="img" aria-label="Pasar cerca de un iceberg">${g}</svg><div class="vz-lee">Pasar los hielos <b>por barlovento</b>: el viento empuja los <b>growlers</b> y trozos sueltos a <b>sotavento</b>. <b>Moderar las máquinas</b> (incluso pasar con la máquina parada), doblar la vigilancia y no fiarse del radar con los hielos pequeños.</div>
+<div class="vzbar">${vzBtn('k', 'Tipos de hielo', false, 'data-k="tipos"')}${vzBtn('k', 'Cómo pasarlos', true, 'data-k="paso"')}</div>`;
+    }
+    g += `<rect width="360" height="90" fill="#DCEBF6"/><rect y="90" width="360" height="130" fill="url(#${id}g)"/><line x1="0" y1="90" x2="360" y2="90" stroke="#fff" stroke-width="1.4"/>`;
+    // iceberg: unos 7/8 bajo el agua
+    g += `<path d="M40 90L58 62L76 70L92 54L108 74L120 90Z" fill="#F2F8FC" stroke="#9FC3DF"/><path d="M40 90L24 130L34 170L70 196L112 186L134 150L128 112L120 90Z" fill="#CFE6F5" opacity=".8"/><text x="78" y="44" font-size="10" font-weight="800" text-anchor="middle">Iceberg</text><text x="80" y="210" font-size="8" fill="#fff" text-anchor="middle">continental · 7/8 sumergido</text>`;
+    // bergy bit y growler
+    g += `<path d="M168 90L176 80L188 82L194 90Z" fill="#F2F8FC" stroke="#9FC3DF"/><path d="M168 90L160 108L176 124L196 116L194 90Z" fill="#CFE6F5" opacity=".8"/><text x="180" y="70" font-size="10" font-weight="800" text-anchor="middle">Growler</text><text x="180" y="140" font-size="8" fill="#fff" text-anchor="middle">apenas asoma: el radar</text><text x="180" y="150" font-size="8" fill="#fff" text-anchor="middle">casi no lo ve</text>`;
+    // témpano de hielo marino (floe) y fast ice
+    g += `<path d="M226 90L232 85H286L292 90Z" fill="#F2F8FC" stroke="#9FC3DF"/><path d="M226 90H292L286 100H232Z" fill="#CFE6F5" opacity=".8"/><text x="259" y="76" font-size="10" font-weight="800" text-anchor="middle">Floe</text><text x="259" y="116" font-size="8" fill="#fff" text-anchor="middle">hielo marino, plano</text>`;
+    g += `<path d="M330 50L360 50V90H304L310 86Z" fill="#E7DCC3"/><path d="M304 90L310 86H340V90Z" fill="#F2F8FC" stroke="#9FC3DF"/><text x="334" y="44" font-size="9" font-weight="800" text-anchor="middle">Fast ice</text><text x="330" y="106" font-size="8" fill="#fff" text-anchor="middle">pegado a la costa</text>`;
+    return `<svg viewBox="0 0 360 220" class="vz-scene" role="img" aria-label="Tipos de hielo">${g}</svg><div class="vz-lee">El <b>iceberg</b> viene de los glaciares (<b>origen continental</b>) y lleva bajo el agua la mayor parte de su volumen. El <b>growler</b>, un trozo que apenas asoma, es el más peligroso: <b>el radar casi no lo detecta</b>. El <b>hielo marino</b> se forma al helarse el mar: témpanos (floes), pack y fast ice, pegado a la costa.</div>
+<div class="vzbar">${vzBtn('k', 'Tipos de hielo', true, 'data-k="tipos"')}${vzBtn('k', 'Cómo pasarlos', false, 'data-k="paso"')}</div>`;
+  },
+  act(st, d) { if (d.vz === 'k') st.k = d.k; },
+};
+// ---------- monzón ----------
+VIZ.monzon = {
+  init: o => ({ k: o.k || 'verano' }),
+  draw(st) {
+    const id = 'mz' + (++vzId), V = st.k === 'verano';
+    let g = `<defs>${mk(id, V ? '#1B7A45' : '#B07D06')}</defs><rect width="360" height="210" fill="#5C9BD1"/>`;
+    g += `<path d="M0 0H360V70L300 78L262 70L236 92L214 150L196 168L178 140L160 98L130 84L90 80L40 74L0 80Z" fill="${V ? '#7DB46C' : '#D8C08A'}" stroke="#5E7D4E"/>`;
+    g += `<text x="200" y="40" font-size="12" font-weight="800" text-anchor="middle" fill="#14324d">ASIA</text><text x="196" y="110" font-size="9" font-weight="800" text-anchor="middle" fill="#14324d">India</text><text x="120" y="190" font-size="11" font-weight="800" text-anchor="middle" fill="#fff">OCÉANO ÍNDICO</text>`;
+    [[60, 170], [120, 150], [240, 175], [300, 150]].forEach(([x, y]) => { g += V ? flecha(x - 26, y + 18, x + 22, y - 26, '#fff', 3.4, id).replace(`url(#${id})`, `url(#${id})`) : flecha(x + 22, y - 26 - 80, x - 26, y + 18 - 80, '#fff', 3.4, id); });
+    if (V) [[180, 60], [230, 52], [140, 60]].forEach(([x, y]) => { g += `<g><ellipse cx="${x}" cy="${y}" rx="18" ry="9" fill="#ECEFF1"/><path d="M${x - 8} ${y + 10}l-3 8M${x} ${y + 10}l-3 8M${x + 8} ${y + 10}l-3 8" stroke="#E3F2FD" stroke-width="1.6"/></g>`; });
+    return `<svg viewBox="0 0 360 210" class="vz-scene" role="img" aria-label="Monzones">${g}</svg><div class="vz-lee">${V ? 'En <b>verano</b> el continente se calienta más que el mar: baja la presión en tierra y el viento sopla <b>del mar, del SW</b>. Es <b>húmedo</b> y trae las grandes lluvias.' : 'En <b>invierno</b> el continente está más frío que el mar: altas presiones en tierra y el viento sopla <b>de tierra, del NE</b>. Es <b>continental y seco</b>.'} Cambia de dirección cada seis meses.</div>
+<div class="vzbar">${vzBtn('k', 'Monzón de verano', V, 'data-k="verano"')}${vzBtn('k', 'Monzón de invierno', !V, 'data-k="invierno"')}</div>`;
+  },
+  act(st, d) { if (d.vz === 'k') st.k = d.k; },
+};
+// ---------- frentes: corte vertical y símbolo del mapa ----------
+VIZ.frente = {
+  init: o => ({ k: o.k || 'calido' }),
+  draw(st) {
+    const id = 'fr' + (++vzId), k = st.k;
+    let g = `<defs>${mk(id, '#1E2B38')}</defs><rect width="360" height="200" fill="#EAF2F9"/><rect y="170" width="360" height="30" fill="#7FA7C9"/>`;
+    const nube = (x, y, w, h, t) => `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}" fill="#fff" stroke="#9FB3C8"/>${t ? `<text x="${x}" y="${y + 3}" font-size="8" font-weight="800" text-anchor="middle" fill="#3B4A58">${t}</text>` : ''}`;
+    const lluvia = (x1, x2, y) => { let s = ''; for (let x = x1; x <= x2; x += 8) s += `<line x1="${x}" y1="${y}" x2="${x - 4}" y2="170" stroke="#1E88E5" stroke-width="1.2"/>`; return s; };
+    let simb = '', lee = '';
+    if (k === 'calido') {
+      g += `<path d="M40 170L340 50V170Z" fill="#BBD7F0"/><text x="300" y="150" font-size="11" font-weight="800" fill="#0B4EA2">aire frío</text><text x="70" y="100" font-size="11" font-weight="800" fill="#C8102E">aire cálido</text>`;
+      g += flecha(60, 160, 150, 124, '#C8102E', 2.6, id).replace(`url(#${id})`, `url(#${id})`);
+      g += nube(300, 50, 34, 8, 'Ci') + nube(240, 76, 40, 10, 'Cs') + nube(180, 100, 44, 12, 'As') + nube(110, 128, 48, 16, 'Ns') + lluvia(80, 150, 144);
+      g += flecha(30, 186, 90, 186, '#1E2B38', 2.4, id) + `<text x="96" y="190" font-size="9">avanza</text>`;
+      simb = `<path d="M10 0H200" stroke="#C8102E" stroke-width="3"/>` + [30, 80, 130, 180].map(x => `<path d="M${x - 10} 0A10 10 0 0 1 ${x + 10} 0Z" fill="#C8102E"/>`).join('');
+      lee = 'El <b>aire cálido</b> sube despacio sobre el frío, con pendiente suave: primero <b>cirros</b>, luego cirrostratos (halo), altostratos y <b>nimbostratos</b> con <b>lluvia o llovizna continua</b> en una banda ancha delante del frente. La visibilidad <b>disminuye</b>. En el mapa: <b>semicírculos rojos</b> hacia donde avanza.';
+    } else if (k === 'frio') {
+      g += `<path d="M0 50Q70 58 130 100Q175 140 206 170H0Z" fill="#BBD7F0"/><text x="60" y="150" font-size="11" font-weight="800" fill="#0B4EA2">aire frío</text><text x="250" y="140" font-size="11" font-weight="800" fill="#C8102E">aire cálido</text>`;
+      g += `<path d="M196 168C180 120 186 70 210 40C230 20 268 24 276 40C296 44 296 60 282 66C276 110 250 150 232 168Z" fill="#fff" stroke="#9FB3C8"/><text x="240" y="60" font-size="10" font-weight="800" text-anchor="middle" fill="#3B4A58">Cb</text>` + lluvia(200, 236, 150);
+      g += flecha(270, 186, 330, 186, '#1E2B38', 2.4, id) + `<text x="262" y="190" font-size="9" text-anchor="end">avanza</text>`;
+      simb = `<path d="M10 0H200" stroke="#0B4EA2" stroke-width="3"/>` + [30, 80, 130, 180].map(x => `<path d="M${x - 9} 0L${x} -12L${x + 9} 0Z" fill="#0B4EA2"/>`).join('');
+      lee = 'El <b>aire frío</b> entra por debajo del cálido y lo levanta de golpe, con pendiente fuerte: <b>cumulonimbos</b>, <b>chubascos</b> y tormentas en una banda estrecha, rolada del viento y subida del barómetro. Tras su paso la visibilidad <b>aumenta</b>. En el mapa: <b>triángulos azules</b>.';
+    } else {
+      g += `<path d="M20 170L120 110L180 70L250 110L340 170Z" fill="#BBD7F0"/><path d="M120 110L180 70L250 110Z" fill="#F6D7DC"/><text x="180" y="100" font-size="10" font-weight="800" fill="#C8102E" text-anchor="middle">aire cálido, en altura</text><text x="70" y="160" font-size="10" font-weight="800" fill="#0B4EA2">frío</text><text x="290" y="160" font-size="10" font-weight="800" fill="#0B4EA2">frío</text>`;
+      g += nube(180, 52, 60, 14, 'Ns / Cb') + lluvia(140, 220, 66);
+      simb = `<path d="M10 0H200" stroke="#7B1FA2" stroke-width="3"/>` + [30, 80, 130, 180].map((x, i) => i % 2 ? `<path d="M${x - 10} 0A10 10 0 0 1 ${x + 10} 0Z" fill="#7B1FA2"/>` : `<path d="M${x - 9} 0L${x} -12L${x + 9} 0Z" fill="#7B1FA2"/>`).join('');
+      lee = 'El <b>frente frío</b> avanza más deprisa que el cálido y <b>acaba por alcanzarlo</b>: el aire cálido queda levantado en altura y el sector cálido desaparece. Es el final de la vida de la borrasca. En el mapa: <b>línea morada</b> con triángulos y semicírculos alternos.';
+    }
+    return `<svg viewBox="0 0 360 230" class="vz-scene" role="img" aria-label="Frentes">${g}<g transform="translate(70 216)">${simb}</g></svg><div class="vz-lee">${lee}</div>
+<div class="vzbar">${vzBtn('k', 'Frente cálido', k === 'calido', 'data-k="calido"')}${vzBtn('k', 'Frente frío', k === 'frio', 'data-k="frio"')}${vzBtn('k', 'Ocluido', k === 'ocluido', 'data-k="ocluido"')}</div>`;
+  },
+  act(st, d) { if (d.vz === 'k') st.k = d.k; },
+};
+// ---------- nubes por su altura ----------
+const NUBES = {
+  Ci: ['Cirros', 'altas', 'Filamentos blancos de hielo, de aspecto fibroso o de pluma. Anuncian a veces la llegada de un frente cálido.'],
+  Cc: ['Cirrocúmulos', 'altas', 'Pequeños copos blancos en filas: el «cielo aborregado».'],
+  Cs: ['Cirrostratos', 'altas', 'Velo blanquecino transparente que produce el halo alrededor del Sol o la Luna.'],
+  Ac: ['Altocúmulos', 'medias', 'Bancos de nubecillas globulares o aplanadas, blancas o grises. Los lenticulares, con forma de lente, son estacionarios.'],
+  As: ['Altostratos', 'medias', 'Capa gris o azulada que deja ver el Sol como a través de un cristal esmerilado, sin halo.'],
+  Ns: ['Nimbostratos', 'medias y bajas', 'Capa gris oscura y espesa que da lluvia o nieve continua.'],
+  Sc: ['Estratocúmulos', 'bajas', 'Capa gris o blanquecina con claros, en rollos o masas redondeadas.'],
+  St: ['Estratos', 'bajas', 'Capa gris uniforme, como una niebla levantada; puede dar llovizna.'],
+  Cu: ['Cúmulos', 'desarrollo vertical', 'Nubes blancas de base plana y cima en forma de coliflor; con buen tiempo, cúmulos de buen tiempo.'],
+  Cb: ['Cumulonimbos', 'desarrollo vertical', 'Nube de tormenta, de base baja y cima en forma de yunque que puede pasar de los 12 km: chubascos, granizo, rayos y rachas.'],
+};
+VIZ.nubes = {
+  init: o => ({ n: o.n || 'Ci' }),
+  draw(st) {
+    const y = km => 190 - km * 13;
+    let g = `<rect width="360" height="210" fill="#CFE6F8"/><rect y="190" width="360" height="20" fill="#4F8DC0"/>`;
+    [[2, 'bajas · 0-2 km'], [6, 'medias · 2-6 km'], [12, 'altas · 6-12 km']].forEach(([k, t], i) => { g += `<line x1="0" y1="${y(k)}" x2="360" y2="${y(k)}" stroke="#8FB3D1" stroke-dasharray="4 4"/><text x="6" y="${y(k) + 11}" font-size="8" fill="#3B5A75">${t}</text>`; });
+    const sel = k => k === st.n;
+    const c = k => sel(k) ? '#FFD21E' : '#fff', s = k => sel(k) ? '#B07D06' : '#9FB3C8';
+    const blob = (k, x, yy, w, h) => `<g data-vz="n" data-k="${k}" style="cursor:pointer"><ellipse cx="${x}" cy="${yy}" rx="${w}" ry="${h}" fill="${c(k)}" stroke="${s(k)}"/><text x="${x}" y="${yy + 3}" font-size="9" font-weight="800" text-anchor="middle" fill="#3B4A58">${k}</text></g>`;
+    g += `<g data-vz="n" data-k="Ci" style="cursor:pointer"><path d="M90 ${y(10)}q20 -10 40 -4m-36 10q24 -8 46 -2" stroke="${sel('Ci') ? '#B07D06' : '#fff'}" stroke-width="3" fill="none"/><text x="112" y="${y(10) + 16}" font-size="9" font-weight="800" text-anchor="middle" fill="#3B4A58">Ci</text></g>`;
+    g += blob('Cc', 180, y(9.5), 26, 6) + blob('Cs', 262, y(8.5), 44, 5) + blob('Ac', 110, y(4.5), 30, 8) + blob('As', 220, y(4), 50, 7) + blob('Ns', 300, y(2), 40, 14) + blob('Sc', 70, y(1.3), 34, 8) + blob('St', 180, y(0.6), 60, 5);
+    g += `<g data-vz="n" data-k="Cu" style="cursor:pointer"><path d="M110 ${y(0.9)}h40c4 -14 -6 -22 -14 -20c-2 -12 -16 -12 -18 -2c-10 -2 -14 10 -8 22z" fill="${c('Cu')}" stroke="${s('Cu')}"/><text x="130" y="${y(0.9) - 6}" font-size="9" font-weight="800" text-anchor="middle" fill="#3B4A58">Cu</text></g>`;
+    g += `<g data-vz="n" data-k="Cb" style="cursor:pointer"><path d="M236 ${y(0.8)}h52c6 -40 -6 -80 -16 -100c10 -4 34 -6 46 -14h-90c12 8 22 10 30 14c-14 22 -26 60 -22 100z" fill="${c('Cb')}" stroke="${s('Cb')}"/><text x="262" y="${y(4)}" font-size="9" font-weight="800" text-anchor="middle" fill="#3B4A58">Cb</text></g>`;
+    const [n, alt, d] = NUBES[st.n];
+    return `<svg viewBox="0 0 360 210" class="vz-scene" role="img" aria-label="Nubes por su altura">${g}</svg><div class="vz-lee"><b>${n}</b> (${st.n}), nubes ${alt}: ${d} <span class="muted">Toca otra nube.</span></div>`;
+  },
+  act(st, d) { if (d.vz === 'n') st.n = d.k; },
+};
+// ---------- psicrómetro: humedad relativa y punto de rocío ----------
+VIZ.psicrometro = {
+  init: o => ({ ts: o.ts != null ? o.ts : 22, th: o.th != null ? o.th : 18 }),
+  draw(st) {
+    const ts = st.ts, th = Math.min(st.th, ts);
+    const es = T => 6.112 * Math.exp(17.62 * T / (243.12 + T));
+    const e = Math.max(0.1, es(th) - 0.00066 * (1 + 0.00115 * th) * 1013 * (ts - th));
+    const hr = Math.min(100, Math.round(e / es(ts) * 100)), lg = Math.log(e / 6.112), td = 243.12 * lg / (17.62 - lg);
+    const term = (x, T, nom, moj) => { const h = 20 + Math.max(0, Math.min(40, T)) * 3.4; return `<rect x="${x - 7}" y="30" width="14" height="150" rx="7" fill="#fff" stroke="#9FB3C8"/><rect x="${x - 3}" y="${180 - h}" width="6" height="${h}" fill="#C8102E"/><circle cx="${x}" cy="186" r="11" fill="#C8102E"/>${moj ? `<path d="M${x - 12} 178q12 22 24 0" fill="#9FD6FF" opacity=".8"/>` : ''}<text x="${x}" y="214" font-size="10" font-weight="800" text-anchor="middle">${nom}</text><text x="${x + 14}" y="${vzR(184 - h)}" font-size="10" font-weight="800">${T}°</text>`; };
+    let g = `<rect width="360" height="225" fill="#F4F8FB"/>${term(70, ts, 'seco', false)}${term(150, th, 'húmedo', true)}`;
+    g += `<text x="200" y="60" font-size="11" fill="#56606B">Diferencia</text><text x="200" y="80" font-size="18" font-weight="800">${vzR(ts - th)}°</text><text x="200" y="112" font-size="11" fill="#56606B">Humedad relativa</text><text x="200" y="136" font-size="22" font-weight="800" fill="${hr >= 90 ? '#C8102E' : '#0B4EA2'}">${hr} %</text><text x="200" y="166" font-size="11" fill="#56606B">Punto de rocío</text><text x="200" y="188" font-size="18" font-weight="800">${vzR(td)} °C</text>`;
+    return `<svg viewBox="0 0 360 225" class="vz-scene" role="img" aria-label="Psicrómetro">${g}</svg><div class="vz-lee">El termómetro húmedo se enfría al evaporarse el agua de su gasa: cuanto <b>más seco</b> el aire, <b>más diferencia</b> entre los dos. Si son iguales, el aire está <b>saturado</b> (100 %). El <b>punto de rocío</b> es la temperatura a la que habría que enfriar el aire para saturarlo: ${hr >= 90 ? '<b style="color:var(--bad,#C8102E)">muy cerca: riesgo de niebla</b>.' : 'si la temperatura del aire o del mar baja hasta él, hay riesgo de niebla.'} <span class="muted">(Cálculo aproximado, a 1013 hPa.)</span></div>
+<label class="vz-sl">Seco <input type="range" min="0" max="40" step="1" value="${ts}" data-vzi="ts"> ${ts}°</label>
+<label class="vz-sl">Húmedo <input type="range" min="0" max="40" step="1" value="${th}" data-vzi="th"> ${th}°</label>`;
+  },
+  act(st, d) { if (d.vz === 'ts') { st.ts = +d.val; if (st.th > st.ts) st.th = st.ts; } else if (d.vz === 'th') st.th = Math.min(+d.val, st.ts); },
+};
+// ---------- órdenes al timón (SMCP) ----------
+const TIMON = { midships: ['Midships', 0, 'Timón a la vía'], port10: ['Port ten', -10, 'Babor diez'], star20: ['Starboard twenty', 20, 'Estribor veinte'], hardp: ['Hard-a-port', -35, 'Todo a babor'], hards: ['Hard-a-starboard', 35, 'Todo a estribor'], ease10: ['Ease to ten', 10, 'Levantar a diez (desde estribor)'] };
+VIZ.timon = {
+  init: o => ({ o: o.o || 'port10' }),
+  draw(st) {
+    const id = 'tm' + (++vzId), [en, ang, es] = TIMON[st.o];
+    let g = `<defs>${mk(id, '#C8102E')}</defs><rect width="360" height="220" fill="#2E6FA6"/>`;
+    g += `<path d="M180 20C204 50 212 90 210 140L206 190H154L150 140C148 90 156 50 180 20Z" fill="#F4F1EA" stroke="#1E2B38" stroke-width="1.6"/>`;
+    // pala: gira sobre la mecha en la popa; «port» lleva su borde de salida a babor (izquierda)
+    g += `<g transform="rotate(${-ang} 180 196)"><rect x="177" y="196" width="6" height="24" rx="2" fill="#C8102E"/></g><circle cx="180" cy="196" r="3" fill="#1E2B38"/>`;
+    if (ang) g += `<path d="M180 14Q${180 - Math.sign(ang) * -0} 0 ${180 + (ang > 0 ? 40 : -40)} 10" fill="none" stroke="#C8102E" stroke-width="3" marker-end="url(#${id})"/><text x="${180 + (ang > 0 ? 50 : -50)}" y="30" font-size="10" font-weight="800" fill="#fff" text-anchor="middle">cae a ${ang > 0 ? 'estribor' : 'babor'}</text>`;
+    g += `<text x="20" y="200" font-size="10" font-weight="800" fill="#fff">BABOR</text><text x="340" y="200" font-size="10" font-weight="800" fill="#fff" text-anchor="end">ESTRIBOR</text>`;
+    return `<svg viewBox="0 0 360 220" class="vz-scene" role="img" aria-label="Órdenes al timón">${g}</svg><div class="vz-lee">«<b>${en}</b>»: ${es}${ang ? ` (${Math.abs(ang)}° de timón a ${ang > 0 ? 'estribor' : 'babor'})` : ''}. El timonel <b>repite la orden</b> y avisa cuando está cumplida.</div>
+<div class="vzbar">${Object.entries(TIMON).map(([k, v]) => vzBtn('o', v[0], k === st.o, `data-k="${k}"`)).join('')}</div>`;
+  },
+  act(st, d) { if (d.vz === 'o') st.o = d.k; },
+};
+// ---------- telégrafo de máquinas ----------
+const TELEG = [['Full astern', 'Atrás toda', -4], ['Half astern', 'Atrás media', -3], ['Slow astern', 'Atrás poca', -2], ['Dead slow astern', 'Atrás muy poca', -1], ['Stop engine', 'Pare la máquina', 0], ['Dead slow ahead', 'Avante muy poca', 1], ['Slow ahead', 'Avante poca', 2], ['Half ahead', 'Avante media', 3], ['Full ahead', 'Avante toda', 4]];
+VIZ.telegrafo = {
+  init: o => ({ i: o.i != null ? o.i : 7 }),
+  draw(st) {
+    const C = [180, 150], R = 120, [en, es, v] = TELEG[st.i];
+    let g = `<rect width="360" height="200" fill="#1E2B38"/><path d="M${C[0] - R} ${C[1]}A${R} ${R} 0 0 1 ${C[0] + R} ${C[1]}Z" fill="#F2E6C9" stroke="#B9A57E" stroke-width="4"/>`;
+    TELEG.forEach(([e], i) => {
+      const a = vzRad(180 - (i + 0.5) * 180 / 9), r1 = R - 6, r2 = R - 52;
+      const p = (r, aa) => [C[0] + r * Math.cos(aa), C[1] - r * Math.sin(aa)];
+      const a0 = vzRad(180 - i * 20), a1 = vzRad(180 - (i + 1) * 20), q0 = p(r1, a0), q1 = p(r1, a1), q2 = p(r2, a1), q3 = p(r2, a0);
+      g += `<path d="M${vzR(q0[0])} ${vzR(q0[1])}A${r1} ${r1} 0 0 1 ${vzR(q1[0])} ${vzR(q1[1])}L${vzR(q2[0])} ${vzR(q2[1])}A${r2} ${r2} 0 0 0 ${vzR(q3[0])} ${vzR(q3[1])}Z" fill="${i === st.i ? '#FFD21E' : i < 4 ? '#F6D7DC' : i > 4 ? '#D7EBDD' : '#fff'}" stroke="#B9A57E" data-vz="i" data-k="${i}" style="cursor:pointer"/>`;
+      const t = p((r1 + r2) / 2, a);
+      g += `<text x="${vzR(t[0])}" y="${vzR(t[1] + 3)}" font-size="7" font-weight="800" text-anchor="middle" fill="#1E2B38" transform="rotate(${vzR(90 - (180 - (i + 0.5) * 20))} ${vzR(t[0])} ${vzR(t[1])})" style="pointer-events:none">${e.replace(' engine', '').replace(' astern', '').replace(' ahead', '').replace('Dead slow', 'D. slow').toUpperCase()}</text>`;
+    });
+    g += `<text x="${C[0] - 70}" y="${C[1] - 4}" font-size="9" font-weight="800" fill="#C8102E" text-anchor="middle">ASTERN</text><text x="${C[0] + 70}" y="${C[1] - 4}" font-size="9" font-weight="800" fill="#1B7A45" text-anchor="middle">AHEAD</text>`;
+    const am = vzRad(180 - (st.i + 0.5) * 20);
+    g += `<line x1="${C[0]}" y1="${C[1]}" x2="${vzR(C[0] + (R - 20) * Math.cos(am))}" y2="${vzR(C[1] - (R - 20) * Math.sin(am))}" stroke="#1E2B38" stroke-width="5" stroke-linecap="round"/><circle cx="${C[0]}" cy="${C[1]}" r="10" fill="#1E2B38"/>`;
+    return `<svg viewBox="0 0 360 200" class="vz-scene" role="img" aria-label="Telégrafo de máquinas">${g}</svg><div class="vz-lee">«<b>${en}</b>»: ${es}. ${v === 0 ? '«Finished with engine»: no se necesita la máquina.' : v > 0 ? '<b>Ahead</b> = avante.' : '<b>Astern</b> = atrás.'} <span class="muted">Toca un sector.</span></div>`;
+  },
+  act(st, d) { if (d.vz === 'i') st.i = +d.k; },
+};
+// ---------- frases en inglés: tarjetas para darles la vuelta ----------
+const FRASES = {
+  marcadores: [['INSTRUCTION', 'Orden'], ['ADVICE', 'Recomendación'], ['WARNING', 'Aviso (de un peligro)'], ['INFORMATION', 'Información'], ['QUESTION', 'Pregunta'], ['ANSWER', 'Respuesta'], ['REQUEST', 'Petición'], ['INTENTION', 'Intención']],
+  radio: [['Stand by on VHF channel…', 'Quédese a la escucha en el canal… de VHF'], ['Mistake… correction…', 'Error… corrección…'], ['Repeat…', 'Repito…'], ['I will…', 'Lo haré… (respuesta afirmativa a una orden o recomendación)'], ['Say again', 'Repita'], ['Over', 'Cambio'], ['Out', 'Corto y fuera']],
+  socorro: [['MAYDAY', 'Socorro: peligro grave e inminente'], ['PAN-PAN', 'Urgencia'], ['SECURITE', 'Seguridad'], ['We are on fire and require immediate assistance', 'Hay un incendio a bordo y necesitamos ayuda inmediata'], ['I am in danger of capsizing', 'Estoy en peligro de zozobrar'], ['I have a list to starboard', 'Tengo escora a estribor'], ['I am dragging anchor', 'Estoy garreando'], ['I will make a lee for your vessel', 'Haré socaire para su embarcación'], ['Keep sharp lookout for liferafts', 'Mantengan una vigilancia eficaz para balsas salvavidas']],
+  amarre: [['Head line / stern line', 'Largo de proa / largo de popa'], ['Breast line', 'Través'], ['Spring', 'Esprín'], ['Let go', 'Largar'], ['Make fast', 'Hacer firme'], ['Slack away', 'Lascar seguido'], ['Hold on', 'Aguantar'], ['Heave on', 'Virar'], ['Single up', 'Dejar en sencillo']],
+  fondeo: [['Let go the anchor', 'Fondee el ancla'], ['Walk out the anchor', 'Apee el ancla (con el molinete)'], ['Walk back both anchors one and a half shackles', 'Vire ambas anclas un grillete y medio'], ['Heave up the anchor', 'Leve el ancla'], ['Shackle', 'Grillete (tramo de cadena)'], ['I have slipped my anchor', 'He filado la cadena por ojo'], ['Dragging anchor', 'Garreando']],
+  avisos: [['Unlit derelict vessel adrift in vicinity…', 'Buque abandonado sin luz a la deriva en las proximidades de…'], ['Gunnery exercises… Wide berth requested', 'Ejercicios de tiro… Se ruega mantenerse alejado'], ['Dangerous wreck reported', 'Notificado un naufragio peligroso'], ['Diving operations in progress', 'Operaciones de buceo en curso'], ['Take notice of changes in the standing orders', 'Tomen nota de los cambios en las instrucciones vigentes'], ['You are running into danger', 'Se está acercando a un peligro'], ['Keep clear of…', 'Manténgase alejado de…']],
+  tiempo: [['Gale', 'Temporal'], ['Squall', 'Turbonada'], ['Swell', 'Mar de fondo'], ['Drizzle', 'Llovizna'], ['Sleet', 'Aguanieve'], ['Blizzard', 'Ventisca'], ['Haze / mist / fog', 'Calima / neblina / niebla'], ['The wind is backing', 'El viento rola en sentido contrario a las agujas del reloj'], ['The wind is veering', 'El viento rola en el sentido de las agujas del reloj']],
+  navegacion: [['Heading', 'Rumbo (de proa)'], ['Track', 'Trayectoria'], ['Course made good', 'Rumbo efectivo'], ['Leeway', 'Abatimiento'], ['Set and drift', 'Rumbo e intensidad de la corriente'], ['Bearing', 'Demora'], ['Dead reckoning position', 'Situación de estima'], ['Windward / leeward', 'Barlovento / sotavento'], ['Blind sectors', 'Sectores ciegos (radar)']],
+};
+const FRASES_TIT = { marcadores: 'Indicadores de mensaje', radio: 'Procedimiento de radio', socorro: 'Socorro y urgencia', amarre: 'Amarre', fondeo: 'Fondeo', avisos: 'Avisos y peligros', tiempo: 'El tiempo', navegacion: 'Navegación' };
+VIZ.frases = {
+  init: o => ({ s: o.s || 'marcadores', i: 0, ver: false }),
+  draw(st) {
+    const L = FRASES[st.s], [en, es] = L[st.i % L.length];
+    return `<div class="vz-tit">${esc(FRASES_TIT[st.s])} · ${st.i % L.length + 1} de ${L.length}</div>
+<button type="button" class="vz-flip ${st.ver ? 'on' : ''}" data-vz="ver" style="display:block;width:100%;min-height:120px;border-radius:14px;border:1.5px solid ${st.ver ? '#1B7A45' : '#0B4EA2'};background:${st.ver ? '#EAF6EE' : '#EAF2FB'};font:inherit;padding:18px;text-align:center;cursor:pointer"><span style="display:block;font-size:20px;font-weight:800;color:#14324d" lang="en">${esc(en)}</span>${st.ver ? `<span style="display:block;margin-top:10px;font-size:16px;color:#1B7A45;font-weight:700">${esc(es)}</span>` : '<span class="muted small" style="display:block;margin-top:10px">Toca para ver la traducción</span>'}</button>
+<div class="vzbar">${vzBtn('prev', 'Anterior', false)}${vzBtn('next', 'Siguiente', false)}</div>
+<select class="vzsel" data-vzc="s" aria-label="Grupo de frases">${Object.keys(FRASES).map(k => `<option value="${k}" ${k === st.s ? 'selected' : ''}>${esc(FRASES_TIT[k])}</option>`).join('')}</select>`;
+  },
+  act(st, d) {
+    const n = FRASES[st.s].length;
+    if (d.vz === 'ver') st.ver = !st.ver;
+    else if (d.vz === 'next') { st.i = (st.i + 1) % n; st.ver = false; }
+    else if (d.vz === 'prev') { st.i = (st.i + n - 1) % n; st.ver = false; }
+    else if (d.vz === 's') { st.s = d.val; st.i = 0; st.ver = false; }
+  },
 };
 
 /* ===== Ruta, tema y lección ===== */
