@@ -894,6 +894,26 @@ main:has(> .guia):has(> .hoy)>.guia,main:has(> .guia):has(> .hoy)>.hoy{grid-colu
 .vz-azul div{background:#0B4EA2}
 .vz-azul b{font-size:16px}
 
+/* portada sencilla: continuar + cuatro tarjetas */
+.btn.seguir{display:flex;align-items:center;gap:12px;justify-content:flex-start;margin-top:16px;padding:14px 18px;text-align:left}
+.btn.seguir svg{width:24px;height:24px;flex:none}
+.btn.seguir small{display:block;font-weight:500;font-size:13px;opacity:.85}
+.tarjetas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.tarj{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);padding:14px;color:var(--ink);min-height:120px;font:inherit;cursor:pointer}
+.tarj:hover{border-color:var(--magenta)}
+.tarj b{font-size:17px;line-height:1.2}
+.enlaces-ini{text-align:center;margin:16px 0 4px}
+/* panel de administración: todos los cursos de un vistazo */
+.al-vista{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.al-cur{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);padding:12px;color:var(--ink);font:inherit;cursor:pointer}
+.al-cur.on{border-color:var(--magenta);box-shadow:0 0 0 2px var(--magenta) inset}
+.al-cur .sig{font-weight:800;font-size:18px}
+.al-cur .cif{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--ink-2)}
+.al-cur .cif b{color:var(--ink);font-size:15px}
+.al-cur .pend{color:#C8102E}
+.tabbadge{position:absolute;top:4px;right:calc(50% - 22px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#C8102E;color:#fff;font-size:11px;font-weight:800;line-height:18px}
+#tabs button{position:relative}
+
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
 </head>
@@ -1328,8 +1348,9 @@ function render(scrollTop) {
   document.getElementById('view').innerHTML = html;
   const due = dueIds().length;
   const on = tabOf(c.v, c.p);
-  document.getElementById('tabs').innerHTML = TABS.map(([v, label, ic]) =>
-    `<button data-act="tab" data-v="${v}" class="${on === v ? 'on' : ''}" ${on === v ? 'aria-current="page"' : ''}>${ICONS[ic]}<span>${label}</span></button>`).join('');
+  const tabs = TABS.concat(typeof AUTH !== 'undefined' && AUTH && AUTH.admin ? [['alumnos', 'Panel', 'log']] : []);
+  document.getElementById('tabs').innerHTML = tabs.map(([v, label, ic]) =>
+    `<button data-act="tab" data-v="${v}" class="${on === v ? 'on' : ''}" ${on === v ? 'aria-current="page"' : ''}>${ICONS[ic]}<span>${label}</span>${v === 'alumnos' && window.AL_PEND ? `<span class="tabbadge">${window.AL_PEND}</span>` : ''}</button>`).join('');
   if (V.after) V.after(c.p);
   if (scrollTop) window.scrollTo(0, 0);
 }
@@ -4714,7 +4735,7 @@ VIEWS.home = {
     else if (dte === 0) count = `<span class="n">0</span><span class="t"><b>Hoy es el examen.</b><br>Buen viento y mar llana.</span>`;
     else count = `<span class="t"><b>La convocatoria del ${longDate} ya pasó.</b><br>Sigue entrenando para la próxima.</span>`;
     let enrol = '';
-    if (sinFecha()) enrol = `<button class="link small" data-act="tab" data-v="info">Dónde consultar la convocatoria ›</button>${fPlan ? '' : ' · <button class="link small" data-act="go" data-v="plan">Poner la fecha de mi examen ›</button>'}`;
+    if (sinFecha()) enrol = `<button class="link small" data-act="tab" data-v="info">Dónde consultar la convocatoria ›</button>${fPlan ? '' : '<br><button class="link small" data-act="go" data-v="plan">Poner la fecha de mi examen ›</button>'}`;
     else if (EXAM.approx) enrol = `<span class="tag warn">Sin fecha oficial todavía</span> <button class="link small" data-act="tab" data-v="info">Dónde consultarla ›</button>`;
     else if (!EXAM.enrolFrom) enrol = '';
     else if (d0 < from) enrol = `<span class="tag warn">Matrícula del ${fmtDate(EXAM.enrolFrom, { day: 'numeric', month: 'long' })} al ${fmtDate(EXAM.enrolTo, { day: 'numeric', month: 'long' })}</span>`;
@@ -4733,23 +4754,22 @@ VIEWS.home = {
   <p class="rank">${notaTexto(ne)}</p>
 </section>
 ${typeof verComoBar === 'function' ? verComoBar() : ''}
-${bienvenida()}
-${sesionHoy()}
-${planResumen()}
-${accesos(nt, cont)}
+${nt ? `<button class="btn wide seguir" data-act="continue">${ICONS.route}<span>Continuar<small>${esc(cont)}</small></span></button>` : ''}
+${accesos(nt, cont, passed)}
 <p class="foot">${(CURSO.pie || '').replace('{n}', DATA.replicas.length)}</p>`;
   },
 };
-function accesos(nt, cont) {
-  const c = (v, ic, h, sub, extra) => `<button class="acc" data-act="tab" data-v="${v}"><span class="acc-i">${ICONS[ic]}</span><span class="grow"><b>${h}</b><span class="small muted">${sub}</span>${extra || ''}</span><span class="chev" aria-hidden="true">›</span></button>`;
+function accesos(nt, cont, passed) {
+  const c = (v, ic, h, sub) => `<button class="tarj" data-act="tab" data-v="${v}"><span class="acc-i">${ICONS[ic]}</span><b>${h}</b><span class="small muted">${sub}</span></button>`;
   const fx = fallosIds().length;
-  return `<div class="accesos">
-${c('temario', 'route', 'Temario', nt ? `Siguiente: ${esc(cont)}` : `Los ${NT()} temas, con fichas y ejercicios`)}
-${TABS.some(t => t[0] === 'claves') ? c('claves', 'key', 'Claves: el examen tipo', 'Qué suele caer en cada pregunta del examen') : ''}
-${c('tests', 'review', 'Tests', `Por temas, simulacros${fx ? ` y ${plural(fx, 'fallo', 'fallos')} por repasar` : ' y repaso de fallos'}`)}
-${c('info', 'info', 'El examen', 'Fecha, matrícula y enlaces oficiales para comprobarlo')}
-<button class="acc" data-act="go" data-v="log"><span class="acc-i">${ICONS.log}</span><span class="grow"><b>Tu progreso y ajustes</b><span class="small muted">Millas, insignias, cuenta y apariencia</span></span><span class="chev" aria-hidden="true">›</span></button>
-</div>`;
+  const donde = CCAAS.length && tieneCcaa() ? ccaaNombre(P.ccaa) : '';
+  return `<div class="tarjetas">
+${c('temario', 'route', 'Temario', `${passed} de ${NT()} temas aprobados`)}
+${c('tests', 'review', 'Tests', `Por temas, simulacros y ${fx ? plural(fx, 'fallo', 'fallos') + ' por repasar' : 'repaso de fallos'}`)}
+${TABS.some(t => t[0] === 'claves') ? c('claves', 'key', 'Claves', donde ? `Lo que más cae en ${esc(donde)}` : 'Lo que más cae en el examen') : ''}
+${c('info', 'info', 'El examen', donde ? `Convocatoria de ${esc(donde)}` : 'Fecha, matrícula y enlaces')}
+</div>
+<p class="enlaces-ini"><button class="link small" data-act="go" data-v="log">Tu progreso y ajustes</button> · <button class="link small" data-act="go" data-v="plan">${P.plan ? 'Tu plan de estudio' : 'Poner la fecha de mi examen'}</button></p>`;
 }
 VIEWS.temario = {
   title: 'Temario',
@@ -7884,7 +7904,8 @@ async function alCargar() {
   try {
     const [a, d, c, rs, fe, fl] = await Promise.all([AUTH.sb.rpc('admin_alumnos'), AUTH.sb.rpc('admin_duracion', {}), AUTH.sb.rpc('admin_cobros'), AUTH.sb.rpc('admin_resultados'), AUTH.sb.rpc('admin_facturas_estado'), AUTH.sb.rpc('admin_facturas')]);
     if (a.error) throw a.error;
-    S.al = { filas: a.data || [], dur: d.error ? 180 : d.data, cobros: c.error ? null : (c.data || []), res: rs.error ? null : (rs.data || []),
+    window.AL_PEND = (a.data || []).filter(r => r.tipo === 'pendiente').length;
+    S.al = { c: S.al && S.al.c, filas: a.data || [], dur: d.error ? 180 : d.data, cobros: c.error ? null : (c.data || []), res: rs.error ? null : (rs.data || []),
       fac: fe.error ? null : Object.assign({ lista: fl.error ? [] : (fl.data || []) }, (fe.data || [])[0] || {}), ed: null, q: (S.al && S.al.q) || '' };
   } catch (e) {
     S.al = { filas: [], dur: 180, err: (e && e.code === '42501') ? 'Este panel es solo para el administrador.' : 'No se han podido cargar los alumnos. Comprueba la conexión.' };
@@ -7973,8 +7994,8 @@ ${r.hasta ? `<span class="small"><span class="tag">Renovación</span> Ahora tien
 </div>`;
 }
 VIEWS.alumnos = {
-  title: 'Alumnos',
-  tab: 'home',
+  title: 'Panel',
+  tab: 'alumnos',
   render() {
     if (!S.al) { S.al = { cargando: true }; alCargar(); }
     if (S.al.cargando && !S.al.filas) return '<p class="muted" style="margin:20px 0">Cargando alumnos…</p>';
@@ -7989,15 +8010,19 @@ VIEWS.alumnos = {
     const q = (S.al.q || '').trim().toLowerCase(), qs = q.replace(/[^a-z0-9]/g, '');
     const F = !q ? todas : todas.filter(r => (r.nombre || '').toLowerCase().includes(q) || (r.email || '').toLowerCase().includes(q)
       || (qs.length >= 3 && (r.ref || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(qs)));
-    const pend = F.filter(r => r.tipo === 'pendiente');
+    const enCurso = (r, id) => String(r.curso || '').split(',').includes(id);
+    const vista = alVista(todas, enCurso);
+    const Fc = S.al.c ? F.filter(r => enCurso(r, S.al.c)) : F;
+    const pend = Fc.filter(r => r.tipo === 'pendiente');
     const orden = (a, b) => (a.hasta || '9999') < (b.hasta || '9999') ? -1 : (a.hasta || '9999') > (b.hasta || '9999') ? 1 : 0;
-    const acc = F.filter(r => r.tipo !== 'pendiente');
+    const acc = Fc.filter(r => r.tipo !== 'pendiente');
     const activos = acc.filter(r => !r.hasta || alQuedan(r.hasta) >= 0).sort(orden);
     const caducados = acc.filter(r => r.hasta && alQuedan(r.hasta) < 0).sort((a, b) => -orden(a, b));
-    return `<p class="small muted" style="margin:16px 0 4px">Cuando veas en tu banco una transferencia con el concepto de una solicitud (RAE-…), apruébala aquí. Cada acceso dura hasta la fecha que pongas: ese día deja de poder entrar y, si quiere seguir, vuelve a pedirlo desde la app.</p>
+    return `${vista}${alInvitarHtml()}
+<p class="small muted" style="margin:16px 0 4px">Cuando veas en tu banco una transferencia con el concepto de una solicitud (RAE-…), apruébala aquí. Cada acceso dura hasta la fecha que pongas: ese día deja de poder entrar y, si quiere seguir, vuelve a pedirlo desde la app.</p>
 <input type="search" class="al-in al-buscar" id="al-q" placeholder="Buscar por nombre, correo o concepto (RAE-…)" value="${esc(S.al.q || '')}" autocomplete="off">
 ${q && !F.length ? '<p class="small muted">Nadie coincide con la búsqueda.</p>' : ''}
-<div class="label">Pendientes de aprobar <span class="muted">(${pend.length})</span></div>
+<div class="label">Pendientes de aprobar${S.al.c ? ' · ' + esc(alSiglas(S.al.c)) : ''} <span class="muted">(${pend.length})</span></div>
 ${pend.length ? pend.map(r => alPendiente(r, r.i)).join('') : '<p class="small muted">No hay solicitudes pendientes.</p>'}
 <div class="label">Con acceso <span class="muted">(${activos.length})</span></div>
 ${activos.length ? activos.map(r => alFila(r, r.i)).join('') : '<p class="small muted">Nadie todavía.</p>'}
@@ -8062,6 +8087,48 @@ document.addEventListener('input', e => {
   const x = document.getElementById('al-q');
   if (x) { x.focus(); try { x.setSelectionRange(pos, pos); } catch (er) { /* */ } }
 });
+
+/* de un vistazo: una tarjeta por curso con lo pendiente, lo activo y lo cobrado este mes; al tocarla, filtra las listas */
+function alVista(todas, enCurso) {
+  const mes = dayKey().slice(0, 7), C = S.al.cobros || [];
+  const eur = v => Number(v).toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  const cursos = (window.CURSOS_WEB || []).filter(c => c.estado === 'activo' || todas.some(r => enCurso(r, c.id)));
+  const tarj = cursos.map(c => {
+    const rs = todas.filter(r => enCurso(r, c.id));
+    const pend = rs.filter(r => r.tipo === 'pendiente').length;
+    const act = rs.filter(r => r.tipo !== 'pendiente' && (!r.hasta || alQuedan(r.hasta) >= 0));
+    const pronto = act.filter(r => r.hasta && alQuedan(r.hasta) <= 14).length;
+    const cobro = C.filter(r => r.mes === mes && String(r.curso).split(',').includes(c.id)).reduce((t, r) => t + Number(r.total), 0);
+    return `<button class="al-cur ${S.al.c === c.id ? 'on' : ''}" data-act="alCurso" data-k="${c.id}" aria-pressed="${S.al.c === c.id}"><span class="sig">${esc(c.siglas)}</span>
+<span class="cif">${pend ? `<span class="pend"><b class="pend">${pend}</b> por aprobar</span>` : '<span>Nada pendiente</span>'}</span>
+<span class="cif"><span><b>${act.length}</b> con acceso</span>${pronto ? `<span><b>${pronto}</b> acaban pronto</span>` : ''}</span>
+${S.al.cobros ? `<span class="cif"><span>Este mes <b>${eur(cobro)}</b></span></span>` : ''}</button>`;
+  }).join('');
+  return `<div class="label">De un vistazo${S.al.c ? ` <button class="link small" data-act="alCurso" data-k="">ver todos</button>` : ''}</div><div class="al-vista">${tarj}</div>`;
+}
+ACT.alCurso = d => { S.al.c = d.k && S.al.c !== d.k ? d.k : null; rerender(); };
+/* invitar: da acceso a un correo en un curso sin que pague (entra al crear su cuenta con ese correo) */
+function alInvitarHtml() {
+  const cursos = (window.CURSOS_WEB || []).filter(c => c.estado === 'activo');
+  return `<details class="panel" style="margin-top:12px"${S.al.inv ? ' open' : ''}><summary><b>Invitar a un curso</b> <span class="small muted">· acceso sin pagar</span></summary>
+<div class="stack" style="margin-top:10px">
+<label class="small">Correo<input type="email" class="al-in" id="al-ie" autocomplete="off" placeholder="alumno@correo.com"></label>
+<label class="small">Nombre<input type="text" class="al-in" id="al-in" autocomplete="off"></label>
+<label class="small">Curso<select class="al-in" id="al-ic">${cursos.map(c => `<option value="${c.id}" ${S.al.c === c.id ? 'selected' : ''}>${esc(c.siglas)} · ${esc(c.nombre)}</option>`).join('')}</select></label>
+<label class="small">Acceso hasta<input type="date" class="al-in" id="al-ih" value="${alSuma(S.al.dur || 180)}" min="${alHoy()}"></label>
+<button class="btn" data-act="alInvitar">Invitar</button>
+<p class="small muted" style="margin:0">Pásale el enlace <b>rumboalexamen.es</b>: al crear su cuenta con ese correo entra directamente en el curso. Sale en «Con acceso» como lista de alumnos.</p>
+</div></details>`;
+}
+ACT.alInvitar = async () => {
+  const v = id => ((document.getElementById(id) || {}).value || '').trim();
+  const email = v('al-ie').toLowerCase(), nombre = v('al-in'), curso = v('al-ic'), hasta = v('al-ih') || null;
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Pon un correo válido'); return; }
+  const { error } = await AUTH.sb.rpc('admin_invitar', { p_email: email, p_nombre: nombre, p_curso: curso, p_hasta: hasta });
+  if (error) { toast(error.code === 'PGRST202' ? 'Falta activar la función de invitar en la base de datos' : error.code === '22023' ? 'Correo o curso no válido' : 'No se ha podido invitar'); return; }
+  S.al.inv = false;
+  alOk(`Invitado a ${alSiglas(curso)}: ${email}`);
+};
 
 /* ===== Cuentas (solo versión web): registro con verificación del correo y progreso en la nube ===== */
 const plazoTxt = d => (d % 365 === 0 ? (d === 365 ? '1 año' : `${d / 365} años`) : d % 30 === 0 ? `${d / 30} meses` : `${d} días`);
@@ -8153,7 +8220,13 @@ const AUTH = {
     if (q.has('panel')) {
       try { history.replaceState(null, '', location.pathname); } catch (e) { /* sin historial */ }
       if (this.admin) go('alumnos');
-    } else if (this.admin && cur().v === 'cursos') rerender();
+    } else if (this.admin && ['cursos', 'home', 'temario', 'claves', 'tests', 'info'].includes(cur().v)) rerender();
+    // pestaña «Panel»: cuántas solicitudes esperan
+    if (this.admin) this.sb.rpc('admin_alumnos').then(({ data }) => {
+      window.AL_PEND = (data || []).filter(r => r.tipo === 'pendiente').length;
+      const b = document.querySelector('#tabs [data-v="alumnos"]');
+      if (b && window.AL_PEND && !b.querySelector('.tabbadge')) b.insertAdjacentHTML('beforeend', `<span class="tabbadge">${window.AL_PEND}</span>`);
+    }, () => {});
   },
   /* fechas de fin de los accesos de la cuenta: {curso: 'AAAA-MM-DD'} (solo los que tienen fecha) */
   fines: {},
