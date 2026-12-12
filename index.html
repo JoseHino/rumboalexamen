@@ -1460,7 +1460,7 @@ const BUQUES = {
   veleroMotor: { n: 'Velero navegando a motor', casco: 'vela', L: [['tope', 'w', .42, 7], ['cs', 'g', .05, 1.9], ['cb', 'r', .05, 1.9], ['al', 'w', .98, 1.8]], M: { x: .2, h: 6.4, f: ['conoAb'] } },
   remolque: { n: 'Remolcando por la popa (tren de 200 m o menos)', casco: 'remolcador', remolque: true, L: [['tope', 'w', .3, 6.4], ['tope', 'w', .3, 5.3], ['cs', 'g', .4, 3], ['cb', 'r', .4, 3], ['al', 'w', .97, 2], ['rm', 'y', .97, 3]] },
   remolque200: { n: 'Remolcando con tren de más de 200 m', casco: 'remolcador', remolque: true, L: [['tope', 'w', .3, 7.5], ['tope', 'w', .3, 6.4], ['tope', 'w', .3, 5.3], ['cs', 'g', .4, 3], ['cb', 'r', .4, 3], ['al', 'w', .97, 2], ['rm', 'y', .97, 3]], M: { x: .3, h: 4.6, f: ['bic'] } },
-  arrastre: { n: 'Pesquero de arrastre', casco: 'pesca', L: [['th', 'g', .35, 6.6], ['th', 'w', .35, 5.5], ['tope', 'w', .7, 7.2, 1], ['cs', 'g', .4, 3, 1], ['cb', 'r', .4, 3, 1], ['al', 'w', .97, 2, 1]], M: { x: .35, h: 4.8, f: ['conosV'] } },
+  arrastre: { n: 'Pesquero de arrastre', casco: 'pesca', L: [['th', 'g', .35, 6.6], ['th', 'w', .35, 5.5], ['cs', 'g', .4, 3, 1], ['cb', 'r', .4, 3, 1], ['al', 'w', .97, 2, 1]], M: { x: .35, h: 4.8, f: ['conosV'] } },
   pesca: { n: 'Pesquero que no pesca al arrastre', casco: 'pesca', L: [['th', 'r', .35, 6.6], ['th', 'w', .35, 5.5], ['cs', 'g', .4, 3, 1], ['cb', 'r', .4, 3, 1], ['al', 'w', .97, 2, 1]], M: { x: .35, h: 4.8, f: ['conosV'] } },
   sinGob: { n: 'Buque sin gobierno', casco: 'motor', L: [['th', 'r', .3, 6.6], ['th', 'r', .3, 5.5], ['cs', 'g', .42, 3, 1], ['cb', 'r', .42, 3, 1], ['al', 'w', .97, 2, 1]], M: { x: .3, h: 6.2, f: ['esf', 'esf'] } },
   restringida: { n: 'Buque con capacidad de maniobra restringida', casco: 'motor', L: [['th', 'r', .3, 7.7], ['th', 'w', .3, 6.6], ['th', 'r', .3, 5.5], ['tope', 'w', .62, 7, 1], ['cs', 'g', .42, 3, 1], ['cb', 'r', .42, 3, 1], ['al', 'w', .97, 2, 1]], M: { x: .3, h: 7.3, f: ['esf', 'bic', 'esf'] } },
@@ -1655,9 +1655,9 @@ const BALIZAS = {
   baborMod: { n: 'Babor modificada (canal preferido a estribor)', bandas: ['r', 'g', 'r'], tope: 'cil', luz: 'r', ritmo: 'GpD21', idea: 'El canal <b>principal</b> sigue por <b>estribor</b> de la marca: la dejas por babor para ir por él.' },
   estriborMod: { n: 'Estribor modificada (canal preferido a babor)', bandas: ['g', 'r', 'g'], tope: 'cono', luz: 'g', ritmo: 'GpD21', idea: 'El canal <b>principal</b> sigue por <b>babor</b> de la marca: la dejas por estribor para ir por él.' },
   N: { n: 'Cardinal norte', bandas: ['k', 'y'], tope: 'N', luz: 'w', ritmo: 'Ct', idea: 'Aguas navegables al <b>norte</b>: pasa por el norte de la marca. Conos <b>hacia arriba</b>, como la aguja que apunta al norte.' },
-  E: { n: 'Cardinal este', bandas: ['k', 'y', 'k'], tope: 'E', luz: 'w', ritmo: 'Ct3', idea: 'Aguas navegables al <b>este</b>. Conos base con base: un <b>rombo</b> (o una «E» de huevo). 3 centelleos: las 3 en punto del reloj.' },
+  E: { n: 'Cardinal este', bandas: ['k', 'y', 'k'], tope: 'E', luz: 'w', ritmo: 'Ct3', idea: 'Aguas navegables al <b>este</b>. Conos base con base: un <b>rombo</b>. 3 centelleos: las 3 en punto del reloj.' },
   S: { n: 'Cardinal sur', bandas: ['y', 'k'], tope: 'S', luz: 'w', ritmo: 'Ct6DL', idea: 'Aguas navegables al <b>sur</b>. Conos <b>hacia abajo</b>. 6 centelleos + uno largo: las 6 del reloj.' },
-  W: { n: 'Cardinal oeste', bandas: ['y', 'k', 'y'], tope: 'W', luz: 'w', ritmo: 'Ct9', idea: 'Aguas navegables al <b>oeste</b>. Conos vértice con vértice: un <b>reloj de arena</b> (cintura de «W»oman). 9 centelleos: las 9 del reloj.' },
+  W: { n: 'Cardinal oeste', bandas: ['y', 'k', 'y'], tope: 'W', luz: 'w', ritmo: 'Ct9', idea: 'Aguas navegables al <b>oeste</b>. Conos vértice con vértice: un <b>reloj de arena</b>. 9 centelleos: las 9 del reloj.' },
   aislado: { n: 'Peligro aislado', bandas: ['k', 'r', 'k'], tope: 'esf2', luz: 'w', ritmo: 'GpD2', idea: 'Está <b>encima</b> del peligro: se puede pasar por cualquier lado, pero <b>sin acercarse</b>.' },
   navegables: { n: 'Aguas navegables', bandas: ['rw'], tope: 'esfR', luz: 'w', ritmo: 'Iso', otros: ['Iso', 'Oc', 'DL10', 'Mo'], idea: 'Alrededor hay aguas navegables: <b>recalada</b>, eje o centro de canal. Se puede pasar por cualquier lado.' },
   especial: { n: 'Marca especial', bandas: ['y'], tope: 'X', luz: 'y', ritmo: 'D', idea: 'No ayuda a navegar: señala una <b>zona</b> (baño, cables, conducciones, militar…). Consulta la carta.' },
@@ -1812,10 +1812,10 @@ const ENCUENTROS = {
     A: { p: 'M168 214L168 160Q170 120 196 104L198 6', c: 'cede', dur: 5 }, B: { p: 'M160 112L160 40', c: 'sigue', col: '#C2410C', dur: 5 }, sector: true },
   motorVela: { n: 'Motor y vela', txt: 'Un buque <b>de motor</b> se aparta de uno <b>de vela</b> (salvo que el velero le alcance, o en canales angostos y dispositivos de tráfico).',
     A: { p: 'M150 214L150 172C156 140 226 150 236 118L250 6', c: 'cede' }, B: { p: 'M300 112L-10 112', c: 'sigue', col: '#7C3AED', vela: true, amura: 'Er' } },
-  veleros: { n: 'Dos veleros, amuras distintas', txt: 'Reciben el viento por bandas distintas: <b>se aparta el que lo recibe por babor</b> (el azul, amurado a babor).', viento: true,
-    A: { p: 'M120 214L136 150Q146 124 170 120L232 112', c: 'cede', vela: true, amura: 'Br' }, B: { p: 'M300 150L180 106L40 56', c: 'sigue', col: '#7C3AED', vela: true, amura: 'Er' } },
-  barlovento: { n: 'Dos veleros, mismas amuras', txt: 'Los dos reciben el viento por la misma banda: <b>se aparta el que está a barlovento</b> (más cerca de donde viene el viento: el azul).', viento: true,
-    A: { p: 'M110 120L170 92Q196 84 210 64L232 20', c: 'cede', vela: true, amura: 'Br' }, B: { p: 'M120 214L250 142', c: 'sigue', col: '#7C3AED', vela: true, amura: 'Br' } },
+  veleros: { n: 'Dos veleros, amuras distintas', txt: 'Reciben el viento por bandas distintas: <b>se aparta el que lo recibe por babor</b> (el azul, amurado a babor), que arriba y pasa por la popa del otro.', viento: true,
+    A: { p: 'M40 200L146 138C170 124 196 132 222 140L330 78', c: 'cede', vela: true, amura: 'Br' }, B: { p: 'M330 196L40 28', c: 'sigue', col: '#7C3AED', vela: true, amura: 'Er' } },
+  barlovento: { n: 'Dos veleros, mismas amuras', txt: 'Los dos reciben el viento por la misma banda: <b>se aparta el que está a barlovento</b> (más cerca de donde viene el viento: el azul, que se mantiene separado del otro).', viento: true,
+    A: { p: 'M30 128L120 76C140 66 160 70 176 76L300 4', c: 'cede', vela: true, amura: 'Br' }, B: { p: 'M60 214L330 58', c: 'sigue', col: '#7C3AED', vela: true, amura: 'Br' } },
 };
 VIZ.encuentro = {
   init: o => ({ k: o.k || 'cruce', sel: o.sel || null, n: 0 }),
@@ -1885,7 +1885,7 @@ function vzSonar(k, box) {
         });
       }
     }
-    t += d + (S.rapida ? .3 : x === 'g' ? .7 : 1);
+    t += d + (S.rapida ? .3 : x === 'g' ? .7 : x === 'l' ? 2 : 1);
   });
   // ilumina cada símbolo mientras suena
   marcas.forEach(([at, d, i]) => {
@@ -2571,9 +2571,9 @@ const NUDOS = {
   ballestrinque: { n: 'Ballestrinque', uso: 'Hace firme un cabo a un palo, un candelero o un noray, y sirve para colgar las defensas. Se hace y se ajusta rápido, pero puede soltarse si no trabaja.',
     fondo: `<defs><linearGradient id="poste" x1="0" x2="1"><stop offset="0" stop-color="#6B7682"/><stop offset=".45" stop-color="#C3CBD3"/><stop offset="1" stop-color="#56606B"/></linearGradient></defs><rect x="160" y="10" width="40" height="200" rx="6" fill="url(#poste)" stroke="#2C3540"/>`,
     atras: ['A1', 'A2'],
-    seg: { A1: ['M160 116Q148 132 158 148', ORO], A2: ['M202 104Q214 122 200 140', ORO], SP: ['M24 112Q100 112 160 116', ORO], D: ['M158 148L202 104', ORO], TL: ['M200 140Q262 140 336 146', ORO] },
-    orden: ['A1', 'A2', 'SP', 'D', 'TL'],
-    pasos: [[['SP', 'A1'], 'Pasa el cabo por detrás del palo y da <b>una vuelta</b>.'], [['D', 'A2'], 'Al volver por delante, <b>cruza en diagonal por encima</b> de la primera vuelta.'], [['TL'], 'Da otra vuelta y saca el chicote <b>por debajo del cruce</b>. Ajusta tirando de los dos lados.']] },
+    seg: { A1: ['M160 112Q146 132 160 150', ORO], A2: ['M200 98Q214 116 200 136', ORO], SP: ['M24 112Q100 112 188 116', ORO], D: ['M158 150L202 96', ORO], TL: ['M172 132Q262 136 336 140', ORO] },
+    orden: ['A1', 'A2', 'SP', 'TL', 'D'],
+    pasos: [[['SP', 'A1'], 'Da <b>una vuelta</b> completa al palo.'], [['D', 'A2'], 'Al volver por delante, <b>cruza en diagonal por encima</b> de la primera vuelta y da otra vuelta.'], [['TL'], 'Saca el chicote <b>por debajo del cruce</b>, en sentido contrario al firme: los dos salen por debajo de la diagonal. Ajusta tirando de los dos lados.']] },
   asguia: { n: 'As de guía', uso: 'Hace una gaza que no se corre ni se aprieta con la tensión y se deshace fácilmente después: para amarrar a un noray, rescatar a una persona o unir cabos de gaza a gaza.',
     fondo: '',
     seg: { S5: ['M176 56C178 44 194 44 194 58', ORO], S1: ['M180 6V72', ORO], S2b: ['M148 102C136 88 152 70 172 78C186 84 196 96 204 112', ORO], S4: ['M150 132C156 116 162 104 168 92C172 82 172 66 176 56', ORO], S2a: ['M180 72C180 92 162 118 148 102', ORO], S6: ['M194 58C194 72 192 88 191 102C190 114 188 124 186 138', ORO], S3: ['M204 112C222 142 216 200 180 202C144 204 136 162 150 132', ORO] },
@@ -2641,7 +2641,7 @@ VIZ.olas = {
     for (let i = -1; i < 8; i++) olas += `<path d="M-20 ${i * 30}Q30 ${i * 30 - 8} 80 ${i * 30}T180 ${i * 30}T280 ${i * 30}T380 ${i * 30}" stroke="#fff" stroke-width="3" fill="none" opacity=".75"/>`;
     let g = `<rect width="360" height="210" fill="#3E86BF"/><g>${olas}<animateTransform attributeName="transform" type="translate" from="0 0" to="0 30" dur="2.2s" repeatCount="indefinite"/></g>`;
     g += `<g transform="translate(286 30)"><path d="M0 -14V12M-6 4L0 14L6 4" stroke="#fff" stroke-width="2.4" fill="none"/><text x="10" y="-4" font-size="9" font-weight="700" fill="#fff">la mar</text></g>`;
-    g += `<g transform="translate(180 110) rotate(${180 - M.a})"><path d="M0 -40C20 -22 20 18 14 40H-14C-20 18 -20 -22 0 -40Z" fill="#fff" stroke="#1E2B38" stroke-width="1.6"/><rect x="-8" y="-6" width="16" height="22" rx="3" fill="#D6DDE4" stroke="#1E2B38"/><path d="M0 -40V-56" stroke="#FF7A00" stroke-width="2.4"/></g>`;
+    g += `<g transform="translate(180 110) rotate(${M.a})"><path d="M0 -40C20 -22 20 18 14 40H-14C-20 18 -20 -22 0 -40Z" fill="#fff" stroke="#1E2B38" stroke-width="1.6"/><rect x="-8" y="-6" width="16" height="22" rx="3" fill="#D6DDE4" stroke="#1E2B38"/><path d="M0 -40V-56" stroke="#FF7A00" stroke-width="2.4"/></g>`;
     return `<svg viewBox="0 0 360 210" class="vz-scene" role="img" aria-label="${esc(M.n)}">${g}</svg>
 <div class="vz-lee"><b style="color:${M.c}">${esc(M.n)}</b>: ${M.d}</div>
 <div class="vzbar">${st.sel.map(k => vzBtn('k', { proa: 'Proa a la mar', amura: 'Por la amura', traves: 'De través', aleta: 'Por la aleta', popa: 'Por la popa' }[k], k === st.k, `data-k="${k}"`)).join('')}</div>`;
@@ -2949,7 +2949,7 @@ function remolqueArte() {
   g += `<g transform="translate(270 100) rotate(90)"><path d="M0 -34C16 -18 16 18 12 34H-12C-16 18 -16 -18 0 -34Z" fill="#fff" stroke="#1E2B38" stroke-width="1.4"/><rect x="-8" y="-6" width="16" height="20" rx="3" fill="#D6DDE4" stroke="#1E2B38"/><circle cx="0" cy="28" r="4" fill="#56606B"/></g>`;
   g += `<g transform="translate(90 104) rotate(90)"><path d="M0 -30C14 -16 14 16 10 30H-10C-14 16 -14 -16 0 -30Z" fill="#F2F4F6" stroke="#1E2B38" stroke-width="1.4"/><circle cx="0" cy="-24" r="4" fill="#56606B"/></g>`;
   g += cabo('M114 104Q170 112 236 100', '#F1E6C8', 3);
-  g += `<path d="M150 170Q120 140 104 124" stroke="#FFD21E" stroke-width="2.4" stroke-dasharray="5 4" fill="none"/><text x="156" y="184" font-size="9" font-weight="700" fill="#FFD21E">aproximación por barlovento</text>`;
+  g += `<path d="M22 182Q34 150 64 124" stroke="#FFD21E" stroke-width="2.4" stroke-dasharray="5 4" fill="none"/><path d="M58 122l8 0l-3 8" stroke="#FFD21E" stroke-width="2.4" fill="none"/><text x="20" y="196" font-size="9" font-weight="700" fill="#FFD21E">aproximación por barlovento del remolcado</text>`;
   return g;
 }
 VISTAS.remolque = { n: 'Remolque', vb: [360, 200], art: remolqueArte, parts: {
@@ -3340,7 +3340,7 @@ VIZ.cuadrantal = {
 const LDP = {
   enfilacion: ['Enfilación', 'Dos puntos que ves alineados, uno detrás del otro: estás en la recta que los une.'],
   oposicion: ['Oposición', 'Dos puntos que ves en direcciones opuestas, uno a cada lado: estás en la recta entre ellos.'],
-  demora: ['Demora', 'Ángulo desde el norte hasta la visual a un punto: estás en esa recta, trazada desde el punto hacia el mar.'],
+  demora: ['Demora', 'Ángulo desde el norte, en tu barco, hasta la visual al punto: estás en esa recta, que en la carta se traza desde el punto hacia el mar.'],
   distancia: ['Distancia', 'A una distancia conocida de un punto: estás en un círculo alrededor de él.'],
   veril: ['Veril', 'Línea de igual sonda: si la sonda marca 20 m, estás sobre el veril de 20 m.'],
 };
@@ -3354,7 +3354,7 @@ VIZ.ldp = {
     let pos = [230, 136];
     if (k === 'enfilacion') g += faro(120, 26) + torre(150, 46) + `<path d="M120 26L270 176" ${L}/>`;
     if (k === 'oposicion') { g += faro(60, 50) + `<path d="M330 150L340 160L350 150L340 140Z" fill="#8C6235"/><text x="340" y="176" font-size="8" text-anchor="middle">islote</text><path d="M60 50L340 150" ${L}/>`; pos = [200, 100]; }
-    if (k === 'demora') { g += faro(200, 44) + `<path d="M200 44L300 200" ${L}/><path d="M200 44V110" stroke="#1E2B38" stroke-dasharray="4 3"/><path d="M200 84A40 40 0 0 0 222 78" stroke="#0B4EA2" stroke-width="2" fill="none"/><text x="214" y="104" font-size="10" font-weight="800" fill="#0B4EA2">Dv</text>`; pos = [262, 142]; }
+    if (k === 'demora') { g += faro(260, 40) + `<path d="M260 40L140 200" ${L}/><path d="M200 120V56" stroke="#1E2B38" stroke-dasharray="4 3"/><text x="196" y="52" font-size="9" font-weight="800" text-anchor="end">Nv</text><path d="M200 86A34 34 0 0 1 220 92" stroke="#0B4EA2" stroke-width="2.4" fill="none"/><text x="222" y="80" font-size="10" font-weight="800" fill="#0B4EA2">Dv</text>`; pos = [200, 120]; }
     if (k === 'distancia') { g += faro(180, 48) + `<path d="M90 48A90 90 0 0 0 270 48" ${L}/><path d="M180 48L244 112" stroke="#1E2B38" stroke-dasharray="4 3"/><text x="218" y="76" font-size="10" font-weight="800">4 M</text>`; pos = [244, 112]; }
     if (k === 'veril') { g += `<path d="M0 120Q90 100 180 130T360 110" ${L}/><text x="40" y="104" font-size="10" font-weight="800" fill="#C8102E">20</text><g font-size="8" fill="#2a4a63">${[[60, 90, '12'], [150, 100, '15'], [100, 160, '27'], [260, 150, '31'], [300, 90, '16']].map(([x, y, t]) => `<text x="${x}" y="${y}">${t}</text>`).join('')}</g>`; pos = [200, 126]; }
     g += `<g transform="translate(${pos[0]} ${pos[1]})"><path d="M0 -10C5 -4 5 4 4 10H-4C-5 4 -5 -4 0 -10Z" fill="#fff" stroke="#1E2B38" stroke-width="1.2"/></g>`;
@@ -3950,6 +3950,117 @@ VIZ.doslineas = {
 <div class="vzbar">${Object.keys(DOS).map(k => vzBtn('k', DOS[k][0], k === st.k, `data-k="${k}"`)).join('')}</div>`;
   },
   act(st, d) { if (d.vz === 'k') st.k = d.k; },
+};
+
+/* --- figuras del temario IX: riesgo de abordaje, canales, DST, maniobras para evitar y vocabulario --- */
+function barquito(col, s) { return `<path d="M0 -12C6 -5 6 6 4.5 12H-4.5C-6 6 -6 -5 0 -12Z" fill="${col}" stroke="#fff" stroke-width="1.2" transform="scale(${s || 1})"/>`; }
+// riesgo de abordaje: la demora que no cambia
+VIZ.riesgo = {
+  init: () => ({ k: 'fija', n: 0 }),
+  draw(st) {
+    // tú vas al norte; el otro viene del este. Con demora fija, los dos llegan al mismo punto a la vez.
+    const fija = st.k === 'fija', T = 4, pasos = [0, 1, 2, 3];
+    const A = t => [180, 200 - t * 40], B = t => fija ? [340 - t * 40, 40] : [300 - t * 40, 40];
+    let g = `<rect width="360" height="220" fill="#8EC3E6"/>`;
+    pasos.forEach(t => { const a = A(t), b = B(t); g += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${fija ? '#C8102E' : '#1B7A45'}" stroke-width="1.4" stroke-dasharray="5 3" opacity="${.35 + t * .2}"/><circle cx="${a[0]}" cy="${a[1]}" r="3" fill="#0B4EA2"/><circle cx="${b[0]}" cy="${b[1]}" r="3" fill="#C2410C"/><text x="${a[0] - 8}" y="${a[1] + 4}" font-size="8" text-anchor="end" fill="#14324d">${t + 1}</text>`; });
+    const mov = (f, col, rot) => `<g><g transform="rotate(${rot})">${barquito(col, 1.2)}</g><animateMotion dur="${T}s" fill="freeze" path="M${f(0)[0]} ${f(0)[1]}L${f(4)[0]} ${f(4)[1]}"/></g>`;
+    g += mov(A, '#0B4EA2', 0) + mov(B, '#C2410C', -90);
+    if (fija) g += `<g transform="translate(180 40)"><circle r="14" fill="none" stroke="#C8102E" stroke-width="3"><animate attributeName="r" values="10;18;10" dur="1s" repeatCount="indefinite"/></circle></g>`;
+    return `<svg viewBox="0 0 360 220" class="vz-scene" role="img" aria-label="Riesgo de abordaje" data-n="${st.n}">${g}</svg>
+<div class="vz-lee">${fija ? '<b style="color:var(--bad,#C8102E)">La demora no cambia</b>: las visuales de 1 a 4 son paralelas, el otro siempre está en el mismo sitio respecto a ti. <b>Hay riesgo de abordaje.</b>' : '<b style="color:var(--ok,#1B7A45)">La demora cambia</b>: las visuales giran y el otro pasará por tu proa. Aun así, con buques grandes, remolques o a corta distancia puede haber riesgo. En la duda, se considera que existe.'}</div>
+<div class="vzbar">${vzBtn('k', 'Demora constante', fija, 'data-k="fija"')}${vzBtn('k', 'Demora que cambia', !fija, 'data-k="cambia"')}</div>`;
+  },
+  act(st, d) { if (d.vz === 'k') st.k = d.k; st.n++; },
+};
+// maniobras para evitar: clara y franca, no a pequeños tirones
+VIZ.franca = {
+  init: () => ({ k: 'franca', n: 0 }),
+  draw(st) {
+    const fr = st.k === 'franca';
+    const p = fr ? 'M120 210L120 130C120 106 150 96 190 92L330 82' : 'M120 210L120 160L126 140L132 120L138 100L144 80L150 60L156 10';
+    let g = `<rect width="360" height="220" fill="#8EC3E6"/><path d="${p}" stroke="${fr ? '#1B7A45' : '#C8102E'}" stroke-width="2" stroke-dasharray="5 4" fill="none"/>`;
+    g += `<g><g transform="rotate(90)">${barquito('#0B4EA2', 1.3)}</g><animateMotion dur="5s" fill="freeze" rotate="auto" path="${p}"/></g>`;
+    g += `<g><g transform="rotate(-90)">${barquito('#C2410C', 1.3)}</g><animateMotion dur="5s" fill="freeze" path="M330 40L10 40"/></g>`;
+    return `<svg viewBox="0 0 360 220" class="vz-scene" role="img" aria-label="Maniobra para evitar el abordaje" data-n="${st.n}">${g}</svg>
+<div class="vz-lee">${fr ? '<b style="color:var(--ok,#1B7A45)">Bien</b>: con tiempo, <b>clara y franca</b>, con un cambio de rumbo amplio que el otro ve enseguida.' : '<b style="color:var(--bad,#C8102E)">Mal</b>: <b>pequeños cambios sucesivos</b> que el otro no aprecia. Si hace falta, reduce velocidad o para e invierte la marcha.'}</div>
+<div class="vzbar">${vzBtn('k', 'Clara y franca', fr, 'data-k="franca"')}${vzBtn('k', 'A pequeños cambios', !fr, 'data-k="poco"')}</div>`;
+  },
+  act(st, d) { if (d.vz === 'k') st.k = d.k; st.n++; },
+};
+// canal angosto
+VIZ.canal = {
+  init: () => ({}),
+  draw() {
+    let g = `<rect width="360" height="220" fill="#E3CF9E"/><path d="M110 0H250V220H110Z" fill="#5D9FD0"/><path d="M180 0V220" stroke="#fff" stroke-dasharray="8 8" opacity=".5"/>`;
+    for (let y = 20; y < 220; y += 50) g += balizaSvg(BALIZAS.babor, true, 116, y + 12, .16, null, 'cb' + y) + balizaSvg(BALIZAS.estribor, true, 244, y + 12, .16, null, 'ce' + y);
+    g += `<g><g transform="rotate(0)">${barquito('#0B4EA2', 1.4)}</g><animateMotion dur="6s" repeatCount="indefinite" path="M226 230V-10"/></g>`;
+    g += `<g><g transform="rotate(180)">${barquito('#C2410C', 1.4)}</g><animateMotion dur="6s" repeatCount="indefinite" path="M134 -10V230"/></g>`;
+    g += `<text x="292" y="120" font-size="10" font-weight="800" fill="#5a4a2a" text-anchor="middle">tu</text><text x="292" y="133" font-size="10" font-weight="800" fill="#5a4a2a" text-anchor="middle">estribor</text>`;
+    return `<svg viewBox="0 0 360 220" class="vz-scene" role="img" aria-label="Canal angosto">${g}</svg>
+<div class="vz-lee">En un canal angosto se navega <b>lo más cerca posible del límite que queda por estribor</b>. Los de menos de 20 m y los de vela no estorban a los que solo pueden navegar dentro del canal. No se fondea en él.</div>`;
+  },
+};
+// dispositivo de separación del tráfico
+VIZ.dst = {
+  init: () => ({ k: 'seguir', n: 0 }),
+  draw(st) {
+    const id = 'ds' + (++vzId);
+    let g = `<defs>${mk(id, '#fff')}</defs><rect width="360" height="220" fill="#3E86BF"/><rect x="0" y="0" width="360" height="26" fill="#EADBB4"/><text x="8" y="17" font-size="9" font-weight="700" fill="#5a4a2a">COSTA</text>`;
+    g += `<rect x="0" y="26" width="360" height="34" fill="#5D9FD0"/><text x="180" y="47" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">zona de navegación costera</text>`;
+    g += `<rect x="0" y="118" width="360" height="22" fill="#C2410C" opacity=".55"/><text x="180" y="133" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">zona de separación</text>`;
+    [[90, -1], [175, 1]].forEach(([y, s]) => { for (let x = 40; x < 340; x += 90) g += `<path d="M${s > 0 ? x : x + 60} ${y}h${s * 60}" stroke="#fff" stroke-width="3" marker-end="url(#${id})" opacity=".8"/>`; });
+    if (st.k === 'seguir') g += `<g><g transform="rotate(90)">${barquito('#FFD21E', 1.3)}</g><animateMotion dur="6s" repeatCount="indefinite" path="M-10 172H370"/></g>`;
+    else g += `<path d="M200 216V64" stroke="#FFD21E" stroke-width="2" stroke-dasharray="5 4"/><g><g transform="rotate(0)">${barquito('#FFD21E', 1.3)}</g><animateMotion dur="6s" repeatCount="indefinite" path="M200 216V64"/></g>`;
+    return `<svg viewBox="0 0 360 220" class="vz-scene" role="img" aria-label="Dispositivo de separación del tráfico" data-n="${st.n}">${g}</svg>
+<div class="vz-lee">${st.k === 'seguir' ? 'Se navega por la vía <b>en el sentido general del tráfico</b>, lejos de la zona de separación, que queda por babor. Los de menos de 20 m pueden usar la <b>zona de navegación costera</b>.' : 'Si hay que cruzar una vía, se hace con un rumbo <b>lo más perpendicular posible</b> al tráfico. Los de menos de 20 m, los de vela y los de pesca no estorban a los que siguen la vía.'}</div>
+<div class="vzbar">${vzBtn('k', 'Seguir la vía', st.k === 'seguir', 'data-k="seguir"')}${vzBtn('k', 'Cruzarla', st.k === 'cruzar', 'data-k="cruzar"')}</div>`;
+  },
+  act(st, d) { if (d.vz === 'k') st.k = d.k; st.n++; },
+};
+// vocabulario del viento
+const VIENTO_VOC = { rolar: ['Rolar', 'cambiar de dirección'], refrescar: ['Refrescar', 'aumentar de intensidad'], caer: ['Caer', 'disminuir de intensidad'], racha: ['Racha', 'aumento brusco y corto de la intensidad'], calmar: ['Calmar', 'cesar el viento'] };
+VIZ.vientovoc = {
+  init: () => ({ k: 'rolar' }),
+  draw(st) {
+    const id = 'vv' + (++vzId), k = st.k;
+    let flechas = '';
+    for (let i = 0; i < 3; i++) flechas += `<path d="M120 ${70 + i * 34}h110" stroke="#24435e" stroke-width="5" stroke-linecap="round" marker-end="url(#${id})"/>`;
+    let anim = '';
+    if (k === 'rolar') anim = `<animateTransform attributeName="transform" type="rotate" values="0 180 104;40 180 104;40 180 104;0 180 104" keyTimes="0;.4;.7;1" dur="4s" repeatCount="indefinite"/>`;
+    if (k === 'refrescar') anim = `<animateTransform attributeName="transform" type="scale" values="1 1;1.5 1.5;1.5 1.5;1 1" keyTimes="0;.5;.8;1" dur="4s" repeatCount="indefinite" additive="sum"/>`;
+    if (k === 'caer') anim = `<animateTransform attributeName="transform" type="scale" values="1 1;.5 .5;.5 .5;1 1" keyTimes="0;.5;.8;1" dur="4s" repeatCount="indefinite" additive="sum"/>`;
+    if (k === 'racha') anim = `<animateTransform attributeName="transform" type="scale" values="1 1;1 1;1.7 1.7;1 1;1 1" keyTimes="0;.45;.5;.6;1" dur="3s" repeatCount="indefinite" additive="sum"/>`;
+    if (k === 'calmar') anim = `<animate attributeName="opacity" values="1;0;0;1" keyTimes="0;.5;.85;1" dur="4s" repeatCount="indefinite"/>`;
+    const centro = k === 'refrescar' || k === 'caer' || k === 'racha';
+    const g = `<defs>${mk(id, '#24435e')}</defs><rect width="360" height="210" fill="#DCEBF5"/><g${centro ? ' transform="translate(180 104)"' : ''}><g${centro ? ' transform="translate(-180 -104)"' : ''}>${flechas}</g>${anim}</g>`;
+    return `<svg viewBox="0 0 360 210" class="vz-scene" role="img" aria-label="${VIENTO_VOC[k][0]}">${g}</svg><div class="vz-lee"><b>${VIENTO_VOC[k][0]}</b>: ${VIENTO_VOC[k][1]}.</div>
+<div class="vzbar">${Object.keys(VIENTO_VOC).map(x => vzBtn('k', VIENTO_VOC[x][0], x === k, `data-k="${x}"`)).join('')}</div>`;
+  },
+  act(st, d) { if (d.vz === 'k') st.k = d.k; },
+};
+// voces de los cabos
+const CABO_VOC = {
+  cobrar: ['Cobrar', 'recoger cabo tirando de él', 'tenso', 'dentro'], virar: ['Virar', 'cobrar con el molinete o un chigre', 'tenso', 'dentro'],
+  tesar: ['Tesar', 'poner un cabo tirante', 'tirante', ''], templar: ['Templar', 'tesarlo con moderación, sin llegar a forzarlo', 'templado', ''],
+  amollar: ['Amollar', 'aflojar un cabo que está tenso', 'flojo', 'fuera'], lascar: ['Lascar', 'amollar poco a poco y sin soltarlo', 'flojo', 'fuera'],
+  arriar: ['Arriar', 'soltar cabo de forma controlada (también bajar una vela o un bote)', 'flojo', 'fuera'], largar: ['Largar', 'soltar un cabo del todo', 'suelto', ''],
+};
+VIZ.cabovoc = {
+  init: o => ({ set: o.set || Object.keys(CABO_VOC), k: (o.set || Object.keys(CABO_VOC))[0], n: 0 }),
+  draw(st) {
+    const C = CABO_VOC[st.k], id = 'cv' + (++vzId);
+    const seno = { tenso: 4, tirante: 0, templado: 10, flojo: 40, suelto: 0 }[C[2]];
+    let g = `<defs>${mk(id, '#FF7A00')}</defs><rect width="360" height="200" fill="#8EC3E6"/><rect x="290" y="0" width="70" height="200" fill="#C9CDD1"/><path d="M290 0V200" stroke="#7D858E" stroke-width="3"/><circle cx="314" cy="90" r="9" fill="#3E4852"/>`;
+    g += `<g transform="translate(150 100) rotate(-90)">${barcoCenit(220, 60)}</g>`;
+    g += `<path d="M144 90H164" stroke="${BC.linea}" stroke-width="4" stroke-linecap="round"/>`;
+    if (st.k === 'virar') g += `<circle cx="150" cy="60" r="9" fill="#9AA5B1" stroke="${BC.linea}"><animateTransform attributeName="transform" type="rotate" from="0 150 60" to="-360 150 60" dur="2s" repeatCount="indefinite"/></circle><path d="M141 60h18" stroke="${BC.linea}" stroke-width="2"/>`;
+    const d = C[2] === 'suelto' ? `M156 90Q200 150 250 168` : `M156 90Q235 ${90 + seno} 314 90`;
+    g += cabo(d, '#F1E6C8', 3.4);
+    if (C[3]) g += `<path d="M${C[3] === 'dentro' ? '240 72h-50' : '200 72h50'}" stroke="#FF7A00" stroke-width="3" marker-end="url(#${id})"/>`;
+    return `<svg viewBox="0 0 360 200" class="vz-scene" role="img" aria-label="${C[0]}" data-n="${st.n}">${g}</svg><div class="vz-lee"><b>${C[0]}</b>: ${esc(C[1])}.</div>
+<div class="vzbar">${st.set.map(x => vzBtn('k', CABO_VOC[x][0], x === st.k, `data-k="${x}"`)).join('')}</div>`;
+  },
+  act(st, d) { if (d.vz === 'k') st.k = d.k; st.n++; },
 };
 
 /* ===== Ruta, tema y lección ===== */
