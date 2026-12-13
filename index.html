@@ -1100,13 +1100,12 @@ const avCls = q => (q && q.av ? ' av-' + q.av.n : '');
 function present(q, keepOrder) {
   const order = keepOrder ? [0, 1, 2, 3] : shuffle([0, 1, 2, 3]);
   const it = { q, order, ans: order.indexOf(q.a), pick: null };
-  if (!q.validas) return it;
-  // la corrección oficial dio por buenas varias respuestas: elegir cualquiera de ellas cuenta como la buena
-  const alt = q.validas.map(i => order.indexOf(i));
-  let pk = null;
-  Object.defineProperty(it, 'pick', { enumerable: true, get: () => pk, set: v => { pk = v != null && alt.includes(+v) ? it.ans : v; } });
+  // la corrección oficial dio por buenas varias respuestas: se guarda la que marca el alumno y el acierto se calcula aparte
+  if (q.validas) it.alt = q.validas.map(i => order.indexOf(i));
   return it;
 }
+const esBuena = (it, j) => j != null && (j === it.ans || !!(it.alt && it.alt.includes(+j)));
+const acierta = it => esBuena(it, it.pick);
 // figuras del examen original (balizas, luces, partes del barco…)
 function figHtml(q) { return q && q.fig && q.fig.length ? `<div class="qfig">${q.fig.map((src, i) => `<img src="${src}" alt="Figura ${q.fig.length > 1 ? i + 1 + ' ' : ''}de la pregunta" loading="lazy">`).join('')}</div>` : ''; }
 function starsFor(p) { return p >= 100 ? 3 : p >= 80 ? 2 : p >= 60 ? 1 : 0; }
@@ -1169,13 +1168,19 @@ function trips() { return P.sims.filter(simApto).length; }
 const simApto = s => (s.ap != null ? !!s.ap : s.s >= EXAM.pass);
 /* aprobado del examen: aciertos mínimos y, si el curso los tiene, fallos máximos por unidad (balizamiento, reglamento…) */
 function examApto(items) {
-  const ok = items.filter(it => it.pick === it.ans).length;
+  const ok = items.filter(it => acierta(it)).length;
   const lim = (EXAM.limits || []).map(l => {
     const its = items.filter(it => l.ts.includes(it.q.t));
-    const mal = its.filter(it => it.pick !== it.ans).length;
+    const mal = its.filter(it => !acierta(it)).length;
     return { n: l.n, max: l.max, mal, total: its.length, ok: mal <= l.max };
   }).filter(l => l.total);
-  return { ok, ap: ok >= EXAM.pass && lim.every(l => l.ok), lim };
+  const completo = items.length >= EXAM.questions; // una réplica incompleta no da un apto oficial
+  // módulos (PY y CY): cada módulo se aprueba si todas sus materias están dentro de su máximo de fallos
+  const mod = (EXAM.modulos || []).map(m => {
+    const mats = m.mats.map(x => { const its = items.filter(it => x.ts.includes(it.q.t)); const mal = its.filter(it => !acierta(it)).length; return { n: x.n, max: x.max, mal, total: its.length, ok: its.length > 0 && mal <= x.max }; });
+    return { n: m.n, minutes: m.minutes, mats, ok: mats.every(x => x.ok) };
+  });
+  return { ok, ap: completo && ok >= EXAM.pass && lim.every(l => l.ok), lim, mod, completo };
 }
 const pctPass = () => pct(EXAM.pass, EXAM.questions);
 function streak() {
@@ -1654,7 +1659,7 @@ VIZ.buque = {
 
 /* ===== Balizamiento IALA región A: la boya con sus colores, su marca de tope y su luz destellando a su ritmo ===== */
 // ritmo: [luz, oscuridad, luz, oscuridad…] en segundos (un periodo); txt = como sale en la carta
-const Q = n => Array.from({ length: n }, () => [.25, .35]).flat();
+const Q = n => Array.from({ length: n }, () => [.3, .7]).flat(); // centelleo: 60 por minuto (1 s por ciclo)
 const RITMOS = {
   F: { txt: 'F', n: 'fija: luz continua', s: [10, 0] },
   Iso: { txt: 'Iso 4s', n: 'isofase: 2 s de luz y 2 de oscuridad', s: [2, 2] },
@@ -1664,9 +1669,9 @@ const RITMOS = {
   GpD2: { txt: 'GpD(2) 5s', n: 'grupos de 2 destellos cada 5 s', s: [.5, .7, .5, 3.3] },
   GpD21: { txt: 'GpD(2+1) 10s', n: 'grupos de 2 + 1 destellos cada 10 s', s: [.5, .7, .5, 2, .5, 5.8] },
   Ct: { txt: 'Ct', n: 'centelleante continua (unos 60 por minuto)', s: [.3, .7] },
-  Ct3: { txt: 'Ct(3) 10s', n: '3 centelleos cada 10 s', s: [...Q(3).slice(0, -1), 10 - 3 * .6 + .35] },
-  Ct6DL: { txt: 'Ct(6)+DL 15s', n: '6 centelleos y un destello largo cada 15 s', s: [...Q(6), 2, 15 - 6 * .6 - 2] },
-  Ct9: { txt: 'Ct(9) 15s', n: '9 centelleos cada 15 s', s: [...Q(9).slice(0, -1), 15 - 9 * .6 + .35] },
+  Ct3: { txt: 'Ct(3) 10s', n: '3 centelleos cada 10 s', s: [...Q(3).slice(0, -1), 10 - 3 + .7] },
+  Ct6DL: { txt: 'Ct(6)+DL 15s', n: '6 centelleos y un destello largo cada 15 s', s: [...Q(6), 2, 15 - 6 - 2] },
+  Ct9: { txt: 'Ct(9) 15s', n: '9 centelleos cada 15 s', s: [...Q(9).slice(0, -1), 15 - 9 + .7] },
   Mo: { txt: 'Mo(A) 8s', n: 'Morse «A» (· —) cada 8 s', s: [.5, .5, 1.5, 5.5] },
   Al: { txt: 'Al.Az.Am 3s', n: 'alternativa azul y amarilla', s: [1, .5, 1, .5], alt: true },
 };
@@ -1873,7 +1878,7 @@ const SONIDOS = {
   remolcado: { s: 'lccc', n: 'Niebla: el remolcado (justo después del remolcador)' },
   fondeado: { s: 'k', n: 'Niebla: fondeado (campana 5 s cada minuto)' }, aviso: { s: 'clc', n: 'Fondeado: aviso a quien se acerca' },
   varado: { s: 'gggkggg', n: 'Niebla: varado (3 golpes, repique, 3 golpes)' }, practico: { s: 'cccc', n: 'Práctico: identificación' },
-  sos: { s: 'cccllllccc', n: 'SOS en Morse (señal de peligro)', rapida: true },
+  sos: { s: 'ccclllccc', n: 'SOS en Morse: · · · — — — · · · (señal de peligro)', rapida: true },
 };
 const SON_DUR = { c: 1, l: 4, k: 5, g: .5 };
 let vzAudio = null, vzPlay = 0;
@@ -2739,8 +2744,8 @@ const ZONAS = [
   { z: 2, d: 'Hasta 60 millas', chal: '150 N, con luz', aro: '1 con luz y rabiza', balsa: 'Sí', beng: 6, coh: 6, fum: 1 },
   { z: 3, d: 'Hasta 25 millas', chal: '150 N, con luz', aro: '1 con luz y rabiza', balsa: 'Sí', beng: 6, coh: 6, fum: 1 },
   { z: 4, d: 'Hasta 12 millas', chal: '150 N (luz si navegas de noche)', aro: '1 con luz y rabiza', balsa: 'Solo en zonas 1 a 3', beng: 3, coh: 3, fum: 0 },
-  { z: 5, d: 'Hasta 5 millas de un abrigo', chal: '100 N (luz si navegas de noche)', aro: 'Solo en zonas 1 a 4', balsa: 'Solo en zonas 1 a 3', beng: 3, coh: 0, fum: 0 },
-  { z: 6, d: 'Hasta 2 millas', chal: '100 N (luz si navegas de noche)', aro: 'Solo en zonas 1 a 4', balsa: 'Solo en zonas 1 a 3', beng: 3, coh: 0, fum: 0 },
+  { z: 5, d: 'Hasta 5 millas de un abrigo o playa accesible', chal: '100 N (luz si navegas de noche)', aro: 'Solo en zonas 1 a 4', balsa: 'Solo en zonas 1 a 3', beng: 3, coh: 0, fum: 0 },
+  { z: 6, d: 'Hasta 2 millas de un abrigo o playa accesible', chal: '100 N (luz si navegas de noche)', aro: 'Solo en zonas 1 a 4', balsa: 'Solo en zonas 1 a 3', beng: 3, coh: 0, fum: 0 },
   { z: 7, d: 'Aguas protegidas', chal: '100 N (luz si navegas de noche)', aro: 'Solo en zonas 1 a 4', balsa: 'Solo en zonas 1 a 3', beng: 0, coh: 0, fum: 0 },
 ];
 VIZ.zonas = {
@@ -2754,7 +2759,7 @@ VIZ.zonas = {
     g += `<text x="330" y="122" text-anchor="middle" font-size="8" fill="#fff" font-weight="700">millas</text>`;
     const filas = [['chal', 'Chalecos (uno por persona)', Z.chal], ['aro', 'Aro salvavidas', Z.aro], ['balsa', 'Balsa salvavidas', Z.balsa], ['beng', 'Bengalas de mano', Z.beng || 'No se exigen'], ['coh', 'Cohetes con paracaídas', Z.coh || 'No se exigen'], ['fum', 'Fumígenas flotantes', Z.fum || 'No se exigen'], ['boc', 'Bocina de niebla', 'Sí (todas las zonas)'], ['ref', 'Reflector de radar', 'Sí, si el casco no es metálico']];
     return `<svg viewBox="0 0 360 130" class="vz-scene" role="img" aria-label="Zonas de navegación">${g}</svg>
-<div class="vz-lee"><b>Zona ${Z.z}</b>: ${esc(Z.d)}${Z.z === 7 ? ' (puertos, radas, rías y bahías abrigadas)' : Z.z >= 2 && Z.z <= 6 ? ' de la costa' : ''}. Equipo que se exige:</div>
+<div class="vz-lee"><b>Zona ${Z.z}</b>: ${esc(Z.d)}${Z.z === 7 ? ' (puertos, radas, rías y bahías abrigadas)' : Z.z >= 2 && Z.z <= 4 ? ' de la costa' : ''}. Equipo que se exige a la embarcación (hasta dónde te deja ir tu título es otra cosa: lo fijan sus atribuciones):</div>
 <table class="vz-tab">${filas.map(([k, n, v]) => `<tr class="${st.foco && st.foco.split(',').includes(k) ? 'foco' : ''}"><td>${n}</td><td><b>${v}</b></td></tr>`).join('')}</table>
 <div class="vzbar">${[7, 6, 5, 4, 3, 2, 1].map(z => vzBtn('z', 'Zona ' + z, z === st.z, `data-k="${z}"`)).join('')}</div>`;
   },
@@ -2908,7 +2913,7 @@ VIZ.mobpasos = {
 };
 // hombre al agua: maniobras
 const MOB_CURVAS = {
-  anderson: { n: 'Curva de Anderson', d: 'Toda la caña a la banda por la que cayó la persona (aparta la popa y la hélice), una vuelta completa y de vuelta a ella. Rápida si se la ve.', p: 'M180 206L180 132C180 96 236 70 262 104C284 134 250 176 214 160C198 152 190 140 186 128' },
+  anderson: { n: 'Curva de Anderson', d: 'Todo el timón a la banda por la que cayó la persona: la proa cae hacia ella y la popa y la hélice se apartan. Con caña directa, la barra va al lado contrario. Una vuelta completa y de vuelta a ella. Rápida si se la ve.', p: 'M180 206L180 132C180 96 236 70 262 104C284 134 250 176 214 160C198 152 190 140 186 128' },
   boutakow: { n: 'Curva de Boutakow', d: 'Caer 70° hacia la banda de la caída y luego meter a la otra banda hasta el rumbo contrario, volviendo por la estela. Sirve si se ha perdido de vista o de noche.', p: 'M180 206L180 132L226 110C262 94 238 34 194 46C182 50 180 64 180 118' },
 };
 VIZ.mobcurva = {
@@ -2944,7 +2949,7 @@ VIZ.busqueda = {
 VIZ.rcp = {
   init: () => ({}),
   draw() {
-    return `<div class="vz-rcp"><div class="vz-rcp-n" data-rcp="n">30:2</div><div class="vz-rcp-t" data-rcp="t">30 compresiones en el centro del pecho y 2 insuflaciones, a un ritmo de 100 a 120 por minuto.</div></div>
+    return `<div class="vz-rcp"><div class="vz-rcp-n" data-rcp="n">30:2</div><div class="vz-rcp-t" data-rcp="t">30 compresiones en el centro del pecho y 2 insuflaciones, a un ritmo de 100 a 120 por minuto.</div></div><p class="small muted">Pide ayuda (canal 16 o 112) y sigue sus instrucciones. En un <b>ahogado</b>, la guía europea (ERC) indica empezar con <b>5 insuflaciones</b> de rescate. Es un esquema general: aprende la técnica en un curso con personal cualificado.</p>
 <div class="vzbar">${vzBtn('rcp', 'Empezar el ritmo', false, 'data-k="1"')}${vzBtn('rcp', 'Parar', false, 'data-k="0"')}</div><figcaption>Sigue el número: cada cambio es una compresión.</figcaption>`;
   },
   act(st, d, box) {
@@ -3778,26 +3783,29 @@ VIZ.playa = {
     } else {
       g += `<path d="M0 0H200V34Q100 44 0 34Z" fill="#EADBB4"/><path d="M200 0H360V20Q300 30 200 26Z" fill="#8C7A5E"/>`;
       g += `<path d="M0 34Q100 44 200 34V96Q100 104 0 96Z" fill="#9CCBEB" opacity=".75"/><path d="M200 26Q300 30 360 20V36Q300 46 200 42Z" fill="#9CCBEB" opacity=".75"/>`;
-      g += `<path d="M0 96Q100 104 200 96M200 42Q300 46 360 36" stroke="#FFD21E" stroke-width="2" stroke-dasharray="5 4" fill="none"/>`;
+      g += k === 'balizada' ? `<path d="M0 96Q100 104 200 96M200 42Q300 46 360 36" stroke="#FFD21E" stroke-width="2" fill="none"/>` + [20, 60, 100, 140, 180].map(x => `<circle cx="${x}" cy="${97 + Math.sin(x / 200 * Math.PI) * 4}" r="4" fill="#FFD21E" stroke="#8a6d00"/>`).join('') : `<path d="M0 96Q100 104 200 96M200 42Q300 46 360 36" stroke="#fff" stroke-width="1.6" stroke-dasharray="5 4" fill="none"/>`;
       g += `<text x="100" y="72" text-anchor="middle" font-size="11" font-weight="800" fill="#14324d">200 m en las playas</text><text x="290" y="60" text-anchor="middle" font-size="9" font-weight="800" fill="#14324d">50 m en el resto de la costa</text>`;
       g += `<text x="100" y="20" text-anchor="middle" font-size="9" font-weight="700" fill="#5a4a2a">playa</text>`;
       if (k === 'canal') {
         for (let y = 44; y <= 108; y += 16) g += `<circle cx="120" cy="${y}" r="3.6" fill="#FFD21E" stroke="#8a6d00"/><circle cx="160" cy="${y}" r="3.6" fill="#FFD21E" stroke="#8a6d00"/>`;
         g += `<g><g transform="rotate(-90)">${barcoCenit(40, 12, '#fff', false)}</g><animateMotion dur="5s" repeatCount="indefinite" path="M140 190V50" rotate="0"/></g>`;
         g += `<g transform="translate(250 150)"><circle r="20" fill="#fff" stroke="#C8102E" stroke-width="4"/><text y="5" text-anchor="middle" font-size="14" font-weight="800" fill="#1E2B38">3</text><text y="34" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">nudos máx.</text></g>`;
+      } else if (k === 'balizada') {
+        g += `<g transform="translate(60 150) rotate(-90)">${barcoCenit(50, 14, '#fff', false)}</g><g transform="translate(60 150)"><circle r="22" fill="none" stroke="#1B7A45" stroke-width="3"/></g>`;
+        g += `<g transform="translate(30 66) rotate(-60)">${barcoCenit(50, 14, '#fff', false)}</g><g transform="translate(30 66)"><path d="M-18 -18L18 18M18 -18L-18 18" stroke="#C8102E" stroke-width="4"/></g>`;
       } else {
         g += `<g transform="translate(60 150) rotate(-90)">${barcoCenit(50, 14, '#fff', false)}</g><g transform="translate(60 150)"><circle r="22" fill="none" stroke="#1B7A45" stroke-width="3"/></g>`;
-        g += `<g transform="translate(260 80) rotate(-60)">${barcoCenit(50, 14, '#fff', false)}</g><g transform="translate(260 80)"><path d="M-18 -18L18 18M18 -18L-18 18" stroke="#C8102E" stroke-width="4"/></g>`;
+        g += `<g transform="translate(30 66) rotate(-60)">${barcoCenit(40, 12, '#fff', false)}</g><g transform="translate(250 150)"><circle r="20" fill="#fff" stroke="#C8102E" stroke-width="4"/><text y="5" text-anchor="middle" font-size="14" font-weight="800" fill="#1E2B38">3</text><text y="34" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">nudos máx. en la franja</text></g>`;
       }
     }
-    const txt = k === 'bano' ? 'Donde las playas <b>no están balizadas</b>, la zona de baño es la franja de <b>200 m</b> en las playas y de <b>50 m</b> en el resto de la costa. Dentro no se navega ni a motor ni a vela, salvo por los canales balizados.' : k === 'canal' ? 'Para entrar o salir de la playa: por los <b>canales balizados</b> (boyas a ambos lados), perpendiculares a la costa y a velocidad muy reducida, normalmente <b>3 nudos como máximo</b>.' : 'El buceador se señaliza con una boya con la <b>bandera «A»</b> (blanca y azul, cola de golondrina). Las embarcaciones que no participan se mantienen a <b>al menos 50 m</b>, con velocidad mínima y máxima vigilancia; cerca de personas en el agua, motor en punto muerto.';
+    const txt = k === 'bano' ? 'Costa <b>sin balizar</b>: se entiende que la zona de baño es la franja de <b>200 m</b> en las playas y de <b>50 m</b> en el resto de la costa. Dentro se puede navegar, pero a <b>3 nudos como máximo</b> y con precaución. Puede haber además restricciones locales.' : k === 'balizada' ? 'Zona de baño <b>balizada</b> (boyas amarillas): <b>prohibido navegar</b> dentro con embarcaciones a motor o a vela. Solo se entra y se sale por los canales balizados.' : k === 'canal' ? 'Para entrar o salir de la playa: por los <b>canales balizados</b> (boyas a ambos lados), perpendiculares a la costa y a velocidad muy reducida, normalmente <b>3 nudos como máximo</b>.' : 'El buceador se señaliza con una boya con la <b>bandera «A»</b> (blanca y azul, cola de golondrina). Las embarcaciones que no participan se mantienen a <b>al menos 50 m</b>, con velocidad mínima y máxima vigilancia; cerca de personas en el agua, motor en punto muerto.';
     return `<svg viewBox="0 0 360 220" class="vz-scene" role="img" aria-label="Zona de baño">${g}</svg><div class="vz-lee">${txt}</div>
-<div class="vzbar">${vzBtn('k', 'Zona de baño', k === 'bano', 'data-k="bano"')}${vzBtn('k', 'Canal de acceso', k === 'canal', 'data-k="canal"')}${vzBtn('k', 'Buceadores', k === 'buceo', 'data-k="buceo"')}</div>`;
+<div class="vzbar">${vzBtn('k', 'Sin balizar', k === 'bano', 'data-k="bano"')}${vzBtn('k', 'Balizada', k === 'balizada', 'data-k="balizada"')}${vzBtn('k', 'Canal de acceso', k === 'canal', 'data-k="canal"')}${vzBtn('k', 'Buceadores', k === 'buceo', 'data-k="buceo"')}</div>`;
   },
   act(st, d) { if (d.vz === 'k') st.k = d.k; },
 };
 const DESCARGAS = {
-  sucias: { n: 'Aguas sucias', z: [['✕', 'Prohibido (salvo planta de tratamiento homologada, fuera de la zona 7)'], ['✓', 'Solo trituradas y desinfectadas'], ['✓', 'Sin tratar, poco a poco y navegando a 4 nudos o más']] },
+  sucias: { n: 'Aguas sucias', z: [['✕', 'Prohibido (salvo planta de tratamiento homologada, fuera de la zona 7)'], ['✓', 'Solo trituradas y desinfectadas'], ['✓', 'También sin triturar ni desinfectar']] },
   basuras: { n: 'Basuras (fuera de zonas especiales)', z: [['✕', 'Nada'], ['✓', 'Solo desechos de alimentos triturados (criba de 25 mm), en ruta'], ['✓', 'Desechos de alimentos, también sin triturar, en ruta']] },
   med: { n: 'Basuras en el Mediterráneo', z: [['✕', 'Nada'], ['✕', 'Nada'], ['✓', 'Solo desechos de alimentos triturados, en ruta']] },
 };
@@ -3808,10 +3816,10 @@ VIZ.descargas = {
     let g = `<rect width="360" height="120" fill="#2E6FA6"/><path d="M0 0H40V120H0Z" fill="#EADBB4"/><text x="20" y="64" text-anchor="middle" font-size="9" font-weight="700" fill="#5a4a2a" transform="rotate(-90 20 64)">TIERRA</text>`;
     D.z.forEach(([s, t], i) => { const ok = s === '✓'; g += `<rect x="${xs[i]}" y="0" width="${xs[i + 1] - xs[i]}" height="120" fill="${ok ? '#1B7A45' : '#C8102E'}" opacity="${ok ? .55 : .35}" stroke="#fff" stroke-width=".6"/><text x="${(xs[i] + xs[i + 1]) / 2}" y="60" text-anchor="middle" font-size="26" font-weight="800" fill="#fff">${s}</text>`; });
     g += `<text x="110" y="114" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">3 M</text><text x="230" y="114" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">12 M</text>`;
-    const rangos = ['Menos de 3 millas', 'De 3 a 12 millas', 'Más de 12 millas'];
+    const rangos = ['Hasta 3 millas', 'Más de 3 y hasta 12 millas', 'Más de 12 millas'];
     return `<svg viewBox="0 0 360 120" class="vz-scene" role="img" aria-label="${esc(D.n)}">${g}</svg>
 <table class="vz-tab">${D.z.map(([s, t], i) => `<tr><td>${rangos[i]}</td><td><b>${s} ${esc(t)}</b></td></tr>`).join('')}</table>
-<div class="vz-lee">${st.k === 'sucias' ? 'Prohibido descargarlas en aguas españolas, salvo en estos casos.' : 'Nunca: plásticos (bolsas, cabos y redes sintéticas), aceite de cocina ni el resto de basuras. Todo lo demás se guarda a bordo y se entrega en puerto.'}</div>
+<div class="vz-lee">${st.k === 'sucias' ? 'Prohibido descargarlas en aguas españolas, salvo en estos casos. Si salen de un <b>tanque de retención</b>, en cualquiera de ellos se descargan poco a poco, con el barco en ruta a <b>4 nudos o más</b>.' : 'Nunca: plásticos (bolsas, cabos y redes sintéticas), aceite de cocina ni el resto de basuras. Todo lo demás se guarda a bordo y se entrega en puerto.'}</div>
 <div class="vzbar">${Object.keys(DESCARGAS).map(k => vzBtn('k', DESCARGAS[k].n, k === st.k, `data-k="${k}"`)).join('')}</div>`;
   },
   act(st, d) { if (d.vz === 'k') st.k = d.k; },
@@ -3906,7 +3914,7 @@ VIZ.llegada = {
   init: () => ({ d: 10, v: 8, h: 10 }),
   draw(st) {
     const t = st.d / st.v, hh = Math.floor(t), mm = Math.round((t - hh) * 60), ll = st.h * 60 + Math.round(t * 60);
-    const hm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const hm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}${m >= 1440 ? ' del día siguiente' : ''}`;
     return `<div class="vz-calc"><div><span>Distancia</span><b>${st.d} M</b></div><div class="op">÷</div><div><span>Velocidad</span><b>${st.v} kn</b></div><div class="op">=</div><div class="vzres"><span>Tiempo</span><b>${hh} h ${mm} min</b></div></div>
 <div class="vz-lee"><b>Tiempo = distancia ÷ velocidad</b> = ${r1t(Math.round(t * 100) / 100)} h = ${hh} h ${mm} min. Hrb de salida ${hm(st.h * 60)} + ${hh} h ${mm} min = <b>llegada a las ${hm(ll)}</b>.</div>
 <label class="vz-sl">Distancia <input type="range" min="2" max="40" step="1" value="${st.d}" data-vzi="d"> ${st.d} M</label>
@@ -3955,6 +3963,7 @@ const DOS = {
   dd: ['Dos demoras', 'Las demoras simultáneas a dos faros se cruzan en tu situación.'],
   dist: ['Demora y distancia', 'La demora a un faro y su distancia (radar): la recta corta al círculo.'],
   ev: ['Enfilación y veril', 'Navegando por una enfilación, cuando la sonda marca el veril, estás en el cruce.'],
+  tr: ['Demoras no simultáneas', 'Tomas una demora, navegas un rato y tomas otra al mismo faro: se traslada la primera con el rumbo y la distancia navegados (línea discontinua → roja) y se corta con la segunda.'],
 };
 VIZ.doslineas = {
   init: () => ({ k: 'dd' }),
@@ -3963,11 +3972,18 @@ VIZ.doslineas = {
     let g = `<rect width="360" height="220" fill="#B9DCF2"/><path d="M0 0H360V40Q300 60 250 44Q200 30 170 56Q120 80 60 58Q30 50 0 64Z" fill="#EADBB4" stroke="#B9A16A"/>`;
     const faro = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-4 6L-2 -10H2L4 6Z" fill="#fff" stroke="#1E2B38"/><circle cy="-12" r="3.4" fill="#FFD21E" stroke="#1E2B38"/></g>`;
     const L = 'stroke="#C8102E" stroke-width="2.4" fill="none"', L2 = 'stroke="#0B4EA2" stroke-width="2.4" fill="none"';
-    if (st.k === 'dd') g += faro(90, 54) + faro(290, 40) + `<path d="M90 54L${P[0] + 50} ${P[1] + 55}" ${L}/><path d="M290 40L${P[0] - 40} ${P[1] + 100}" ${L2}/>`;
+    const por = (x, y, px, py, k, at) => `<path d="M${x} ${y}L${vzR(x + (px - x) * k)} ${vzR(y + (py - y) * k)}" ${at}/>`; // línea desde (x,y) que pasa por (px,py)
+    if (st.k === 'dd') g += faro(90, 54) + faro(290, 40) + por(90, 54, P[0], P[1], 1.45, L) + por(290, 40, P[0], P[1], 1.6, L2);
+    if (st.k === 'tr') {
+      const F = [150, 46], R = [70, 20], P1 = [P[0] - R[0], P[1] - R[1]];
+      g += faro(F[0], F[1]) + por(F[0], F[1], P1[0], P1[1], 1.5, 'stroke="#6B7785" stroke-width="1.8" stroke-dasharray="6 4" fill="none"');
+      g += por(F[0] + R[0], F[1] + R[1], P[0], P[1], 1.5, L) + por(F[0], F[1], P[0], P[1], 1.5, L2);
+      g += `<path d="M${P1[0]} ${P1[1]}L${P[0] - 6} ${P[1] - 2}" stroke="#1E2B38" stroke-width="1.8"/><circle cx="${P1[0]}" cy="${P1[1]}" r="3" fill="#6B7785"/><text x="${P1[0] - 6}" y="${P1[1] + 16}" font-size="9" font-weight="700" text-anchor="end">1.ª (estima)</text><text x="${(P1[0] + P[0]) / 2}" y="${(P1[1] + P[1]) / 2 + 14}" font-size="9" font-weight="700" text-anchor="middle">navegado</text>`;
+    }
     if (st.k === 'dist') { const r = Math.hypot(P[0] - 150, P[1] - 46); g += faro(150, 46) + `<path d="M150 46L${vzR(150 + (P[0] - 150) * 1.6)} ${vzR(46 + (P[1] - 46) * 1.6)}" ${L}/><circle cx="150" cy="46" r="${vzR(r)}" ${L2} stroke-dasharray="6 4"/>`; }
     if (st.k === 'ev') g += faro(110, 30) + `<g transform="translate(140 60)"><rect x="-4" y="-10" width="8" height="14" fill="#8C6235" stroke="#1E2B38"/></g><path d="M110 30L${P[0] + 40} ${P[1] + 50}" ${L}/><path d="M0 150Q100 120 200 140T360 128" ${L2}/><text x="20" y="140" font-size="10" font-weight="800" fill="#0B4EA2">20</text>`;
     g += `<circle cx="${P[0]}" cy="${P[1]}" r="9" fill="none" stroke="#1E2B38" stroke-width="2"/><circle cx="${P[0]}" cy="${P[1]}" r="3" fill="#1E2B38"/><text x="${P[0] + 12}" y="${P[1] - 8}" font-size="10" font-weight="800">situación</text>`;
-    return `<svg viewBox="0 0 360 220" class="vz-scene" role="img" aria-label="Situación por dos líneas">${g}</svg><div class="vz-lee"><b>${DOS[st.k][0]}</b>: ${DOS[st.k][1]} Las dos líneas tienen que tomarse <b>a la vez</b>.</div>
+    return `<svg viewBox="0 0 360 220" class="vz-scene" role="img" aria-label="Situación por dos líneas">${g}</svg><div class="vz-lee"><b>${DOS[st.k][0]}</b>: ${DOS[st.k][1]}${st.k === 'tr' ? '' : ' Las dos líneas tienen que tomarse <b>a la vez</b>.'}</div>
 <div class="vzbar">${Object.keys(DOS).map(k => vzBtn('k', DOS[k][0], k === st.k, `data-k="${k}"`)).join('')}</div>`;
   },
   act(st, d) { if (d.vz === 'k') st.k = d.k; },
@@ -4018,7 +4034,7 @@ VIZ.canal = {
     g += `<g><g transform="rotate(180)">${barquito('#C2410C', 1.4)}</g><animateMotion dur="6s" repeatCount="indefinite" path="M134 -10V230"/></g>`;
     g += `<text x="292" y="120" font-size="10" font-weight="800" fill="#5a4a2a" text-anchor="middle">tu</text><text x="292" y="133" font-size="10" font-weight="800" fill="#5a4a2a" text-anchor="middle">estribor</text>`;
     return `<svg viewBox="0 0 360 220" class="vz-scene" role="img" aria-label="Canal angosto">${g}</svg>
-<div class="vz-lee">En un canal angosto se navega <b>lo más cerca posible del límite que queda por estribor</b>. Los de menos de 20 m y los de vela no estorban a los que solo pueden navegar dentro del canal. No se fondea en él.</div>`;
+<div class="vz-lee">En un canal angosto, siempre que sea <b>seguro y factible</b>, se navega <b>lo más cerca posible del límite que queda por estribor</b>. Los de menos de 20 m y los de vela no estorban a los que solo pueden navegar dentro del canal. Se evita fondear en él <b>si las circunstancias lo permiten</b>.</div>`;
   },
 };
 // dispositivo de separación del tráfico
@@ -4033,7 +4049,7 @@ VIZ.dst = {
     if (st.k === 'seguir') g += `<g><g transform="rotate(90)">${barquito('#FFD21E', 1.3)}</g><animateMotion dur="6s" repeatCount="indefinite" path="M-10 172H370"/></g>`;
     else g += `<path d="M200 216V64" stroke="#FFD21E" stroke-width="2" stroke-dasharray="5 4"/><g><g transform="rotate(0)">${barquito('#FFD21E', 1.3)}</g><animateMotion dur="6s" repeatCount="indefinite" path="M200 216V64"/></g>`;
     return `<svg viewBox="0 0 360 220" class="vz-scene" role="img" aria-label="Dispositivo de separación del tráfico" data-n="${st.n}">${g}</svg>
-<div class="vz-lee">${st.k === 'seguir' ? 'Se navega por la vía <b>en el sentido general del tráfico</b>, lejos de la zona de separación, que queda por babor. Los de menos de 20 m pueden usar la <b>zona de navegación costera</b>.' : 'Si hay que cruzar una vía, se hace con un rumbo <b>lo más perpendicular posible</b> al tráfico. Los de menos de 20 m, los de vela y los de pesca no estorban a los que siguen la vía.'}</div>
+<div class="vz-lee">${st.k === 'seguir' ? 'Se navega por la vía <b>en el sentido general del tráfico</b>, apartado en lo posible de la línea o zona de separación (en este dibujo queda por babor, pero depende de cada dispositivo: míralo en la carta). Los de menos de 20 m pueden usar la <b>zona de navegación costera</b>.' : 'Si hay que cruzar una vía, se hace con un rumbo <b>lo más perpendicular posible</b> al tráfico. Los de menos de 20 m, los de vela y los de pesca no estorban a los que siguen la vía.'}</div>
 <div class="vzbar">${vzBtn('k', 'Seguir la vía', st.k === 'seguir', 'data-k="seguir"')}${vzBtn('k', 'Cruzarla', st.k === 'cruzar', 'data-k="cruzar"')}</div>`;
   },
   act(st, d) { if (d.vz === 'k') st.k = d.k; st.n++; },
@@ -4111,7 +4127,7 @@ VIZ.estabilidad = {
     const txt = tipo === 'estable' ? `<b style="color:var(--ok,#1B7A45)">Equilibrio estable</b>: M está por encima de G (KM > KG, GM positivo). El empuje (azul, en C) y el peso (rojo, en G) forman un par que <b>adriza</b> el barco.` : tipo === 'indiferente' ? `<b style="color:#B07D06">Equilibrio indiferente</b>: M coincide con G (GM = 0). No hay par: el barco <b>se queda escorado</b>.` : `<b style="color:var(--bad,#C8102E)">Equilibrio inestable</b>: M está por debajo de G (GM negativo). El par <b>escora más</b> el barco: puede volcar.`;
     return `<svg viewBox="0 0 360 215" class="vz-scene" role="img" aria-label="Estabilidad transversal">${g}</svg><div class="vz-lee">${txt} <span class="muted">(Brazo del par: ${brazo > 0 ? 'adrizante' : brazo < 0 ? 'escorante' : 'nulo'}.)</span></div>
 <label class="vz-sl">Pesos abajo <input type="range" min="0" max="3" step=".5" value="${st.kg}" data-vzi="kg"> Pesos arriba</label>
-<label class="vz-sl">Escora <input type="range" min="0" max="30" step="5" value="${st.esc}" data-vzi="esc"> ${st.esc}°</label>`;
+<label class="vz-sl">Escora <input type="range" min="0" max="15" step="5" value="${st.esc}" data-vzi="esc"> ${st.esc}°</label><p class="small muted">Modelo de estabilidad inicial (GM fijo): solo vale para escoras pequeñas, de unos 10-15° como mucho. A más escora, M se desplaza y hay que usar la curva de brazos adrizantes.</p>`;
   },
   act(st, d) { if (d.vz in st) st[d.vz] = +d.val; },
 };
@@ -4395,7 +4411,7 @@ VIZ.recta = {
       lee = `Dos rectas de altura <b>simultáneas</b> de astros con azimuts distintos se cortan en la <b>situación observada</b> (So). Cuanto más se acerque a 90° la diferencia de azimuts, mejor el corte. Si no son simultáneas, la primera se traslada con el rumbo y la distancia navegada entre las dos observaciones.`;
     } else {
       const da = st.da;
-      lee = `<b>Determinantes</b>: la situación de estima, el <b>azimut</b> (Zv) y la <b>diferencia de alturas</b> Δa = ao − ae = <b>${da > 0 ? '+' : ''}${da}′</b>. Desde la estima se lleva Δa millas sobre el azimut, <b>${da > 0 ? 'hacia el astro (ao mayor que ae: estamos más cerca de él)' : da < 0 ? 'en sentido contrario al astro (ao menor que ae: estamos más lejos)' : 'sin moverse (Δa = 0)'}</b>, y por ese punto, la <b>perpendicular al azimut</b>: la recta de altura.`;
+      lee = `<b>Determinantes</b>: la situación de estima, el <b>azimut</b> (Zv) y la <b>diferencia de alturas</b> Δa = av − ae (altura verdadera menos estimada) = <b>${da > 0 ? '+' : ''}${da}′</b>. Desde la estima se lleva Δa millas sobre el azimut, <b>${da > 0 ? 'hacia el astro (av mayor que ae: estamos más cerca de él)' : da < 0 ? 'en sentido contrario al astro (av menor que ae: estamos más lejos)' : 'sin moverse (Δa = 0)'}</b>, y por ese punto, la <b>perpendicular al azimut</b>: la recta de altura.`;
     }
     return `<svg viewBox="0 0 360 240" class="vz-scene" role="img" aria-label="Recta de altura">${g}</svg><div class="vz-lee">${lee}</div>
 <label class="vz-sl">Azimut <input type="range" min="0" max="359" step="1" value="${st.Z}" data-vzi="Z"> ${st.Z}°</label>
@@ -4684,7 +4700,7 @@ const FRASES = {
   radio: [['Stand by on VHF channel…', 'Quédese a la escucha en el canal… de VHF'], ['Mistake… correction…', 'Error… corrección…'], ['Repeat…', 'Repito…'], ['I will…', 'Lo haré… (respuesta afirmativa a una orden o recomendación)'], ['Say again', 'Repita'], ['Over', 'Cambio'], ['Out', 'Corto y fuera']],
   socorro: [['MAYDAY', 'Socorro: peligro grave e inminente'], ['PAN-PAN', 'Urgencia'], ['SECURITE', 'Seguridad'], ['We are on fire and require immediate assistance', 'Hay un incendio a bordo y necesitamos ayuda inmediata'], ['I am in danger of capsizing', 'Estoy en peligro de zozobrar'], ['I have a list to starboard', 'Tengo escora a estribor'], ['I am dragging anchor', 'Estoy garreando'], ['I will make a lee for your vessel', 'Haré socaire para su embarcación'], ['Keep sharp lookout for liferafts', 'Mantengan una vigilancia eficaz para balsas salvavidas']],
   amarre: [['Head line / stern line', 'Largo de proa / largo de popa'], ['Breast line', 'Través'], ['Spring', 'Esprín'], ['Let go', 'Largar'], ['Make fast', 'Hacer firme'], ['Slack away', 'Lascar seguido'], ['Hold on', 'Aguantar'], ['Heave on', 'Virar'], ['Single up', 'Dejar en sencillo']],
-  fondeo: [['Let go the anchor', 'Fondee el ancla'], ['Walk out the anchor', 'Apee el ancla (con el molinete)'], ['Walk back both anchors one and a half shackles', 'Vire ambas anclas un grillete y medio'], ['Heave up the anchor', 'Leve el ancla'], ['Shackle', 'Grillete (tramo de cadena)'], ['I have slipped my anchor', 'He filado la cadena por ojo'], ['Dragging anchor', 'Garreando']],
+  fondeo: [['Let go the anchor', 'Fondee el ancla'], ['Walk out the anchor', 'Apee el ancla (con el molinete)'], ['Walk back both anchors one and a half shackles', 'Lasque ambas anclas con el molinete grillete y medio (en Baleares, la plantilla dio «vire»)'], ['Heave up the anchor', 'Leve el ancla'], ['Shackle', 'Grillete (tramo de cadena)'], ['I have slipped my anchor', 'He filado la cadena por ojo'], ['Dragging anchor', 'Garreando']],
   avisos: [['Unlit derelict vessel adrift in vicinity…', 'Buque abandonado sin luz a la deriva en las proximidades de…'], ['Gunnery exercises… Wide berth requested', 'Ejercicios de tiro… Se ruega mantenerse alejado'], ['Dangerous wreck reported', 'Notificado un naufragio peligroso'], ['Diving operations in progress', 'Operaciones de buceo en curso'], ['Take notice of changes in the standing orders', 'Tomen nota de los cambios en las instrucciones vigentes'], ['You are running into danger', 'Se está acercando a un peligro'], ['Keep clear of…', 'Manténgase alejado de…']],
   tiempo: [['Gale', 'Temporal'], ['Squall', 'Turbonada'], ['Swell', 'Mar de fondo'], ['Drizzle', 'Llovizna'], ['Sleet', 'Aguanieve'], ['Blizzard', 'Ventisca'], ['Haze / mist / fog', 'Calima / neblina / niebla'], ['The wind is backing', 'El viento rola en sentido contrario a las agujas del reloj'], ['The wind is veering', 'El viento rola en el sentido de las agujas del reloj']],
   navegacion: [['Heading', 'Rumbo (de proa)'], ['Track', 'Trayectoria'], ['Course made good', 'Rumbo efectivo'], ['Leeway', 'Abatimiento'], ['Set and drift', 'Rumbo e intensidad de la corriente'], ['Bearing', 'Demora'], ['Dead reckoning position', 'Situación de estima'], ['Windward / leeward', 'Barlovento / sotavento'], ['Blind sectors', 'Sectores ciegos (radar)']],
@@ -5196,7 +5212,7 @@ VIEWS.cloze = {
 <div class="prog"><span>${S.i + 1}/${S.items.length}</span><div class="bar"><i style="width:${pct(S.i + (done ? 1 : 0), S.items.length)}%"></i></div><span>${S.ok} ✓</span></div>
 <div class="cloze">${it.c.s.replace('___', blank)}</div>
 <div class="chips">${it.order.map((oi, j) => {
-  let cls = ''; if (done) cls = j === it.ans ? 'ok' : j === it.pick ? 'bad' : 'dim';
+  let cls = ''; if (done) cls = esBuena(it, j) ? 'ok' : j === it.pick ? 'bad' : 'dim';
   return `<button class="opt ${cls}" data-act="clozeAns" data-j="${j}" ${done ? 'disabled' : ''}>${esc(it.c.o[oi])}</button>`;
 }).join('')}</div>
 ${done ? `<button class="btn wide" style="margin-top:14px" data-act="clozeNext">${S.i >= S.items.length - 1 ? 'Ver resultado' : 'Siguiente'}</button>` : ''}`;
@@ -5212,7 +5228,7 @@ ACT.clozeAns = d => {
   const it = S.items[S.i];
   if (it.pick != null) return;
   it.pick = +d.j;
-  if (it.pick === it.ans) { S.ok++; addXP(XP.cloze); } else buzz(70);
+  if (acierta(it)) { S.ok++; addXP(XP.cloze); } else buzz(70);
   rerender();
 };
 ACT.clozeNext = () => {
@@ -5225,7 +5241,7 @@ ACT.clozeNext = () => {
 };
 function clozeEnd(t) {
   const sc = pct(S.ok, S.items.length);
-  const missed = S.items.filter(it => it.pick !== it.ans);
+  const missed = S.items.filter(it => !acierta(it));
   return `<div class="result"><div class="flag pop">${flagSvg(sc >= 60 ? 'C' : 'N')}</div><h2>${sc >= 60 ? 'Cifras en la bitácora' : 'Hay que afinar'}</h2>
 <div class="big">${S.ok}<small>/${S.items.length}</small></div><p class="muted">${sc >= 60 ? 'Etapa superada.' : 'Necesitas un 60 % para superar la etapa.'}</p></div>
 ${missedList(missed.map(it => it.c.s.replace('___', `<b>${esc(it.c.o[it.c.a])}</b>`)))}
@@ -5236,7 +5252,7 @@ ${endButtons(t, sc >= 60 ? 'exam' : null, 'Examen del tema')}`;
 function optBtn(it, j, act, reveal) {
   const oi = it.order[j];
   let cls = '';
-  if (reveal) cls = j === it.ans ? 'ok' : j === it.pick ? 'bad' : 'dim';
+  if (reveal) cls = esBuena(it, j) ? 'ok' : j === it.pick ? 'bad' : 'dim';
   else if (it.pick === j) cls = 'sel';
   return `<button class="opt ${cls}" data-act="${act}" data-j="${j}" ${reveal ? 'disabled' : ''}><span class="l">${'ABCD'[j]}</span><span>${esc(it.q.o[oi])}</span></button>`;
 }
@@ -5246,7 +5262,7 @@ function qTag(q) {
 function learnQuiz() {
   const it = S.items[S.i];
   const done = it.pick != null;
-  const ok = done && it.pick === it.ans;
+  const ok = done && acierta(it);
   return `
 <div class="prog"><span>${S.i + 1}/${S.items.length}</span><div class="bar"><i style="width:${pct(S.i + (done ? 1 : 0), S.items.length)}%"></i></div><span>${S.ok} ✓</span></div>
 <div class="qmeta">${qTag(it.q)}<span class="tag off">Tema ${it.q.t}</span></div>
@@ -5266,7 +5282,7 @@ ACT.qAns = d => {
   const it = S.items[S.i];
   if (it.pick != null) return;
   it.pick = +d.j;
-  const ok = it.pick === it.ans;
+  const ok = acierta(it);
   if (ok) S.ok++; else buzz(70);
   leitner(it.q.id, ok);
   if (S.kind === 'review') P.st.rev++;
@@ -5283,7 +5299,7 @@ ACT.qNext = () => {
   render(true);
 };
 function quizReview(items) {
-  const bad = items.filter(it => it.pick !== it.ans);
+  const bad = items.filter(it => !acierta(it));
   if (!bad.length) return '';
   return `<div class="label">Repasa tus fallos</div>` + bad.map(it => `<div class="panel"><div class="qmeta" style="margin-top:0">${qTag(it.q)}</div>${avisoHtml(it.q)}<p class="q" style="font-size:15.5px">${esc(it.q.q)}</p>${figHtml(it.q)}
 <p class="small" style="margin:0 0 6px">${it.pick != null ? `<span style="color:var(--bad)">Tu respuesta: ${esc(it.q.o[it.order[it.pick]])}</span><br>` : '<span class="muted">Sin responder</span><br>'}<span style="color:var(--ok)"><b>Correcta: ${esc(it.q.o[it.q.a])}</b></span></p>
@@ -5327,7 +5343,7 @@ function examEnd(t) {
 <div class="big">${S.ok}<small>/${S.items.length}</small></div>
 <div class="stars" style="margin-top:6px">${starsHtml(S.st)}</div>
 <span class="verdict ${pass ? 'ok' : 'bad'}">${sc} %</span>
-<p class="muted">${pass ? 'Más del 60 %, como en el examen real.' : `Necesitas un 60 % (${EXAM.pass} de ${EXAM.questions} en el examen real). Repasa los fallos y vuelve a intentarlo.`}</p></div>
+<p class="muted">${pass ? 'Tema superado: 60 % o más (es el umbral de la app para dar el tema por aprobado, no el criterio del examen real).' : `Necesitas un 60 % para dar el tema por aprobado en la app. Repasa los fallos y vuelve a intentarlo.`}</p></div>
 ${quizReview(S.items)}
 <div class="stack" style="margin-top:16px">${pass && nextT ? `<button class="btn wide" data-act="topicJump" data-t="${nextT}">Siguiente tema: ${esc(TOPIC[nextT].title)}</button>` : ''}
 ${pass && !nextT ? '<button class="btn wide" data-act="tab" data-v="simMenu">Haz un examen oficial completo</button>' : ''}
@@ -5385,7 +5401,7 @@ ${reps.map(r => {
   const y = r.fecha ? String(r.fecha).slice(0, 4) : null;
   const cab = y && y !== anio ? `<div class="label small">${(anio = y)}</div>` : '';
   const b = simBest(r.conv);
-  return cab + `<button class="stage ${simDone(r.conv) ? 'done' : ''}" data-act="go" data-v="sim" data-c="${r.conv}"><span class="n" style="font-size:12px;font-style:normal;font-family:var(--f-mono)">${simDone(r.conv) ? '✓' : esc(r.short || r.name.slice(0, 3))}</span><span class="grow"><b>${esc(r.titulo || r.name)}</b><span class="s">${r.test ? `Test 0${r.test} · ` : r.sub ? esc(r.sub) + ' · ' : ''}${r.ids.length} preguntas${r.ids.length < EXAM.questions ? ' (sin las anuladas)' : ''}${(n => n ? ` · <span class="avc">${n} con aviso</span>` : '')(r.ids.filter(id => QBY[id] && QBY[id].av && QBY[id].av.n !== 'fuera').length)}${b != null ? ` · mejor ${b}/${r.ids.length}` : ''}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
+  return cab + `<button class="stage ${simDone(r.conv) ? 'done' : ''}" data-act="go" data-v="sim" data-c="${r.conv}"><span class="n" style="font-size:12px;font-style:normal;font-family:var(--f-mono)">${simDone(r.conv) ? '✓' : esc(r.short || r.name.slice(0, 3))}</span><span class="grow"><b>${esc(r.titulo || r.name)}</b><span class="s">${r.test ? `Test 0${r.test} · ` : r.sub ? esc(r.sub) + ' · ' : ''}${r.ids.length} preguntas${r.ids.length < EXAM.questions ? ` (selección: faltan ${EXAM.questions - r.ids.length}, anuladas o no extraídas)` : ''}${(n => n ? ` · <span class="avc">${n} con aviso</span>` : '')(r.ids.filter(id => QBY[id] && QBY[id].av && QBY[id].av.n !== 'fuera').length)}${b != null ? ` · mejor ${b}/${r.ids.length}` : ''}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
 }).join('')}
 <div class="label">Historial</div>
 ${hist.length ? `<div class="panel"><ul class="list">${hist.map(s => `<li><span class="grow"><b>${s.m === 'sim' ? 'Simulacro' : 'Examen ' + esc(convName(s.m))}</b><br><span class="small muted">${fmtDate(s.d, { day: 'numeric', month: 'short' })} · ${Math.round(s.sec / 60)} min</span></span><span class="mono">${s.s}/${s.n}</span><span class="tag ${simApto(s) ? 'ok' : 'off'}">${simApto(s) ? 'Apto' : 'No apto'}</span></li>`).join('')}</ul></div>` : '<p class="muted small">Todavía no has hecho ningún simulacro.</p>'}`;
@@ -5416,7 +5432,7 @@ function simIntro(p) {
 <div class="row" style="margin-top:14px"><span class="grow">Corrección</span><div class="seg" role="group" aria-label="Corrección">${[[1, 'Al momento'], [0, 'Al entregar']].map(([k, n]) => `<button class="${!!P.instant === !!k ? 'on' : ''}" data-act="simMode" data-k="${k}" aria-pressed="${!!P.instant === !!k}">${n}</button>`).join('')}</div></div>
 <button class="btn mag wide" style="margin-top:16px" data-act="simStart">Zarpar</button>`;
 }
-ACT.simCcaa = d => { if (miCcaa()) { S.ccVer = d.k; rerender(); return; } P.ccaa = d.k; save(); if (typeof aplicarConvocatoria === 'function') aplicarConvocatoria(); rerender(); };
+ACT.simCcaa = d => { if (P.ccaa) { S.ccVer = d.k; rerender(); return; } P.ccaa = d.k; save(); if (typeof aplicarConvocatoria === 'function') aplicarConvocatoria(); rerender(); };
 ACT.simOtras = () => { S.ccOtras = true; rerender(); };
 ACT.simMode = d => { P.instant = d.k === '1'; save(); rerender(); };
 ACT.simStart = () => {
@@ -5440,7 +5456,7 @@ function simQuestion() {
   const n = S.items.length;
   const answered = S.items.filter(x => x.pick != null).length;
   const shown = S.inst && it.pick != null;
-  const good = shown && it.pick === it.ans;
+  const good = shown && acierta(it);
   return `
 <div class="prog"><span>${S.i + 1}/${n}</span><div class="bar"><i style="width:${pct(answered, n)}%"></i></div><span>${answered} resp.</span></div>
 ${avisoHtml(it.q)}<p class="q" style="margin-top:14px">${esc(it.q.q)}</p>${figHtml(it.q)}
@@ -5448,16 +5464,16 @@ ${it.order.map((_, j) => optBtn(it, j, 'simPick', shown)).join('')}
 ${shown ? `<div class="fb ${good ? '' : 'bad'}" id="fb" aria-live="polite"><span class="h">${good ? 'Correcto' : `Incorrecto · la buena es la ${'ABCD'[it.ans]}`}</span>${it.q.e || ''}</div>` : ''}
 <div class="btnrow"><button class="btn ghost" data-act="simPrev" ${S.i === 0 ? 'disabled' : ''}>Anterior</button><button class="btn" data-act="simNext" ${S.i === n - 1 ? 'disabled' : ''}>Siguiente</button></div>
 <div class="label">Hoja de respuestas</div>
-<div class="qgrid">${S.items.map((x, k) => `<button class="${x.pick == null ? '' : !S.inst ? 'ans' : x.pick === x.ans ? 'ok' : 'bad'} ${k === S.i ? 'cur' : ''}${avCls(x.q)}" data-act="simJump" data-k="${k}" aria-label="Pregunta ${k + 1}${x.pick != null ? ', respondida' : ''}">${k + 1}</button>`).join('')}</div>
+<div class="qgrid">${S.items.map((x, k) => `<button class="${x.pick == null ? '' : !S.inst ? 'ans' : acierta(x) ? 'ok' : 'bad'} ${k === S.i ? 'cur' : ''}${avCls(x.q)}" data-act="simJump" data-k="${k}" aria-label="Pregunta ${k + 1}${x.pick != null ? ', respondida' : ''}">${k + 1}</button>`).join('')}</div>
 <button class="btn mag wide" data-act="simAsk">Entregar examen</button>
-<p class="small muted" style="text-align:center">${S.inst ? `Llevas ${S.items.filter(x => x.pick != null && x.pick === x.ans).length} de ${answered} acertadas. Con corrección al momento la respuesta no se puede cambiar.` : 'Toca otra vez una respuesta marcada para dejarla en blanco.'}</p>`;
+<p class="small muted" style="text-align:center">${S.inst ? `Llevas ${S.items.filter(x => x.pick != null && acierta(x)).length} de ${answered} acertadas. Con corrección al momento la respuesta no se puede cambiar.` : 'Toca otra vez una respuesta marcada para dejarla en blanco.'}</p>`;
 }
 ACT.simPick = d => {
   const it = S.items[S.i]; const j = +d.j;
   if (S.inst) {
     if (it.pick != null) return;
     it.pick = j;
-    if (j !== it.ans) buzz(70);
+    if (!esBuena(it, j)) buzz(70);
     rerender();
     const fb = document.getElementById('fb');
     if (fb && fb.getBoundingClientRect().bottom > window.innerHeight) fb.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -5481,7 +5497,7 @@ function simSubmit(auto) {
   let ok = 0;
   const byT = {};
   S.items.forEach(it => {
-    const good = it.pick === it.ans;
+    const good = acierta(it);
     if (good) ok++;
     leitner(it.q.id, good);
     const b = byT[it.q.t] || (byT[it.q.t] = [0, 0]);
@@ -5491,8 +5507,8 @@ function simSubmit(auto) {
   const ex = examApto(S.items);
   P.sims.push({ d: dayKey(), m: S.conv || 'sim', s: ok, n, sec: secs, ap: ex.ap ? 1 : 0 });
   if (P.sims.length > 80) P.sims = P.sims.slice(-80);
-  const firstBad = S.items.findIndex(it => it.pick !== it.ans);
-  S.res = { ok, n, secs, byT, auto, ap: ex.ap, lim: ex.lim };
+  const firstBad = S.items.findIndex(it => !acierta(it));
+  S.res = { ok, n, secs, byT, auto, ap: ex.ap, lim: ex.lim, mod: ex.mod, completo: ex.completo };
   S.ri = firstBad < 0 ? 0 : firstBad;
   addXP(ok * XP.sim, 'examen');
   if (ex.ap) {
@@ -5511,9 +5527,11 @@ function simResult(p) {
   return `<div class="result"><div class="flag pop">${flagSvg(pass ? 'C' : 'N')}</div><h2>${pass ? 'Travesía completada' : 'Esta vez, no'}</h2>
 <div class="big">${r.ok}<small>/${r.n}</small></div><span class="verdict ${pass ? 'ok' : 'bad'}">${pass ? 'APTO' : 'NO APTO'}</span>
 <p class="muted">${r.auto ? 'Se acabó el tiempo. ' : ''}Tiempo: ${Math.floor(r.secs / 60)} min ${r.secs % 60} s. ${pass ? `Margen de ${plural(r.ok - EXAM.pass, 'acierto', 'aciertos')} sobre el aprobado.` : r.ok >= EXAM.pass ? 'Tienes los aciertos, pero te pasaste de fallos en ' + (r.lim || []).filter(l => !l.ok).map(l => l.n.toLowerCase()).join(' y ') + '.' : `Te faltaron ${plural(EXAM.pass - r.ok, 'acierto', 'aciertos')}.`}</p></div>
+${r.completo === false ? `<div class="aviso ojo" role="note"><span class="ic">i</span><span>Este examen tiene ${r.n} preguntas de ${EXAM.questions}: es una <b>selección histórica</b>, no una réplica completa, así que no da un apto oficial.</span></div>` : ''}
+${(r.mod || []).length && !pass ? `<div class="panel"><b>Aprobado por módulos</b><p class="small muted" style="margin:4px 0 8px">Aunque no llegues al total, un módulo aprobado se conserva en las dos convocatorias siguientes de la misma administración.</p><ul class="list">${r.mod.map(m => `<li><span class="grow small"><b>${esc(m.n)}</b> (${m.minutes} min) · ${m.mats.map(x => `${esc(x.n)}: ${x.mal} mal de ${x.total} (máx. ${x.max})`).join(' · ')}</span><span class="tag ${m.ok ? 'ok' : 'off'}">${m.ok ? 'Aprobado' : 'No'}</span></li>`).join('')}</ul></div>` : ''}
 ${(r.lim || []).length ? `<div class="panel"><ul class="list">${r.lim.map(l => `<li><span class="grow small"><b>${esc(l.n)}</b> · máximo ${plural(l.max, 'fallo', 'fallos')}</span><span class="mono">${l.mal} mal de ${l.total}</span><span class="tag ${l.ok ? 'ok' : 'off'}">${l.ok ? 'Bien' : 'Te pasas'}</span></li>`).join('')}</ul></div>` : ''}
 <div class="label">Corrección · toca una casilla</div>
-<div class="qgrid">${S.items.map((x, k) => `<button class="${x.pick == null ? 'blank' : x.pick === x.ans ? 'ok' : 'bad'} ${k === S.ri ? 'cur' : ''}${avCls(x.q)}" data-act="simSee" data-k="${k}" aria-label="Pregunta ${k + 1}">${k + 1}</button>`).join('')}</div>
+<div class="qgrid">${S.items.map((x, k) => `<button class="${x.pick == null ? 'blank' : acierta(x) ? 'ok' : 'bad'} ${k === S.ri ? 'cur' : ''}${avCls(x.q)}" data-act="simSee" data-k="${k}" aria-label="Pregunta ${k + 1}">${k + 1}</button>`).join('')}</div>
 <div class="panel"><div class="qmeta" style="margin-top:0"><span class="tag off">Pregunta ${S.ri + 1}</span>${qTag(it.q)}<span class="tag off">Tema ${it.q.t}</span>${it.pick == null ? '<span class="tag warn">En blanco</span>' : ''}</div>
 ${avisoHtml(it.q)}<p class="q">${esc(it.q.q)}</p>${figHtml(it.q)}${it.order.map((_, j) => optBtn(it, j, 'noop', true)).join('')}
 <div class="small muted">${it.q.e || ''}</div>${qTools(it.q)}</div>
@@ -5663,7 +5681,7 @@ const NV = (() => {
   const fPos = p => `l = ${fLat(p.lat)} · L = ${fLon(p.lon)}`;
   const fMi = d => `${(Math.round(d * 10) / 10).toFixed(1).replace('.', ',')} millas`;
   const fKn = v => `${(Math.round(v * 10) / 10).toFixed(1).replace('.', ',')} nudos`;
-  const fH = min => { min = ((Math.round(min) % 1440) + 1440) % 1440; return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`; };
+  const fH = min => { const r = Math.round(min), dia = Math.floor(r / 1440); min = ((r % 1440) + 1440) % 1440; return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}${dia > 0 ? ' del día siguiente' : dia < 0 ? ' del día anterior' : ''}`; }; // al cruzar medianoche se dice el día
   // corrección con signo: + NE (este), − NW (oeste)
   const fC = c => (c === 0 ? '0º' : `${Math.abs(Math.round(c * 10) / 10).toString().replace('.', ',')}º ${c > 0 ? 'NE' : 'NW'}`);
   const fS = c => (c === 0 ? '0º' : `${c > 0 ? '+' : '−'}${Math.abs(c)}º`);
@@ -6429,7 +6447,7 @@ const TIPOS = {
       const pasos = [
         PASO.situar(a, 'A'),
         PASO.ct(c),
-        { txt: `Rumbo verdadero: Rv = Ra + Ct = ${NV.g3(ra)} ${c.ct >= 0 ? '+' : '−'} ${Math.abs(c.ct)}º = <b>${NV.g3(rv)}</b>. Distancia navegada: ${v} nudos × ${mins} min = ${v} × ${String(r1(mins / 60)).replace('.', ',')} h = <b>${NV.fMi(d)}</b>.`, run: async () => {} },
+        { txt: `Rumbo verdadero: Rv = Ra + Ct = ${NV.g3(ra)} ${c.ct >= 0 ? '+' : '−'} ${Math.abs(c.ct)}º = <b>${NV.g3(rv)}</b>. Distancia navegada: ${v} nudos × ${mins} min = ${v} × ${mins}/60 h = <b>${NV.fMi(d)}</b> (se redondea solo al final).`, run: async () => {} },
         { txt: `Trazamos el rumbo verdadero desde A con el transportador y la regla.`, run: async C => { await C.encuadra([a, b], 3); await C.transportador(a, rv); await C.quitaTransp(); await C.linea(a, NV.dest(a, rv, d * 1.2), { cls: 'rv', label: `Rv ${NV.g3(rv)}`, at: 0.4 }); } },
         { txt: `Abrimos el compás ${NV.fMi(d)} en la escala de latitudes y lo llevamos sobre el rumbo desde A.`, run: async C => { await C.compas(a, d, rv - 15, rv + 15); } },
         PASO.leerFinal(redP(b), 'Se', `Ese punto es la situación estimada. Con la escuadra la llevamos a las escalas del margen: <b>${fmtPos(redP(b))}</b>.`),
@@ -6602,7 +6620,7 @@ Object.assign(TIPOS, {
         { txt: `Rv = Ra + Ct = ${NV.g3(ra)} ${c.ct >= 0 ? '+' : '−'} ${Math.abs(c.ct)}º = <b>${NV.g3(rv)}</b>.`, run: async () => {} },
         { txt: `El viento viene del ${NV.g3(w)}: nos entra por <b>${porEr ? 'estribor' : 'babor'}</b>, así que nos empuja hacia ${porEr ? 'babor' : 'estribor'}. Abatir a ${porEr ? 'babor <b>resta</b>' : 'estribor <b>suma</b>'}: rumbo de superficie Rs = ${NV.g3(rv)} ${porEr ? '−' : '+'} ${abt}º = <b>${NV.g3(rs)}</b>.`,
           run: async C => { await C.encuadra([a, b], 3); await C.vector(NV.dest(a, w, 4), NV.dest(a, w, 1.2), { cls: 'cor', label: `Viento ${NV.g3(w)}`, at: 0.3 }); await C.linea(a, NV.dest(a, rv, d), { cls: 'aux', dash: '5 4', label: `Rv ${NV.g3(rv)}`, at: 0.8 }); } },
-        { txt: `Trazamos el Rs desde A y llevamos encima la distancia navegada: ${v} nudos × ${mins / 60} h = <b>${NV.fMi(d)}</b>.`, run: async C => { await C.transportador(a, rs); await C.quitaTransp(); await C.linea(a, NV.dest(a, rs, d * 1.15), { cls: 'rv', label: `Rs ${NV.g3(rs)}`, at: 0.5 }); await C.compas(a, d, rs - 12, rs + 12); } },
+        { txt: `Trazamos el Rs desde A y llevamos encima la distancia navegada: ${v} nudos × ${mins}/60 h = <b>${NV.fMi(d)}</b> (se redondea solo al final).`, run: async C => { await C.transportador(a, rs); await C.quitaTransp(); await C.linea(a, NV.dest(a, rs, d * 1.15), { cls: 'rv', label: `Rs ${NV.g3(rs)}`, at: 0.5 }); await C.compas(a, d, rs - 12, rs + 12); } },
         PASO.leerFinal(redP(b), 'Se', `Situación estimada a las ${NV.fH(hrb + mins)}: <b>${fmtPos(redP(b))}</b>.`),
       ];
       return { q, o, pasos, foco: [a, b] };
@@ -6635,7 +6653,7 @@ Object.assign(TIPOS, {
       const PU = [['Algeciras', 0.25, 0.9], ['Tarifa', 0.35, 1.5], ['Ceuta', 0.25, 0.95], ['Barbate', 0.6, 2.4], ['Cádiz', 0.7, 3.0], ['Puerto de Santa María', 0.75, 3.0], ['Chipiona', 0.8, 3.2]];
       const [pu, bmMax, pmMax] = pick(PU);
       const pm = r => Math.round((pmMax * rnd(0.7, 1)) * 100) / 100, bm = () => Math.round(bmMax * rnd(0.2, 1.4) * 100) / 100;
-      let t0 = rint(0, 5) * 60 + rint(0, 59); const empiezaPM = Math.random() < 0.5;
+      let t0 = rint(0, 4) * 60 + rint(0, 59); const empiezaPM = Math.random() < 0.5;
       const filas = [];
       for (let i = 0; i < 4; i++) { const esPM = (i % 2 === 0) === empiezaPM; filas.push({ h: t0, pm: esPM, a: esPM ? pm() : bm() }); t0 += 6 * 60 + rint(5, 20); }
       const cual = pick([0, 1, 2, 3]), f = filas[cual], P = pick([983, 990, 996, 1003, 1008, 1013, 1018, 1023, 1028]), sc = r1(rnd(2, 8));
@@ -6805,8 +6823,11 @@ function cartaTema() {
 // peso de cada tipo en la parte de carta de los exámenes oficiales (UT11)
 const PESO_EXAMEN = { ct: 8, dosDemoras: 20, marcaciones: 8, demoraDist: 6, enfilacion: 9, estima: 8, viento: 3, rumboDist: 12, pasoDist: 7, corrEfectivo: 3, corrDar: 3, calcCorriente: 2, mareas: 11 };
 const N_EXAMEN = ((DATA.exam || {}).units || []).find(u => /carta/i.test(u.n)) || { q: 4, max: 2 };
+// la UT11 del PER pide la carta sin viento ni corriente: abatimiento y corrientes quedan como ampliación
+const AMPLIACION = new Set(['viento', 'corrEfectivo', 'corrDar', 'calcCorriente']);
+const esPER = () => CURSO.id === 'per', perfilPropio = () => !CURSO.id || CURSO.id === 'per'; // el PY aún no tiene un perfil contrastado con sus exámenes
 function serieExamen() {
-  const out = [], quedan = Object.assign({}, PESO_EXAMEN);
+  const out = [], quedan = Object.fromEntries(Object.entries(PESO_EXAMEN).filter(([k]) => !(esPER() && AMPLIACION.has(k))));
   while (out.length < (N_EXAMEN.q || 4)) {
     const tot = Object.values(quedan).reduce((a, b) => a + b, 0); let r = Math.random() * tot, k;
     for (k in quedan) { r -= quedan[k]; if (r <= 0) break; }
@@ -6838,9 +6859,9 @@ ACT.cVolverRes = () => { S.ver = null; S.pasos = null; S.ej = null; rerender(); 
 function cartaMenu() {
   const st = P.carta || {}, ex = st.examen;
   return `<p class="small muted" style="margin:0 0 10px">Ejercicios sobre la carta del Estrecho, generados al azar: cada vez son distintos. Resuélvelos tú con el <b>transportador, la regla, el compás y el lápiz</b>; y si te atascas, mira la solución <b>paso a paso</b>, con cada línea trazada delante de ti.</p>
-<button class="stage tema" data-act="go" data-v="carta" data-k="examen"><span class="n">★</span><span class="grow"><b>Como en el examen</b><span class="s">${N_EXAMEN.q || 4} ejercicios al azar, con los tipos que más salen en los exámenes oficiales. Sin ver si aciertas hasta el final; apto con ${N_EXAMEN.max != null ? N_EXAMEN.max : 2} fallos como máximo${ex && ex.n ? ` · llevas ${ex.ap} de ${ex.n} aptos` : ''}</span></span><span class="muted" aria-hidden="true">›</span></button>
+<button class="stage tema" data-act="go" data-v="carta" data-k="examen"><span class="n">★</span><span class="grow"><b>${perfilPropio() ? 'Como en el examen' : 'Práctica variada'}</b><span class="s">${N_EXAMEN.q || 4} ejercicios al azar, ${perfilPropio() ? 'con los tipos que más salen en los exámenes oficiales' : 'de todos los tipos (aún no es un perfil contrastado con los exámenes de este título)'}. Sin ver si aciertas hasta el final; apto con ${N_EXAMEN.max != null ? N_EXAMEN.max : 2} fallos como máximo${ex && ex.n ? ` · llevas ${ex.ap} de ${ex.n} aptos` : ''}</span></span><span class="muted" aria-hidden="true">›</span></button>
 <div class="label">Por tipo</div>
-${ORDEN_TIPOS.map((k, i) => { const x = st[k] || {}; return `<button class="stage ${x.ok >= 3 ? 'done' : ''}" data-act="go" data-v="carta" data-k="${k}"><span class="n">${x.ok >= 3 ? '✓' : i + 1}</span><span class="grow"><b>${TIPOS[k].n}</b><span class="s">${TIPOS[k].d}${x.n ? ` · ${x.ok} de ${x.n} bien` : ''}</span></span><span class="muted" aria-hidden="true">›</span></button>`; }).join('')}
+${ORDEN_TIPOS.map((k, i) => { const x = st[k] || {}; return `<button class="stage ${x.ok >= 3 ? 'done' : ''}" data-act="go" data-v="carta" data-k="${k}"><span class="n">${x.ok >= 3 ? '✓' : i + 1}</span><span class="grow"><b>${TIPOS[k].n}</b><span class="s">${TIPOS[k].d}${esPER() && AMPLIACION.has(k) ? ' · <b>Ampliación</b>: fuera del programa de la UT11' : ''}${x.n ? ` · ${x.ok} de ${x.n} bien` : ''}</span></span><span class="muted" aria-hidden="true">›</span></button>`; }).join('')}
 <div class="label">Herramientas</div>
 <button class="stage" data-act="go" data-v="carta" data-k="libre"><span class="n">✎</span><span class="grow"><b>Carta libre</b><span class="s">Toca dos puntos y mide rumbo y distancia</span></span><span class="muted" aria-hidden="true">›</span></button>
 <p class="small muted" style="margin-top:14px">${esc(CARTA.fuente)}</p>`;
@@ -7152,7 +7173,7 @@ function debiles(k) {
 function chipTxt() { return `Nota ≈ ${notaEstimada().v}/${EXAM.questions}`; }
 function notaTexto(ne) {
   if (ne.resp < 25) return 'Estimación provisional: se afina a medida que respondes preguntas.';
-  if (ne.v >= EXAM.pass) return `Hoy aprobarías, con ${plural(ne.v - EXAM.pass, 'acierto', 'aciertos')} de margen.`;
+  if (ne.v >= EXAM.pass) return `Estimación de aciertos: superas el total de ${EXAM.pass} con ${plural(ne.v - EXAM.pass, 'acierto', 'aciertos')} de margen${EXAM.blocks || EXAM.modulos ? ', pero el examen tiene además mínimos por bloque: compruébalos en un simulacro completo' : ''}.`;
   return `Te faltan unos ${plural(EXAM.pass - ne.v, 'acierto', 'aciertos')} para el ${EXAM.pass}.`;
 }
 
@@ -7309,10 +7330,10 @@ VIEWS.nivel = {
     if (S.end) {
       if (!S.saved) { S.saved = true; P.nivel = { d: dayKey(), ok: S.ok, n: S.items.length }; save(); }
       const ne = notaEstimada();
-      const mal = S.items.filter(x => x.pick !== x.ans).map(x => x.q.t);
+      const mal = S.items.filter(x => !acierta(x)).map(x => x.q.t);
       return `<div class="result"><div class="flag pop">${flagSvg('C')}</div><h2>Ya sabes de dónde partes</h2>
 <div class="big">${S.ok}<small>/${S.items.length}</small></div><p class="muted">Nota estimada ahora: <b>≈ ${ne.v}/${EXAM.questions}</b>. ${notaTexto(ne)}</p></div>
-<div class="panel"><ul class="list" style="margin:-6px 0">${S.items.map(x => `<li><span class="fl">${topicFlag(x.q.t)}</span><span class="grow small"><b>${x.q.t}.</b> ${esc(TOPIC[x.q.t].title)}</span><span class="mono" style="color:var(${x.pick === x.ans ? '--ok' : '--bad'})">${x.pick === x.ans ? 'Bien' : 'Mal'}</span></li>`).join('')}</ul></div>
+<div class="panel"><ul class="list" style="margin:-6px 0">${S.items.map(x => `<li><span class="fl">${topicFlag(x.q.t)}</span><span class="grow small"><b>${x.q.t}.</b> ${esc(TOPIC[x.q.t].title)}</span><span class="mono" style="color:var(${acierta(x) ? '--ok' : '--bad'})">${acierta(x) ? 'Bien' : 'Mal'}</span></li>`).join('')}</ul></div>
 ${mal.length ? `<p class="small muted">Los temas en «Mal» son por donde más nota puedes ganar. Los verás en «Lo que más nota te resta», en la portada.</p>` : ''}
 ${quizReview(S.items)}
 <div class="stack" style="margin-top:16px">${P.plan ? '' : '<button class="btn wide" data-act="go" data-v="plan">Poner la fecha de mi examen</button>'}<button class="btn ${P.plan ? '' : 'ghost'} wide" data-act="tab" data-v="home">Ir a mi sesión de hoy</button></div>`;
@@ -7686,11 +7707,11 @@ const convFutura = c => keyToNum(c.fecha_fin || c.fecha) >= today();
 function convAdmins() { return [...new Set(CONV.filter(convFutura).map(c => c.admin))]; }
 /** La convocatoria que manda en la portada: la próxima de la comunidad del alumno (o la única que haya). */
 function convElegida() {
-  const fut = CONV.filter(convFutura);
-  if (!fut.length) return null;
-  const ad = convAdmins();
-  const mia = P && P.ccaa && ad.includes(P.ccaa) ? P.ccaa : ad.length === 1 ? ad[0] : null;
-  return mia ? fut.find(c => c.admin === mia) : null;
+  // solo la de la administración del alumno: nunca la de otra comunidad aunque sea la única publicada
+  const mia = (CURSO.id || 'pper') === 'pper' ? 'dgmm' : P && P.ccaa ? P.ccaa : null; // el PPER lo convoca siempre la DGMM
+  if (!mia) return null;
+  const fut = CONV.filter(c => convFutura(c) && c.admin === mia && c.fecha).sort((a, b) => keyToNum(a.fecha) - keyToNum(b.fecha));
+  return fut[0] || null;
 }
 function aplicarConvocatoria() {
   const c = convElegida();
@@ -8800,7 +8821,7 @@ window.PPERC = (function () {
   };
 })();
 (function () {
-  var STUBS = {"pnb":{"curso":{"id":"pnb","siglas":"PNB","nombre":"Patrón para Navegación Básica","app":"Rumbo al PNB"},"version":"2026-11-26","exam":{"name":"Primera convocatoria de 2027 (Andalucía)","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad (en Andalucía, Málaga, Sevilla, Cádiz y otras capitales)","prev":"En Andalucía suele haber tres convocatorias al año (marzo, junio y otoño); las fechas salen en el BOJA a principios de año.","questions":27,"options":4,"minutes":45,"pass":17,"units":[{"n":"UT1 · Nomenclatura náutica","q":4,"max":null},{"n":"UT2 · Elementos de amarre y fondeo","q":2,"max":null},{"n":"UT3 · Seguridad","q":4,"max":null},{"n":"UT4 · Legislación","q":2,"max":null},{"n":"UT5 · Balizamiento","q":5,"max":2},{"n":"UT6 · Reglamento (RIPA)","q":10,"max":5}],"limits":[{"n":"Balizamiento","ts":[5],"max":2},{"n":"Reglamento","ts":[6,7,8],"max":5}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"per":{"curso":{"id":"per","siglas":"PER","nombre":"Patrón de Embarcaciones de Recreo","app":"Rumbo al PER"},"version":"2026-11-30","exam":{"name":"Primera convocatoria de 2027 (Andalucía)","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad (en Andalucía, Málaga, Sevilla, Cádiz y otras capitales)","prev":"En Andalucía suele haber tres convocatorias al año (marzo, junio y otoño); las fechas salen en el BOJA a principios de año.","questions":45,"options":4,"minutes":90,"pass":32,"units":[{"n":"UT1 · Nomenclatura náutica","q":4,"max":null},{"n":"UT2 · Elementos de amarre y fondeo","q":2,"max":null},{"n":"UT3 · Seguridad","q":4,"max":null},{"n":"UT4 · Legislación","q":2,"max":null},{"n":"UT5 · Balizamiento","q":5,"max":2},{"n":"UT6 · Reglamento (RIPA)","q":10,"max":5},{"n":"UT7 · Maniobra","q":2,"max":null},{"n":"UT8 · Emergencias en la mar","q":3,"max":null},{"n":"UT9 · Meteorología","q":4,"max":null},{"n":"UT10 · Teoría de navegación","q":5,"max":null},{"n":"UT11 · Carta de navegación","q":4,"max":2}],"limits":[{"n":"Balizamiento","ts":[5],"max":2},{"n":"Reglamento","ts":[6],"max":5},{"n":"Carta de navegación","ts":[11],"max":2}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"py":{"curso":{"id":"py","siglas":"PY","nombre":"Patrón de Yate","app":"Rumbo al PY"},"version":"2026-12-12","exam":{"name":"Próxima convocatoria","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad","prev":"Las fechas salen en el boletín oficial de cada administración.","questions":40,"options":4,"minutes":120,"pass":28,"units":[{"n":"Seguridad en la mar","q":10,"max":null},{"n":"Meteorología","q":10,"max":null},{"n":"Teoría de navegación","q":10,"max":5},{"n":"Navegación carta","q":10,"max":3}],"limits":[{"n":"Teoría de navegación","ts":[3],"max":5},{"n":"Navegación carta","ts":[4],"max":3}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"cy":{"curso":{"id":"cy","siglas":"CY","nombre":"Capitán de Yate","app":"Rumbo al CY"},"version":"2026-12-12","exam":{"name":"Próxima convocatoria","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad","prev":"Las fechas salen en el boletín oficial de cada administración.","questions":40,"options":4,"minutes":150,"pass":28,"units":[{"n":"Teoría de navegación","q":10,"max":5},{"n":"Cálculo de navegación","q":10,"max":4},{"n":"Meteorología","q":10,"max":null},{"n":"Inglés","q":10,"max":null}],"limits":[{"n":"Teoría de navegación","ts":[1],"max":5},{"n":"Cálculo de navegación","ts":[2],"max":4}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"pper":{"curso":{"id":"pper","siglas":"PPER","nombre":"Patrón Profesional de Embarcaciones de Recreo","app":"Rumbo al PPER","storeKey":"rumbo-pper-v1"},"version":"2026.11.24","exam":{"name":"Primera convocatoria de 2027","approx":true,"date":"2027-04-17","enrolFrom":"2027-03-01","enrolTo":"2027-03-15","place":"Madrid (lugar por confirmar)","prev":"En 2026 fue el sábado 18 de abril, con matrícula del 1 al 15 de marzo; la segunda, el 21 de noviembre.","questions":30,"options":4,"minutes":60,"pass":18},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]}};
+  var STUBS = {"pnb":{"curso":{"id":"pnb","siglas":"PNB","nombre":"Patrón para Navegación Básica","app":"Rumbo al PNB"},"version":"2026-11-26","exam":{"name":"Primera convocatoria de 2027 (Andalucía)","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad (en Andalucía, Málaga, Sevilla, Cádiz y otras capitales)","prev":"En Andalucía suele haber tres convocatorias al año (marzo, junio y otoño); las fechas salen en el BOJA a principios de año.","questions":27,"options":4,"minutes":45,"pass":17,"units":[{"n":"UT1 · Nomenclatura náutica","q":4,"max":null},{"n":"UT2 · Elementos de amarre y fondeo","q":2,"max":null},{"n":"UT3 · Seguridad","q":4,"max":null},{"n":"UT4 · Legislación","q":2,"max":null},{"n":"UT5 · Balizamiento","q":5,"max":2},{"n":"UT6 · Reglamento (RIPA)","q":10,"max":5}],"limits":[{"n":"Balizamiento","ts":[5],"max":2},{"n":"Reglamento","ts":[6,7,8],"max":5}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"per":{"curso":{"id":"per","siglas":"PER","nombre":"Patrón de Embarcaciones de Recreo","app":"Rumbo al PER"},"version":"2026-11-30","exam":{"name":"Primera convocatoria de 2027 (Andalucía)","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad (en Andalucía, Málaga, Sevilla, Cádiz y otras capitales)","prev":"En Andalucía suele haber tres convocatorias al año (marzo, junio y otoño); las fechas salen en el BOJA a principios de año.","questions":45,"options":4,"minutes":90,"pass":32,"units":[{"n":"UT1 · Nomenclatura náutica","q":4,"max":null},{"n":"UT2 · Elementos de amarre y fondeo","q":2,"max":null},{"n":"UT3 · Seguridad","q":4,"max":null},{"n":"UT4 · Legislación","q":2,"max":null},{"n":"UT5 · Balizamiento","q":5,"max":2},{"n":"UT6 · Reglamento (RIPA)","q":10,"max":5},{"n":"UT7 · Maniobra","q":2,"max":null},{"n":"UT8 · Emergencias en la mar","q":3,"max":null},{"n":"UT9 · Meteorología","q":4,"max":null},{"n":"UT10 · Teoría de navegación","q":5,"max":null},{"n":"UT11 · Carta de navegación","q":4,"max":2}],"limits":[{"n":"Balizamiento","ts":[5],"max":2},{"n":"Reglamento","ts":[6],"max":5},{"n":"Carta de navegación","ts":[11],"max":2}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"py":{"curso":{"id":"py","siglas":"PY","nombre":"Patrón de Yate","app":"Rumbo al PY"},"version":"2026-12-12","exam":{"name":"Próxima convocatoria","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad","prev":"Las fechas salen en el boletín oficial de cada administración.","questions":40,"options":4,"minutes":120,"pass":28,"units":[{"n":"Seguridad en la mar","q":10,"max":null},{"n":"Meteorología","q":10,"max":null},{"n":"Teoría de navegación","q":10,"max":5},{"n":"Navegación carta","q":10,"max":3}],"limits":[{"n":"Teoría de navegación","ts":[3],"max":5},{"n":"Navegación carta","ts":[4],"max":3}],"modulos":[{"n":"Módulo genérico","minutes":45,"mats":[{"n":"Seguridad en la mar","ts":[1],"max":5},{"n":"Meteorología","ts":[2],"max":5}]},{"n":"Módulo de navegación","minutes":75,"mats":[{"n":"Teoría de navegación","ts":[3],"max":5},{"n":"Navegación carta","ts":[4],"max":3}]}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"cy":{"curso":{"id":"cy","siglas":"CY","nombre":"Capitán de Yate","app":"Rumbo al CY"},"version":"2026-12-12","exam":{"name":"Próxima convocatoria","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad","prev":"Las fechas salen en el boletín oficial de cada administración.","questions":40,"options":4,"minutes":150,"pass":28,"units":[{"n":"Teoría de navegación","q":10,"max":5},{"n":"Cálculo de navegación","q":10,"max":4},{"n":"Meteorología","q":10,"max":null},{"n":"Inglés","q":10,"max":null}],"limits":[{"n":"Teoría de navegación","ts":[1],"max":5},{"n":"Cálculo de navegación","ts":[2],"max":4}],"modulos":[{"n":"Módulo de navegación","minutes":90,"mats":[{"n":"Teoría de navegación","ts":[1],"max":5},{"n":"Cálculo de navegación","ts":[2],"max":4}]},{"n":"Módulo genérico","minutes":60,"mats":[{"n":"Meteorología","ts":[3],"max":5},{"n":"Inglés","ts":[4],"max":5}]}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"pper":{"curso":{"id":"pper","siglas":"PPER","nombre":"Patrón Profesional de Embarcaciones de Recreo","app":"Rumbo al PPER","storeKey":"rumbo-pper-v1"},"version":"2026.11.24","exam":{"name":"Primera convocatoria de 2027","approx":true,"date":"2027-04-17","enrolFrom":"2027-03-01","enrolTo":"2027-03-15","place":"Madrid (lugar por confirmar)","prev":"En 2026 fue el sábado 18 de abril, con matrícula del 1 al 15 de marzo; la segunda, el 21 de noviembre.","questions":30,"options":4,"minutes":60,"pass":18},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]}};
   var id = 'pper';
   try { id = localStorage.getItem('rumbo-curso') || 'pper'; } catch (e) { /* sin almacenamiento */ }
   if (!STUBS[id]) id = 'pper';
