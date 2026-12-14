@@ -1164,7 +1164,7 @@ function nextTopic() { const t = TOPICS.find(x => !temaLeido(x.id) || !topicPass
 const sigPaso = t => (temaLeido(t) ? { k: 'test', n: 'Test del tema' } : { k: 'lesson', n: 'Temario' });
 function nextStage(t) { const s = STAGES.find(x => !stageDone(t, x.k)); return s ? s.k : null; }
 function seaDays() { return Object.values(P.days).filter(v => v >= GOAL.dayMiles).length; }
-function trips() { return P.sims.filter(simApto).length; }
+function trips() { return P.sims.filter(s => simApto(s) && !/^mod/.test(s.m)).length; } // un módulo suelto no es un examen completo
 const simApto = s => (s.ap != null ? !!s.ap : s.s >= EXAM.pass);
 /* aprobado del examen: aciertos mínimos y, si el curso los tiene, fallos máximos por unidad (balizamiento, reglamento…) */
 function examApto(items) {
@@ -4004,7 +4004,7 @@ VIZ.riesgo = {
     g += mov(A, '#0B4EA2', 0) + mov(B, '#C2410C', -90);
     if (fija) g += `<g transform="translate(180 40)"><circle r="14" fill="none" stroke="#C8102E" stroke-width="3"><animate attributeName="r" values="10;18;10" dur="1s" repeatCount="indefinite"/></circle></g>`;
     return `<svg viewBox="0 0 360 220" class="vz-scene" role="img" aria-label="Riesgo de abordaje" data-n="${st.n}">${g}</svg>
-<div class="vz-lee">${fija ? '<b style="color:var(--bad,#C8102E)">La demora no cambia</b>: las visuales de 1 a 4 son paralelas, el otro siempre está en el mismo sitio respecto a ti. <b>Hay riesgo de abordaje.</b>' : '<b style="color:var(--ok,#1B7A45)">La demora cambia</b>: las visuales giran y el otro pasará por tu proa. Aun así, con buques grandes, remolques o a corta distancia puede haber riesgo. En la duda, se considera que existe.'}</div>
+<div class="vz-lee">${fija ? '<b style="color:var(--bad,#C8102E)">La demora no cambia</b>: las visuales de 1 a 4 son paralelas: ves al otro siempre en la <b>misma dirección</b> (aunque cada vez más cerca). <b>Hay riesgo de abordaje.</b>' : '<b style="color:var(--ok,#1B7A45)">La demora cambia</b>: las visuales giran y el otro pasará por tu proa. Aun así, con buques grandes, remolques o a corta distancia puede haber riesgo. En la duda, se considera que existe.'}</div>
 <div class="vzbar">${vzBtn('k', 'Demora constante', fija, 'data-k="fija"')}${vzBtn('k', 'Demora que cambia', !fija, 'data-k="cambia"')}</div>`;
   },
   act(st, d) { if (d.vz === 'k') st.k = d.k; st.n++; },
@@ -5354,13 +5354,17 @@ ${pass && !nextT ? '<button class="btn wide" data-act="tab" data-v="simMenu">Haz
 /* ===== Simulacro, exámenes oficiales y repaso espaciado ===== */
 const convName = c => (DATA.replicas.find(r => r.conv === c) || {}).name || c;
 const fmtClock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; };
-function buildSim(conv) {
+// simulacro de un solo módulo (PY y CY): sus materias, su tiempo y sus mínimos (anexo II del RD 875/2014)
+const MODS = () => EXAM.modulos || [];
+const modDe = k => (typeof k === 'string' && /^mod\d$/.test(k) ? MODS()[+k.slice(3)] || null : null);
+const simMin = () => (S.mod != null && MODS()[S.mod] ? MODS()[S.mod].minutes : EXAM.minutes);
+function buildSim(conv, mod) {
   if (conv) {
     const r = DATA.replicas.find(x => x.conv === conv);
     return r.ids.filter(id => QBY[id]).map(id => present(QBY[id], true));
   }
-  const items = [];
-  for (const t of TOPICS) {
+  const items = [], ts = mod ? new Set(mod.mats.flatMap(x => x.ts)) : null;
+  for (const t of TOPICS.filter(t => !ts || ts.has(t.id))) {
     const pool = BYT[t.id] || [];
     const off = shuffle(pool.filter(q => q.src === 'oficial'));
     const pr = shuffle(pool.filter(q => q.src === 'practica'));
@@ -5395,7 +5399,8 @@ VIEWS.simMenu = {
       reps = cur ? DATA.replicas.filter(r => (cur === mia ? repDeMi(r) : r.ccaa === cur)).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))) : [];
     }
     let anio = null;
-    return `
+    const mods = MODS().length ? `<div class="label" style="margin-top:16px">Simulacro por módulos</div><p class="small muted" style="margin:0 0 8px">Se puede aprobar un módulo aunque no llegues al total: se conserva en las dos convocatorias siguientes de la misma administración.</p>${MODS().map((m, i) => `<button class="stage" data-act="go" data-v="sim" data-k="mod${i}"><span class="n">${i + 1}</span><span class="grow"><b>${esc(m.n)}</b><span class="s">${m.mats.map(x => esc(x.n)).join(' y ')} · ${m.minutes} min · como máximo ${m.mats.map(x => x.max + ' fallos en ' + esc(x.n.toLowerCase())).join(' y ')}</span></span><span class="muted" aria-hidden="true">›</span></button>`).join('')}` : '';
+    return `${mods}
 <div class="label" style="margin-top:16px">Exámenes oficiales</div>${filtro}
 ${reps.map(r => {
   const y = r.fecha ? String(r.fecha).slice(0, 4) : null;
@@ -5404,15 +5409,15 @@ ${reps.map(r => {
   return cab + `<button class="stage ${simDone(r.conv) ? 'done' : ''}" data-act="go" data-v="sim" data-c="${r.conv}"><span class="n" style="font-size:12px;font-style:normal;font-family:var(--f-mono)">${simDone(r.conv) ? '✓' : esc(r.short || r.name.slice(0, 3))}</span><span class="grow"><b>${esc(r.titulo || r.name)}</b><span class="s">${r.test ? `Test 0${r.test} · ` : r.sub ? esc(r.sub) + ' · ' : ''}${r.ids.length} preguntas${r.ids.length < EXAM.questions ? ` (selección: faltan ${EXAM.questions - r.ids.length}, anuladas o no extraídas)` : ''}${(n => n ? ` · <span class="avc">${n} con aviso</span>` : '')(r.ids.filter(id => QBY[id] && QBY[id].av && QBY[id].av.n !== 'fuera').length)}${b != null ? ` · mejor ${b}/${r.ids.length}` : ''}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
 }).join('')}
 <div class="label">Historial</div>
-${hist.length ? `<div class="panel"><ul class="list">${hist.map(s => `<li><span class="grow"><b>${s.m === 'sim' ? 'Simulacro' : 'Examen ' + esc(convName(s.m))}</b><br><span class="small muted">${fmtDate(s.d, { day: 'numeric', month: 'short' })} · ${Math.round(s.sec / 60)} min</span></span><span class="mono">${s.s}/${s.n}</span><span class="tag ${simApto(s) ? 'ok' : 'off'}">${simApto(s) ? 'Apto' : 'No apto'}</span></li>`).join('')}</ul></div>` : '<p class="muted small">Todavía no has hecho ningún simulacro.</p>'}`;
+${hist.length ? `<div class="panel"><ul class="list">${hist.map(s => `<li><span class="grow"><b>${s.m === 'sim' ? 'Simulacro' : modDe(s.m) ? 'Simulacro · ' + esc(modDe(s.m).n) : 'Examen ' + esc(convName(s.m))}</b><br><span class="small muted">${fmtDate(s.d, { day: 'numeric', month: 'short' })} · ${Math.round(s.sec / 60)} min</span></span><span class="mono">${s.s}/${s.n}</span><span class="tag ${simApto(s) ? 'ok' : 'off'}">${simApto(s) ? 'Apto' : 'No apto'}</span></li>`).join('')}</ul></div>` : '<p class="muted small">Todavía no has hecho ningún simulacro.</p>'}`;
   },
 };
 
 VIEWS.sim = {
   tab: 'tests',
-  title: p => (p.c ? 'Examen ' + convName(p.c) : 'Simulacro'),
+  title: p => (p.c ? 'Examen ' + convName(p.c) : modDe(p.k) ? 'Simulacro · ' + modDe(p.k).n : 'Simulacro'),
   render(p) {
-    if (!S.items) Object.assign(S, { items: buildSim(p.c), i: 0, started: false, conv: p.c || null });
+    if (!S.items) { const m = p.c ? null : modDe(p.k); Object.assign(S, { items: buildSim(p.c, m), i: 0, started: false, conv: p.c || null, mod: m ? +p.k.slice(3) : null }); }
     if (S.res) return simResult(p);
     if (!S.started) return simIntro(p);
     return simQuestion();
@@ -5426,9 +5431,9 @@ VIEWS.sim = {
   },
 };
 function simIntro(p) {
-  return `<div class="result"><div class="flag pop">${flagSvg('P')}</div><h2>${p.c ? 'Convocatoria de ' + esc(convName(p.c)) : 'Simulacro'}</h2>
-<p class="muted">${p.c ? `Las ${S.items.length} preguntas ${(r => r.test ? 'del test 0' + r.test : 'del examen')(DATA.replicas.find(x => x.conv === p.c) || {})}, en el orden y con las respuestas del examen original.${S.items.some(x => x.q.av && x.q.av.n !== 'fuera') ? ' Algunas son de normas que han cambiado: llevan un aviso encima del enunciado.' : ''}` : `${EXAM.questions} preguntas nuevas cada vez, repartidas por temas con el peso que tienen en el examen.`}</p></div>
-<div class="panel"><dl class="dl"><dt>Preguntas</dt><dd>${S.items.length}, con 4 respuestas</dd><dt>Tiempo</dt><dd>${EXAM.minutes} minutos</dd><dt>Para aprobar</dt><dd>${EXAM.pass} aciertos (${pctPass()} %)${(EXAM.limits || []).length ? ' y no más de ' + EXAM.limits.map(l => `${l.max} fallos en ${l.n.toLowerCase()}`).join(' ni ') : ''}</dd><dt>Corrección</dt><dd>${P.instant ? 'Al momento: ves si aciertas en cada pregunta' : 'Al entregar, como en el examen real'}</dd></dl></div>
+  return `<div class="result"><div class="flag pop">${flagSvg('P')}</div><h2>${p.c ? 'Convocatoria de ' + esc(convName(p.c)) : S.mod != null ? esc(MODS()[S.mod].n) : 'Simulacro'}</h2>
+<p class="muted">${p.c ? `Las ${S.items.length} preguntas ${(r => r.test ? 'del test 0' + r.test : 'del examen')(DATA.replicas.find(x => x.conv === p.c) || {})}, en el orden y con las respuestas del examen original.${S.items.some(x => x.q.av && x.q.av.n !== 'fuera') ? ' Algunas son de normas que han cambiado: llevan un aviso encima del enunciado.' : ''}` : S.mod != null ? `${S.items.length} preguntas nuevas cada vez, solo de ${MODS()[S.mod].mats.map(x => esc(x.n.toLowerCase())).join(' y ')}.` : `${EXAM.questions} preguntas nuevas cada vez, repartidas por temas con el peso que tienen en el examen.`}</p></div>
+<div class="panel"><dl class="dl"><dt>Preguntas</dt><dd>${S.items.length}, con 4 respuestas</dd><dt>Tiempo</dt><dd>${simMin()} minutos</dd><dt>Para aprobar</dt><dd>${S.mod != null ? 'No más de ' + MODS()[S.mod].mats.map(x => `${x.max} fallos en ${esc(x.n.toLowerCase())}`).join(' ni ') : `${EXAM.pass} aciertos (${pctPass()} %)${(EXAM.limits || []).length ? ' y no más de ' + EXAM.limits.map(l => `${l.max} fallos en ${l.n.toLowerCase()}`).join(' ni ') : ''}`}</dd><dt>Corrección</dt><dd>${P.instant ? 'Al momento: ves si aciertas en cada pregunta' : 'Al entregar, como en el examen real'}</dd></dl></div>
 <div class="row" style="margin-top:14px"><span class="grow">Corrección</span><div class="seg" role="group" aria-label="Corrección">${[[1, 'Al momento'], [0, 'Al entregar']].map(([k, n]) => `<button class="${!!P.instant === !!k ? 'on' : ''}" data-act="simMode" data-k="${k}" aria-pressed="${!!P.instant === !!k}">${n}</button>`).join('')}</div></div>
 <button class="btn mag wide" style="margin-top:16px" data-act="simStart">Zarpar</button>`;
 }
@@ -5439,7 +5444,7 @@ ACT.simStart = () => {
   S.started = true;
   S.inst = !!P.instant;
   S.t0 = Date.now();
-  S.endAt = S.t0 + EXAM.minutes * 60000;
+  S.endAt = S.t0 + simMin() * 60000;
   S.clock = fmtClock(S.endAt - Date.now());
   S.guard = { title: '¿Abandonar el examen?', text: 'Se perderán las respuestas de este intento.', ok: 'Abandonar', danger: true };
   every(() => {
@@ -5503,15 +5508,16 @@ function simSubmit(auto) {
     const b = byT[it.q.t] || (byT[it.q.t] = [0, 0]);
     b[1]++; if (good) b[0]++;
   });
-  const secs = Math.min(EXAM.minutes * 60, Math.round((Date.now() - S.t0) / 1000));
+  const secs = Math.min(simMin() * 60, Math.round((Date.now() - S.t0) / 1000));
   const ex = examApto(S.items);
-  P.sims.push({ d: dayKey(), m: S.conv || 'sim', s: ok, n, sec: secs, ap: ex.ap ? 1 : 0 });
+  if (S.mod != null) { const m = ex.mod[S.mod]; Object.assign(ex, { ap: !!(m && m.ok), lim: [], completo: true, mod: m ? [m] : [], modo: true }); }
+  P.sims.push({ d: dayKey(), m: S.conv || (S.mod != null ? 'mod' + S.mod : 'sim'), s: ok, n, sec: secs, ap: ex.ap ? 1 : 0 });
   if (P.sims.length > 80) P.sims = P.sims.slice(-80);
   const firstBad = S.items.findIndex(it => !acierta(it));
-  S.res = { ok, n, secs, byT, auto, ap: ex.ap, lim: ex.lim, mod: ex.mod, completo: ex.completo };
+  S.res = { ok, n, secs, byT, auto, ap: ex.ap, lim: ex.lim, mod: ex.mod, completo: ex.completo, modo: !!ex.modo };
   S.ri = firstBad < 0 ? 0 : firstBad;
   addXP(ok * XP.sim, 'examen');
-  if (ex.ap) {
+  if (ex.ap && !ex.modo) {
     setTimeout(() => addXP(XP.simPass, 'travesía de altura'), 900);
     award('trip');
     if (S.conv) award('real');
@@ -5520,15 +5526,25 @@ function simSubmit(auto) {
   save();
   render(true);
 }
+// después de corregir: no devolver al alumno al menú, sino proponerle lo siguiente que le conviene practicar
+function siguientePractica(r) {
+  const mal = Object.entries(r.byT || {}).map(([t, [ok, n]]) => ({ t: +t, mal: n - ok, n })).filter(x => x.mal > 0 && TOPIC[x.t])
+    .sort((a, b) => b.mal / b.n - a.mal / a.n || b.mal - a.mal);
+  if (!mal.length) return '';
+  const x = mal[0], T = TOPIC[x.t], carta = /carta/i.test(T.title) && typeof VIEWS.carta !== 'undefined';
+  return `<div class="label">Lo siguiente que te conviene</div><div class="panel"><p style="margin:0 0 10px">Donde más has fallado: <b>tema ${x.t} · ${esc(T.title)}</b> (${x.mal} de ${x.n}).</p>
+<div class="btnrow">${carta ? '<button class="btn mag" data-act="go" data-v="carta">Practicar ejercicios de carta</button>' : ''}<button class="btn${carta ? ' ghost' : ' mag'}" data-act="go" data-v="reviewRun" data-k="fallos" data-t="${x.t}">Repasar tus fallos de este tema</button><button class="btn ghost" data-act="go" data-v="topic" data-t="${x.t}">Ver las fichas</button></div></div>`;
+}
 function simResult(p) {
   const r = S.res, pass = r.ap != null ? r.ap : r.ok >= EXAM.pass;
   const it = S.items[S.ri];
   const topics = Object.keys(r.byT).map(Number).sort((a, b) => a - b);
   return `<div class="result"><div class="flag pop">${flagSvg(pass ? 'C' : 'N')}</div><h2>${pass ? 'Travesía completada' : 'Esta vez, no'}</h2>
 <div class="big">${r.ok}<small>/${r.n}</small></div><span class="verdict ${pass ? 'ok' : 'bad'}">${pass ? 'APTO' : 'NO APTO'}</span>
-<p class="muted">${r.auto ? 'Se acabó el tiempo. ' : ''}Tiempo: ${Math.floor(r.secs / 60)} min ${r.secs % 60} s. ${pass ? `Margen de ${plural(r.ok - EXAM.pass, 'acierto', 'aciertos')} sobre el aprobado.` : r.ok >= EXAM.pass ? 'Tienes los aciertos, pero te pasaste de fallos en ' + (r.lim || []).filter(l => !l.ok).map(l => l.n.toLowerCase()).join(' y ') + '.' : `Te faltaron ${plural(EXAM.pass - r.ok, 'acierto', 'aciertos')}.`}</p></div>
+<p class="muted">${r.auto ? 'Se acabó el tiempo. ' : ''}Tiempo: ${Math.floor(r.secs / 60)} min ${r.secs % 60} s. ${r.modo ? (pass ? 'Módulo aprobado: se conserva en las dos convocatorias siguientes de tu administración.' : 'Te pasaste de fallos en ' + r.mod[0].mats.filter(x => !x.ok).map(x => x.n.toLowerCase()).join(' y ') + '.') : pass ? `Margen de ${plural(r.ok - EXAM.pass, 'acierto', 'aciertos')} sobre el aprobado.` : r.ok >= EXAM.pass ? 'Tienes los aciertos, pero te pasaste de fallos en ' + (r.lim || []).filter(l => !l.ok).map(l => l.n.toLowerCase()).join(' y ') + '.' : `Te faltaron ${plural(EXAM.pass - r.ok, 'acierto', 'aciertos')}.`}</p></div>
+${siguientePractica(r)}
 ${r.completo === false ? `<div class="aviso ojo" role="note"><span class="ic">i</span><span>Este examen tiene ${r.n} preguntas de ${EXAM.questions}: es una <b>selección histórica</b>, no una réplica completa, así que no da un apto oficial.</span></div>` : ''}
-${(r.mod || []).length && !pass ? `<div class="panel"><b>Aprobado por módulos</b><p class="small muted" style="margin:4px 0 8px">Aunque no llegues al total, un módulo aprobado se conserva en las dos convocatorias siguientes de la misma administración.</p><ul class="list">${r.mod.map(m => `<li><span class="grow small"><b>${esc(m.n)}</b> (${m.minutes} min) · ${m.mats.map(x => `${esc(x.n)}: ${x.mal} mal de ${x.total} (máx. ${x.max})`).join(' · ')}</span><span class="tag ${m.ok ? 'ok' : 'off'}">${m.ok ? 'Aprobado' : 'No'}</span></li>`).join('')}</ul></div>` : ''}
+${(r.mod || []).length && (!pass || r.modo) ? `<div class="panel"><b>${r.modo ? 'Resultado del módulo' : 'Aprobado por módulos'}</b>${r.modo ? '' : '<p class="small muted" style="margin:4px 0 8px">Aunque no llegues al total, un módulo aprobado se conserva en las dos convocatorias siguientes de la misma administración.</p>'}<ul class="list">${r.mod.map(m => `<li><span class="grow small"><b>${esc(m.n)}</b> (${m.minutes} min) · ${m.mats.map(x => `${esc(x.n)}: ${x.mal} mal de ${x.total} (máx. ${x.max})`).join(' · ')}</span><span class="tag ${m.ok ? 'ok' : 'off'}">${m.ok ? 'Aprobado' : 'No'}</span></li>`).join('')}</ul></div>` : ''}
 ${(r.lim || []).length ? `<div class="panel"><ul class="list">${r.lim.map(l => `<li><span class="grow small"><b>${esc(l.n)}</b> · máximo ${plural(l.max, 'fallo', 'fallos')}</span><span class="mono">${l.mal} mal de ${l.total}</span><span class="tag ${l.ok ? 'ok' : 'off'}">${l.ok ? 'Bien' : 'Te pasas'}</span></li>`).join('')}</ul></div>` : ''}
 <div class="label">Corrección · toca una casilla</div>
 <div class="qgrid">${S.items.map((x, k) => `<button class="${x.pick == null ? 'blank' : acierta(x) ? 'ok' : 'bad'} ${k === S.ri ? 'cur' : ''}${avCls(x.q)}" data-act="simSee" data-k="${k}" aria-label="Pregunta ${k + 1}">${k + 1}</button>`).join('')}</div>
@@ -6980,7 +6996,7 @@ VIEWS.claves = {
     const filas = TOPICS.filter(t => CLAVE[t.id]).sort((a, b) => posIni(CLAVE[a.id].pos) - posIni(CLAVE[b.id].pos));
     return `
 <div class="panel" style="margin-top:16px">
-  <p class="lead" style="margin:0">Así es el examen por dentro: <b>cada número de pregunta cae siempre en el mismo tema</b>. Debajo de cada uno tienes lo que suele entrar, sacado de ${nConv} convocatorias oficiales. Pulsa una pregunta para ver todo lo que ha salido.</p>
+  <p class="lead" style="margin:0">Así es el examen por dentro: <b>cada número de pregunta cae casi siempre en el mismo tema</b> (los modelos de un mismo día pueden cambiar alguno de orden). Debajo de cada uno tienes lo que suele entrar, sacado de ${nConv} convocatorias oficiales. Pulsa una pregunta para ver todo lo que ha salido.</p>
   <div class="btnrow" style="margin-top:12px"><button class="btn mag" data-act="go" data-v="reviewRun" data-k="rep">Practicar las que se repiten (${nRep})</button></div>
 </div>
 <div class="hoja">${filas.map(t => {
@@ -7823,12 +7839,20 @@ function clavesDe(cc) {
       if (mejor >= 0) { const f = fichas[mejor]; f.n += n; f.rec += nr; f.ant += n - nr; f.ids.push(q.id); }
       // respuestas genéricas («todas las anteriores», «ninguna»…): solo cuentan si se repite la misma pregunta
       const a0 = normEx(q.o[q.a]), gen = /anterior|todas las|ninguna de|ambas|las dos|son correctas|es correcta/.test(a0);
+      // misma respuesta no es misma pregunta («5 nudos» puede responder a dos cosas distintas): dentro de cada
+      // respuesta se agrupan solo los enunciados que se parecen (mismo concepto con otras palabras)
       const k = gen ? normEx(q.q).slice(0, 90) + ' | ' + a0 : a0;
-      if (a0.length >= 3) { const r = resp[k] = resp[k] || { ex: new Set(), qs: [] }; ex.forEach(c => r.ex.add(c)); r.qs.push(q); }
+      if (a0.length >= 3) {
+        const tqq = tokCl(q.q), grupos = resp[k] = resp[k] || [];
+        const parecido = g => { let c = 0; tqq.forEach(w => { if (g.tok.has(w)) c++; }); return c / Math.max(1, Math.min(tqq.size, g.tok.size)) >= 0.5; };
+        let r = grupos.find(parecido);
+        if (!r) grupos.push(r = { ex: new Set(), qs: [], tok: tqq });
+        ex.forEach(c => r.ex.add(c)); r.qs.push(q);
+      }
     }
     const top = fichas.map((f, i) => ({ i, ...f, pct: tot ? f.n / tot : 0, sube: totRec >= 6 && totAnt >= 6 && f.rec / totRec - f.ant / totAnt > 0.07 }))
       .filter(f => f.n).sort((a, b) => b.n - a.n);
-    const rs = Object.values(resp).map(r => ({ n: r.ex.size, q: r.qs.sort((a, b) => (exQ[b.id].size - exQ[a.id].size))[0], qs: r.qs }))
+    const rs = Object.values(resp).flat().map(r => { const ys = [...r.ex].map(c => anio[c]).filter(Boolean); return { n: r.ex.size, q: r.qs.sort((a, b) => (exQ[b.id].size - exQ[a.id].size))[0], qs: r.qs, y0: ys.length ? Math.min(...ys) : null, y1: ys.length ? Math.max(...ys) : null }; })
       .filter(r => r.n >= 2).sort((a, b) => b.n - a.n);
     temas[T.id] = { nEx: exT.size, nQ: qs.length, top, rs, rep: qs.filter(q => exQ[q.id].size >= 2) };
   }
@@ -7890,7 +7914,7 @@ ${x.top.length ? `<div class="panel"><ul class="ckeys">${x.top.slice(0, 8).map(y
 <p class="small muted" style="margin:8px 0 0">Porcentaje de las veces que ha salido algo de este tema en ${esc(nom)}. «Sube»: pesa más en los dos últimos años.</p></div>` : '<p class="small muted">No hay preguntas de este tema en sus exámenes.</p>'}
 <div class="label">Respuestas que se repiten</div>
 ${x.rs.length ? x.rs.slice(0, 12).map(r => `<div class="panel cgrp"><div class="cq-q">${esc(r.q.q)}</div><div class="cq-a"><span aria-hidden="true">✓</span> ${esc(r.q.o[r.q.a])}</div>
-<p class="small muted" style="margin:6px 0 0">${barCl(r.n / Math.max(1, x.nEx))}En ${r.n} de ${x.nEx} convocatorias${r.qs.length > 1 ? ` · preguntada de ${r.qs.length} formas` : ''}</p></div>`).join('') : '<p class="small muted">Ninguna respuesta se repite todavía en sus exámenes.</p>'}
+<p class="small muted" style="margin:6px 0 0">${barCl(r.n / Math.max(1, x.nEx))}En ${r.n} de ${x.nEx} convocatorias${r.y0 ? ` (${r.y0 === r.y1 ? r.y0 : r.y0 + '-' + r.y1})` : ''}${r.qs.length > 1 ? ` · preguntada de ${r.qs.length} formas` : ''}</p></div>`).join('') : '<p class="small muted">Ninguna respuesta se repite todavía en sus exámenes.</p>'}
 <div class="stack" style="margin-top:12px">
   ${x.rep.length ? `<button class="btn mag wide" data-act="go" data-v="reviewRun" data-k="repc" data-t="${p.t}">Practicar las ${x.rep.length} que se repiten</button>` : ''}
   <button class="btn ghost wide" data-act="go" data-v="reviewRun" data-k="vig" data-t="${p.t}">Test con todas sus preguntas oficiales</button>

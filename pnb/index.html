@@ -20,6 +20,12 @@
 <style>*,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:#F3F4F6;color:#15181C;font:17px/1.6 'Source Sans 3',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
 a{color:#0B4EA2}
+.demo svg{width:100%;height:auto;border-radius:8px;display:block;margin:6px 0 12px}
+.dm-bot{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.dm-bot .btn:disabled{opacity:.5}
+.dm-fb{margin-top:12px;padding:10px 12px;border-radius:8px;background:#EEF3FA}
+.dm-fb.bien{background:#E6F4EC}
+.dm-fb.mal{background:#FDECEC}
 .wrap{max-width:860px;margin:0 auto;padding:0 20px}
 header.top{background:#fff;border-bottom:1px solid #E1E4E8}
 header.top .wrap{display:flex;align-items:center;gap:16px;min-height:60px}
@@ -64,7 +70,7 @@ footer a{color:#4F5862}
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Rumbo al examen","item":"https://rumboalexamen.es/"},{"@type":"ListItem","position":2,"name":"Examen PNB","item":"https://rumboalexamen.es/pnb/"}]}</script>
 </head>
 <body>
-<header class="top"><div class="wrap"><a class="marca" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30">Rumbo al examen</a><nav aria-label="Cursos"><a href="/pnb/" aria-current="page">PNB</a><a href="/per/">PER</a><a href="/pper/">PPER</a></nav></div></header>
+<header class="top"><div class="wrap"><a class="marca" href="/"><img src="/icons/icon-192.png" alt="" width="30" height="30">Rumbo al examen</a><nav aria-label="Cursos"><a href="/pnb/" aria-current="page">PNB</a><a href="/per/">PER</a><a href="/py/">PY</a><a href="/cy/">CY</a><a href="/pper/">PPER</a></nav></div></header>
 <main class="wrap">
 <div class="hero">
 <p class="k">PNB · Patrón para Navegación Básica</p>
@@ -88,6 +94,60 @@ footer a{color:#4F5862}
 </div>
 </section>
 
+<section id="pruebalo">
+<h2>Pruébalo sin cuenta: ¿hay riesgo de abordaje?</h2>
+<div class="panel demo">
+<p style="margin-top:0">Tu barco (azul) va hacia el norte. Ves otro barco (naranja) en cuatro momentos seguidos, del 1 al 4, y las líneas grises son tus visuales hacia él. ¿Hay riesgo de abordaje?</p>
+<svg id="dm-svg" viewBox="0 0 360 240" role="img" aria-label="Tu barco y el otro barco en cuatro momentos, con las visuales"></svg>
+<div class="dm-bot"><button class="btn" id="dm-si" type="button">Sí, hay riesgo</button><button class="btn sec" id="dm-no" type="button">No hay riesgo</button></div>
+<div id="dm-fb" class="dm-fb" aria-live="polite" hidden></div>
+<div id="dm-sig" class="dm-bot" hidden><button class="btn sec" id="dm-otro" type="button">Otro ejercicio</button><a class="btn" href="/">Practica con preguntas oficiales</a></div>
+</div>
+</section>
+<script>
+(() => {
+  const svg = document.getElementById('dm-svg'), fb = document.getElementById('dm-fb'), sig = document.getElementById('dm-sig');
+  const si = document.getElementById('dm-si'), no = document.getElementById('dm-no');
+  const R = (a, b) => a + Math.random() * (b - a), r1 = x => Math.round(x);
+  const dem = (o, b) => (Math.atan2(b[0] - o[0], o[1] - b[1]) * 180 / Math.PI + 360) % 360;
+  let E = null;
+  function nuevo() {
+    // el choque (si lo hay) sería en el paso 6: en los pasos 1 a 4 que se ven, los dos barcos aún están separados
+    for (let k = 0; k < 80; k++) {
+      const riesgo = Math.random() < 0.5, vo = 16, O0 = [180, 226], C = [180, O0[1] - 6 * vo];
+      const lado = Math.random() < 0.5 ? 1 : -1, V = [-lado * R(18, 26), R(-6, 10)];
+      const off = riesgo ? 0 : (Math.random() < 0.5 ? 1 : -1) * R(28, 42);
+      const B0 = [C[0] - 6 * V[0], C[1] - 6 * V[1] + off];
+      const O = [0, 1, 2, 3].map(i => [O0[0], O0[1] - i * vo]), B = [0, 1, 2, 3].map(i => [B0[0] + i * V[0], B0[1] + i * V[1]]);
+      if (B.some(p => p[0] < 14 || p[0] > 346 || p[1] < 12 || p[1] > 228)) continue;
+      const d = O.map((o, i) => dem(o, B[i])), salto = Math.abs(((d[3] - d[0] + 540) % 360) - 180);
+      if (riesgo ? salto > 1.5 : salto < 6) continue;
+      return { riesgo, O, B, d };
+    }
+    return nuevo();
+  }
+  function pinta(ver) {
+    let g = '<rect width="360" height="240" fill="#5D9FD0"/>';
+    E.O.forEach((o, i) => { g += '<line x1="' + r1(o[0]) + '" y1="' + r1(o[1]) + '" x2="' + r1(E.B[i][0]) + '" y2="' + r1(E.B[i][1]) + '" stroke="#E8EEF4" stroke-width="1.4" stroke-dasharray="5 4"/>'; });
+    E.O.forEach((o, i) => { g += '<circle cx="' + r1(o[0]) + '" cy="' + r1(o[1]) + '" r="7" fill="#0B4EA2" stroke="#fff"/><text x="' + r1(o[0]) + '" y="' + r1(o[1] + 3.5) + '" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">' + (i + 1) + '</text>'; });
+    E.B.forEach((b, i) => { g += '<circle cx="' + r1(b[0]) + '" cy="' + r1(b[1]) + '" r="7" fill="#FF7A00" stroke="#fff"/><text x="' + r1(b[0]) + '" y="' + r1(b[1] + 3.5) + '" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">' + (i + 1) + '</text>'; });
+    if (ver) E.O.forEach((o, i) => { const b = E.B[i]; g += '<text x="' + r1(o[0] + (b[0] - o[0]) * 0.72) + '" y="' + r1(o[1] + (b[1] - o[1]) * 0.72 - 6) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#14324d">' + r1(E.d[i]) + '°</text>'; });
+    svg.innerHTML = g;
+  }
+  function responde(dice) {
+    const ok = dice === E.riesgo, ds = E.d.map(x => r1(x) + '°').join(', ');
+    fb.hidden = false; sig.hidden = false; si.disabled = no.disabled = true; pinta(true);
+    fb.innerHTML = '<b>' + (ok ? 'Correcto.' : 'No.') + '</b> ' + (E.riesgo
+      ? 'Las demoras son ' + ds + ': <b>no cambian</b>. Ves al otro siempre en la misma dirección, cada vez más cerca: hay riesgo de abordaje (regla 7 d) del reglamento).'
+      : 'Las demoras son ' + ds + ': <b>cambian</b>, así que el otro pasará por delante o por detrás. No hay riesgo, aunque hay que seguir vigilando.') + (ok ? '' : ' La trampa es fijarse en lo cerca que está: lo que cuenta es si la demora cambia.');
+    fb.className = 'dm-fb ' + (ok ? 'bien' : 'mal');
+  }
+  function empieza() { E = nuevo(); pinta(false); fb.hidden = true; sig.hidden = true; si.disabled = no.disabled = false; }
+  si.addEventListener('click', () => responde(true)); no.addEventListener('click', () => responde(false));
+  document.getElementById('dm-otro').addEventListener('click', () => { empieza(); si.focus(); });
+  empieza();
+})();
+</script>
 <section id="temario">
 <h2>Temario: los 8 temas</h2>
 <div class="panel">
@@ -127,7 +187,7 @@ footer a{color:#4F5862}
 <p style="margin-top:0"><b>Primera convocatoria de 2027 (Andalucía)</b>: fecha aproximada, 13 de marzo de 2027. Matrícula prevista del 15 de enero de 2027 al 12 de febrero de 2027. Lugar: según tu comunidad (en Andalucía, Málaga, Sevilla, Cádiz y otras capitales).</p>
 <p>En Andalucía suele haber tres convocatorias al año (marzo, junio y otoño); las fechas salen en el BOJA a principios de año.</p>
 <p class="nota">Aún no hay fecha oficial publicada: la actualizaremos cuando salga la convocatoria.</p>
-<h3>Dónde consultar las convocatorias</h3><ul><li><a href="https://www.juntadeandalucia.es/organismos/turismoculturaydeporte/areas/deporte/titulaciones-nauticas.html" rel="noopener">Junta de Andalucía: titulaciones náuticas de recreo</a>: convocatorias, listas, exámenes y plantillas de Andalucía.</li><li><a href="https://www.transportes.gob.es/marina-mercante/titulaciones/titulaciones-de-recreo" rel="noopener">Marina Mercante: titulaciones de recreo</a>: convocatorias estatales y normativa.</li><li><a href="https://www.boe.es/" rel="noopener">Boletín Oficial del Estado</a>: busca «titulaciones náuticas para el gobierno de embarcaciones de recreo» para las convocatorias de la Marina Mercante.</li></ul>
+<h3>Dónde consultar las convocatorias</h3><ul><li><a href="https://www.juntadeandalucia.es/organismos/culturapatrimoniohistoricoydeporte/areas/deporte/formacion-investigacion-innovacion/titulaciones-nauticas.html" rel="noopener">Junta de Andalucía: titulaciones náuticas de recreo</a>: convocatorias, listas, exámenes y plantillas de Andalucía.</li><li><a href="https://www.transportes.gob.es/marina-mercante/titulaciones/titulaciones-de-recreo/examenes/examenes-para-la-obtencion-de-titulaciones-de-recreo" rel="noopener">Marina Mercante: titulaciones de recreo</a>: convocatorias estatales y normativa.</li><li><a href="https://www.boe.es/" rel="noopener">Boletín Oficial del Estado</a>: busca «titulaciones náuticas para el gobierno de embarcaciones de recreo» para las convocatorias de la Marina Mercante.</li></ul>
 </div>
 </section>
 
@@ -143,13 +203,13 @@ footer a{color:#4F5862}
 
 <section>
 <h2>Otros cursos</h2>
-<div class="otros"><a href="/per/"><b>Examen PER</b>Patrón de Embarcaciones de Recreo</a><a href="/pper/"><b>Examen PPER</b>Patrón Profesional de Embarcaciones de Recreo</a></div>
+<div class="otros"><a href="/per/"><b>Examen PER</b>Patrón de Embarcaciones de Recreo</a><a href="/py/"><b>Examen PY</b>Patrón de Yate</a><a href="/cy/"><b>Examen CY</b>Capitán de Yate</a><a href="/pper/"><b>Examen PPER</b>Patrón Profesional de Embarcaciones de Recreo</a></div>
 </section>
 </main>
 <footer><div class="wrap">
 <p>Rumbo al examen es una app de estudio <b>no oficial</b>. Contenidos según el programa del anexo II del RD 875/2014 y la normativa vigente a 26-11-2026. Preguntas oficiales: 234 exámenes publicados por las comunidades autónomas y la Marina Mercante.</p>
 <p>Normativa: </p><ul><li><a href="https://www.boe.es/buscar/act.php?id=BOE-A-2014-10344" rel="noopener">RD 875/2014, titulaciones náuticas de recreo (texto consolidado)</a></li></ul>
-<p>Última revisión de esta página: 3 de diciembre de 2026. <a href="/legal.html#aviso">Aviso legal</a> · <a href="/legal.html#privacidad">Privacidad</a></p>
+<p>Última revisión de esta página: 14 de diciembre de 2026. <a href="/legal.html#aviso">Aviso legal</a> · <a href="/legal.html#privacidad">Privacidad</a></p>
 </div></footer>
 </body>
 </html>
