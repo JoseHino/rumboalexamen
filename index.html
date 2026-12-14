@@ -856,7 +856,7 @@ main:has(> .guia):has(> .hoy)>.guia,main:has(> .guia):has(> .hoy)>.hoy{grid-colu
 .vz-cota line{stroke:#FF7A00;stroke-width:1.8}
 .vz-cota text{font-size:11px;font-weight:700;fill:#C2410C;paint-order:stroke;stroke:#fff;stroke-width:3px}
 .vz-sl{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--ink-2)}
-.vz-sl input{flex:1;accent-color:var(--magenta)}
+.vz-sl input{flex:1;min-height:32px;touch-action:pan-y;accent-color:var(--magenta)}
 .vz-gps{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr)}
 @media (max-width:420px){.vz-gps{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr)}}
 .vz-tab{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
@@ -1410,7 +1410,32 @@ function vizHtml(spec, extra) {
   return `<figure class="viz ${extra || ''}" data-viz="${k}" data-st="${esc(JSON.stringify(st))}">${V.draw(st)}</figure>`;
 }
 function vizState(box) { try { return JSON.parse(box.dataset.st); } catch (e) { return {}; } }
-function vizUpd(box, st) { box.dataset.st = JSON.stringify(st); box.innerHTML = VIZ[box.dataset.viz].draw(st); }
+/* Redibujo sin destruir: se compara el dibujo nuevo con el que hay y solo se cambian atributos y textos.
+   Así la barra que el alumno arrastra sigue siendo el mismo elemento y no se suelta a mitad del gesto. */
+function vizMorph(a, b) {
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b); return; }
+  if (a.nodeType === 3 || a.nodeType === 8) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  if (a.nodeType !== 1) return;
+  for (const at of Array.from(a.attributes)) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+  for (const at of Array.from(b.attributes)) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+  if (a.nodeName === 'INPUT' || a.nodeName === 'SELECT' || a.nodeName === 'TEXTAREA') {
+    if (a !== document.activeElement && a.value !== b.value) a.value = b.value;
+    if (a.nodeName !== 'SELECT') return;
+  }
+  vizMorphKids(a, b);
+}
+function vizMorphKids(a, b) {
+  const na = Array.from(a.childNodes), nb = Array.from(b.childNodes);
+  for (let i = 0; i < nb.length; i++) { if (i < na.length) vizMorph(na[i], nb[i]); else a.appendChild(nb[i]); }
+  for (let i = nb.length; i < na.length; i++) na[i].remove();
+}
+function vizUpd(box, st) {
+  box.dataset.st = JSON.stringify(st);
+  const t = document.createElement('template');
+  t.innerHTML = VIZ[box.dataset.viz].draw(st);
+  // los <svg> del template se crean en el espacio de nombres correcto porque el parser HTML los reconoce
+  vizMorphKids(box, t.content);
+}
 document.addEventListener('click', e => {
   const b = e.target.closest('.viz [data-vz]');
   if (!b) return;
@@ -1434,7 +1459,7 @@ document.addEventListener('input', e => {
   const st = vizState(box);
   if (V && V.act && V.act(st, { vz: b.dataset.vzi, val: b.value }, box) !== false) {
     vizUpd(box, st);
-    const nb = box.querySelector(`[data-vzi="${b.dataset.vzi}"]`); if (nb) nb.focus();
+    const nb = box.querySelector(`[data-vzi="${b.dataset.vzi}"]`); if (nb && nb !== document.activeElement) nb.focus({ preventScroll: true });
   }
 });
 function vizPt(svg, e) {
@@ -8063,7 +8088,7 @@ VIEWS.alumnos = {
     const acc = Fc.filter(r => r.tipo !== 'pendiente');
     const activos = acc.filter(r => !r.hasta || alQuedan(r.hasta) >= 0).sort(orden);
     const caducados = acc.filter(r => r.hasta && alQuedan(r.hasta) < 0).sort((a, b) => -orden(a, b));
-    return `${vista}${alInvitarHtml()}
+    return `<div class="btnrow" style="margin:16px 0 0"><button class="btn ghost" data-act="go" data-v="redes">Redes y alumnos que llegan ›</button></div>${vista}${alInvitarHtml()}
 <p class="small muted" style="margin:16px 0 4px">Cuando veas en tu banco una transferencia con el concepto de una solicitud (RAE-…), apruébala aquí. Cada acceso dura hasta la fecha que pongas: ese día deja de poder entrar y, si quiere seguir, vuelve a pedirlo desde la app.</p>
 <input type="search" class="al-in al-buscar" id="al-q" placeholder="Buscar por nombre, correo o concepto (RAE-…)" value="${esc(S.al.q || '')}" autocomplete="off">
 ${q && !F.length ? '<p class="small muted">Nadie coincide con la búsqueda.</p>' : ''}
@@ -8175,6 +8200,67 @@ ACT.alInvitar = async () => {
   alOk(`Invitado a ${alSiglas(curso)}: ${email}`);
 };
 
+/* ===== Panel · Redes: lo que traen las redes y la práctica pública, hasta el cobro (solo administrador) =====
+   Datos: admin_redes() en Supabase. Las cifras de las publicaciones las sube la tarea del ordenador (repo rumbo-redes);
+   las llegadas y altas, los contadores anónimos de la web (origen_eventos y demo_eventos). */
+const RD_REDES = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook' };
+const rdNum = (m, ks) => { for (const k of ks) { const v = Number(m && m[k]); if (isFinite(v) && m[k] !== '' && m[k] != null) return v; } return null; };
+const rdVistas = m => rdNum(m, ['views', 'plays', 'video_views', 'impressions', 'reach']);
+const rdF = n => (n == null ? '–' : Number(n).toLocaleString('es-ES'));
+const rdSemana = s => new Date(s + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+// vistas a las 24 h de publicar (la foto más cercana por debajo de 24 h y la siguiente)
+function rdA24(p) {
+  const h = (p.h || []).filter(x => x && x.m).sort((a, b) => a.horas - b.horas);
+  const antes = h.filter(x => x.horas <= 24).pop(), despues = h.find(x => x.horas >= 24);
+  if (!antes && !despues) return null;
+  if (!despues) return p.publicado && (Date.now() - Date.parse(p.publicado)) / 36e5 >= 24 && antes.horas >= 20 ? rdVistas(antes.m) : null;
+  if (!antes || despues.horas === antes.horas) return rdVistas(despues.m);
+  const a = rdVistas(antes.m), b = rdVistas(despues.m);
+  return a == null || b == null ? null : Math.round(a + (b - a) * (24 - antes.horas) / (despues.horas - antes.horas));
+}
+async function rdCargar() {
+  const { data, error } = await AUTH.sb.rpc('admin_redes');
+  S.rd = error ? { err: 'No se han podido cargar los datos: ' + error.message } : { d: data };
+  rerender();
+}
+ACT.rdRecargar = () => { S.rd = null; rerender(); };
+VIEWS.redes = {
+  title: 'Redes',
+  tab: 'alumnos',
+  render() {
+    if (!S.rd) { S.rd = { cargando: true }; rdCargar(); }
+    if (S.rd.cargando) return '<p class="muted" style="margin:20px 0">Cargando…</p>';
+    if (S.rd.err) return `<div class="panel" style="margin-top:16px"><p>${esc(S.rd.err)}</p><button class="btn" data-act="rdRecargar">Reintentar</button></div>`;
+    const d = S.rd.d || {}, sem = (d.embudo || []).slice(-8).reverse(), pubs = d.publicaciones || [];
+    const llegan = w => Object.values(w.llegan || {}).reduce((a, b) => a + b, 0);
+    const tot = k => sem.reduce((a, w) => a + (typeof k === 'function' ? k(w) : Number(w[k]) || 0), 0);
+    // seguidores: el último dato de cada red
+    const ult = {};
+    (d.perfil || []).forEach(p => { ult[p.red] = p; });
+    const seg = Object.keys(RD_REDES).map(r => { const x = ult[r]; const n = x && rdNum(x.d, ['followers', 'followers_count', 'subscriberCount', 'subscribers', 'fan_count', 'follower_count']); return `<li><span class="grow">${RD_REDES[r]}</span><b class="mono">${x ? rdF(n) : '–'}</b></li>`; }).join('');
+    // llegadas por red en las últimas 4 semanas
+    const porRed = {};
+    sem.slice(0, 4).forEach(w => Object.entries(w.llegan || {}).forEach(([k, v]) => { porRed[k] = (porRed[k] || 0) + v; }));
+    const filaSem = w => `<tr><td>${rdSemana(w.semana)}</td><td>${llegan(w)}</td><td>${w.practica_vista}</td><td>${w.practica_hecha}</td><td>${w.cuentas}</td><td>${w.altas_redes}</td><td>${w.altas_practica}</td><td>${w.solicitudes}</td><td>${w.cobros}</td><td>${rdF(w.ingresos)} €</td></tr>`;
+    const filaPub = p => {
+      const m = p.m || {}, f = p.publicado ? new Date(p.publicado).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '–';
+      return `<tr><td>${f}</td><td style="text-align:left">${RD_REDES[p.red] || esc(p.red)}</td><td style="text-align:left;font-family:inherit;max-width:240px">${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc((p.texto || '').slice(0, 70) || 'ver')}</a>` : esc((p.texto || '').slice(0, 70))}</td><td>${rdF(rdVistas(m))}</td><td>${rdF(rdA24(p))}</td><td>${rdF(rdNum(m, ['likes', 'like_count', 'reactions']))}</td><td>${rdF(rdNum(m, ['comments', 'comments_count', 'comment_count']))}</td><td>${rdF(rdNum(m, ['shares', 'share_count']))}</td><td>${rdF(rdNum(m, ['saves', 'saved', 'save_count']))}</td></tr>`;
+    };
+    return `<div class="row" style="margin:16px 0 4px;align-items:center"><h2 class="ctitle grow" style="margin:0">Redes y alumnos que llegan</h2><button class="btn ghost" data-act="rdRecargar">Actualizar</button></div>
+<p class="small muted" style="margin:0 0 12px">Cifras anónimas: nadie queda identificado. «Llegan» = entran en la app desde el enlace del perfil de una red (rumboalexamen.es/?desde=red-…).</p>
+<div class="label">Embudo, semana a semana</div>
+<div class="panel" style="overflow-x:auto"><table class="ut"><thead><tr><th>Semana</th><th>Llegan de redes</th><th>Ven la práctica</th><th>La hacen</th><th>Cuentas nuevas</th><th>…de redes</th><th>…de la práctica</th><th>Solicitudes</th><th>Cobros</th><th>Ingresos</th></tr></thead>
+<tbody>${sem.map(filaSem).join('')}<tr style="font-weight:700"><td>8 semanas</td><td>${tot(llegan)}</td><td>${tot('practica_vista')}</td><td>${tot('practica_hecha')}</td><td>${tot('cuentas')}</td><td>${tot('altas_redes')}</td><td>${tot('altas_practica')}</td><td>${tot('solicitudes')}</td><td>${tot('cobros')}</td><td>${rdF(tot('ingresos'))} €</td></tr></tbody></table></div>
+<div class="row wrap" style="gap:12px;align-items:stretch">
+<div class="panel grow" style="min-width:220px"><b>Llegan en 4 semanas</b><ul class="list" style="margin:6px 0 0">${Object.keys(RD_REDES).map(r => `<li><span class="grow">${RD_REDES[r]}</span><b class="mono">${porRed['red-' + r] || 0}</b></li>`).join('')}</ul></div>
+<div class="panel grow" style="min-width:220px"><b>Seguidores</b><ul class="list" style="margin:6px 0 0">${seg}</ul></div>
+</div>
+<div class="label">Publicaciones (las 40 últimas)</div>
+${pubs.length ? `<div class="panel" style="overflow-x:auto"><table class="ut"><thead><tr><th>Fecha</th><th style="text-align:left">Red</th><th style="text-align:left">Publicación</th><th>Vistas</th><th>A las 24 h</th><th>Me gusta</th><th>Coment.</th><th>Compart.</th><th>Guard.</th></tr></thead><tbody>${pubs.slice(0, 40).map(filaPub).join('')}</tbody></table></div>`
+  : '<p class="small muted">Todavía no hay publicaciones medidas. Aparecen cuando la tarea del ordenador (rumbo-redes) recoja las primeras cifras.</p>'}`;
+  },
+};
+
 /* ===== Cuentas (solo versión web): registro con verificación del correo y progreso en la nube ===== */
 const plazoTxt = d => (d % 365 === 0 ? (d === 365 ? '1 año' : `${d / 365} años`) : d % 30 === 0 ? `${d / 30} meses` : `${d} días`);
 function borrarLocal() { try { Object.keys(localStorage).filter(k => /^rumbo-[a-z]+-v1$/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* sin almacenamiento */ } }
@@ -8205,6 +8291,9 @@ const AUTH = {
     // llegada desde la práctica pública sin cuenta (?desde=demo-per): se recuerda solo en memoria, para el contador anónimo
     const desde = (new URLSearchParams(location.search).get('desde') || '').match(/^demo-(pnb|per|py|cy|pper)$/);
     if (desde) this.desdeDemo = desde[1];
+    // llegada desde el enlace del perfil de cada red (?desde=red-instagram…): contador anónimo de llegadas y altas
+    const red = (new URLSearchParams(location.search).get('desde') || '').match(/^red-(instagram|tiktok|youtube|facebook)$/);
+    if (red && this.cfg) { this.desdeRed = red[0]; this.origen('llega'); }
     const tok = new URLSearchParams(location.search).get('solicitud');
     if (tok && this.cfg) { this.token_sol = tok.replace(/[^a-f0-9]/g, ''); this.solicitud(); return; }
     // enlace de invitación: rumboalexamen.es/?amigo=AMIGO-XXXX (se guarda para el formulario de alta)
@@ -8421,6 +8510,10 @@ ${aPagar.map(s => `<dt>Concepto${una ? '' : ' ' + esc(sig(s.curso))}</dt><dd><sp
     m.addEventListener('keydown', e => { if (e.key === 'Escape') m.remove(); });
     document.body.appendChild(m);
     m.querySelector('[data-m]').focus();
+  },
+  /* contador anónimo de llegadas desde las redes (tabla origen_eventos: sin identificador ni nada en el dispositivo) */
+  origen(e) {
+    try { fetch(this.cfg.url + '/rest/v1/rpc/origen_evento', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: this.cfg.key, Authorization: 'Bearer ' + this.cfg.key }, body: JSON.stringify({ e, o: this.desdeRed }) }).catch(() => {}); } catch (x) { /* sin red */ }
   },
   /* pide un curso desde dentro de la cuenta */
   async pedir(id) {
@@ -8687,6 +8780,7 @@ ${msg}<button class="btn wide" ${dis}>${this.busy ? 'Guardando…' : 'Guardar y 
       const pass = v('pass');
       const chk = n => !!(f.elements[n] && f.elements[n].checked);
       const { ok, data } = await this.call({ action: 'signup', name: v('name').trim(), email: this.email, password: pass, curso: this.cursoPedido || '', acepto: chk('acepto'), inicio: chk('inicio'), amigo: v('amigo').trim() });
+      if (ok && this.desdeRed) { this.origen('alta'); this.desdeRed = null; }
       if (ok && this.desdeDemo) { const c = this.desdeDemo; this.desdeDemo = null; fetch(this.cfg.url + '/rest/v1/rpc/demo_evento', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: this.cfg.key, Authorization: 'Bearer ' + this.cfg.key }, body: JSON.stringify({ e: 'alta', c }) }).catch(() => {}); }
       if (ok) { try { localStorage.removeItem('rumbo-amigo'); if (v('ccaa')) localStorage.setItem('rumbo-ccaa', v('ccaa')); } catch (e) { /* */ } }
       if (ok && this.cursoPedido) { try { localStorage.setItem('rumbo-curso', this.cursoPedido); } catch (e) { /* sin almacenamiento */ } }
