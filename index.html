@@ -918,6 +918,27 @@ main:has(> .guia):has(> .hoy)>.guia,main:has(> .guia):has(> .hoy)>.hoy{grid-colu
 .vz-def>b{display:block;margin-bottom:2px}
 .vz-def-vacia{padding-right:12px;border-left-color:var(--rule);background:var(--surface-2);color:var(--ink-2);font-size:13.5px}
 .vz-def-x{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:var(--ink-2);font-size:20px;line-height:1;cursor:pointer}
+/* «Pregunta a Rumbo» (chat.js) */
+.chatfab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px 0 14px;border:0;border-radius:999px;background:var(--magenta);color:var(--on-accent);font:inherit;font-weight:700;font-size:15.5px;box-shadow:0 6px 18px rgba(11,78,162,.35);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.chatfab:active{transform:scale(.97)}
+@media (min-width:900px){.chatfab{bottom:24px;right:24px}}
+.chat{display:flex;flex-direction:column;gap:12px;padding:14px 0 8px}
+.chat-hola{padding:14px;border-radius:var(--r);background:var(--surface);border:1px solid var(--rule)}
+.chat-hola p{margin:0 0 10px}
+.chat-sug{display:flex;flex-wrap:wrap;gap:8px}
+.chat-sug .vzb{text-align:left;font-weight:500;line-height:1.3;padding:8px 12px}
+.chat-lista{display:flex;flex-direction:column;gap:10px}
+.chat-m{max-width:88%;padding:10px 14px;border-radius:16px;font-size:15.5px;line-height:1.5;overflow-wrap:anywhere}
+.chat-m p{margin:0 0 8px}.chat-m p:last-child{margin-bottom:0}
+.chat-m ul,.chat-m ol{margin:4px 0 8px;padding-left:20px}.chat-m li{margin:2px 0}
+.chat-m.yo{align-self:flex-end;background:var(--magenta);color:var(--on-accent);border-bottom-right-radius:4px}
+.chat-m.ia{align-self:flex-start;background:var(--surface);border:1px solid var(--rule);border-bottom-left-radius:4px}
+.chat-form{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end;padding:8px 0;background:var(--bg)}
+@media (min-width:900px){.chat-form{bottom:0}}
+.chat-form textarea{flex:1;min-height:52px;max-height:160px;padding:10px 12px;resize:vertical;font-size:16px;line-height:1.4}
+.chat-form .btn{min-height:52px}
+.chat-pie{margin:0;font-size:12.5px;line-height:1.45;color:var(--ink-3)}
+body:has(#chatfab) #view{padding-bottom:76px}
 
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
@@ -1362,6 +1383,7 @@ function render(scrollTop) {
   document.getElementById('tabs').innerHTML = tabs.map(([v, label, ic]) =>
     `<button data-act="tab" data-v="${v}" class="${on === v ? 'on' : ''}" ${on === v ? 'aria-current="page"' : ''}>${ICONS[ic]}<span>${label}</span>${v === 'alumnos' && window.AL_PEND ? `<span class="tabbadge">${window.AL_PEND}</span>` : ''}</button>`).join('');
   if (V.after) V.after(c.p);
+  if (typeof chatFab === 'function') chatFab(c.v); // botón «Pregunta» (solo web, con acceso)
   if (scrollTop) window.scrollTo(0, 0);
 }
 const rerender = () => render(false);
@@ -8977,6 +8999,140 @@ ACT.logout = () => confirmBox({ title: 'Cerrar sesión', text: 'Tu progreso qued
   st.textContent = `${sel}{opacity:.55}${sel}::after{content:"Curso completo";font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--surface-2);color:var(--ink-2);margin-left:6px;white-space:nowrap}`;
   document.head.appendChild(st);
 })();
+
+/* ===== «Pregunta a Rumbo»: asistente del temario (solo web, solo alumnos con acceso al curso) =====
+   Habla con la función chat de Supabase, que lleva el temario entero del curso a Claude y devuelve la respuesta a trozos.
+   La conversación vive solo en memoria (no se guarda en el dispositivo ni en el servidor).
+   El botón flotante solo aparece si la función dice activo = true (hay clave de la IA y el alumno tiene acceso). */
+const CHAT = { estado: {}, conv: {}, enviando: false };
+const chatConv = () => (CHAT.conv[CURSO.id] = CHAT.conv[CURSO.id] || []);
+const chatPuede = () => typeof AUTH !== 'undefined' && AUTH && AUTH.user && !AUTH.prueba && AUTH.cfg;
+async function chatToken() { try { const { data } = await AUTH.sb.auth.getSession(); return data && data.session ? data.session.access_token : null; } catch (e) { return null; } }
+async function chatEstado() {
+  const c = CURSO.id;
+  if (CHAT.estado[c]) return;
+  CHAT.estado[c] = { cargando: true };
+  const tk = await chatToken();
+  if (!tk) { CHAT.estado[c] = null; return; }
+  try {
+    const r = await fetch(AUTH.cfg.url + '/functions/v1/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: AUTH.cfg.key, Authorization: 'Bearer ' + tk }, body: JSON.stringify({ estado: true, curso: c }) });
+    const d = r.ok ? await r.json() : {};
+    CHAT.estado[c] = { activo: !!d.activo, quedan: d.quedan };
+  } catch (e) { CHAT.estado[c] = null; } // sin red: se vuelve a probar en el siguiente render
+  chatFab(cur().v);
+}
+const CHAT_ICO = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.5.4-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 8.5h7M8.5 11.5h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+// botón flotante «Pregunta» (lo llama render() en cada pantalla)
+function chatFab(v) {
+  let b = document.getElementById('chatfab');
+  const st = CHAT.estado[CURSO.id];
+  if (chatPuede() && st === undefined) chatEstado();
+  const ver = chatPuede() && st && st.activo && !S.clock && !['chat', 'sim', 'exam', 'alumnos', 'redes', 'cursos'].includes(v);
+  if (!ver) { if (b) b.remove(); return; }
+  if (!b) {
+    b = document.createElement('button');
+    b.id = 'chatfab'; b.className = 'chatfab'; b.type = 'button';
+    b.setAttribute('data-act', 'go'); b.setAttribute('data-v', 'chat');
+    b.innerHTML = CHAT_ICO + '<span>Pregunta</span>';
+    b.setAttribute('aria-label', 'Pregunta a Rumbo: dudas del temario y del examen');
+    document.body.appendChild(b);
+  }
+}
+// texto de la IA -> HTML sencillo y seguro: **negrita**, listas (con guion o numeradas) y párrafos
+function chatHtml(t) {
+  const neg = x => x.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const re = /^\s*([-•*]|\d+[.)])\s+/;
+  let out = '', par = [], lista = null;
+  const cierraP = () => { if (par.length) out += `<p>${neg(par.join('<br>'))}</p>`; par = []; };
+  const cierraL = () => { if (lista) out += `<${lista.t}>${lista.li.map(x => `<li>${neg(x)}</li>`).join('')}</${lista.t}>`; lista = null; };
+  for (const l of esc(t).split('\n')) {
+    if (!l.trim()) { cierraP(); cierraL(); continue; }
+    if (re.test(l)) {
+      cierraP();
+      const tipo = /^\s*\d/.test(l) ? 'ol' : 'ul';
+      if (!lista || lista.t !== tipo) { cierraL(); lista = { t: tipo, li: [] }; }
+      lista.li.push(l.replace(re, ''));
+    } else { cierraL(); par.push(l); }
+  }
+  cierraP(); cierraL();
+  return out;
+}
+function chatSugerencias() {
+  const s = ['¿Cómo es el examen y cuántos fallos puedo tener?', '¿Cuándo es el próximo examen y cómo me apunto?'];
+  const t = TOPICS[Math.floor(Date.now() / 864e5) % TOPICS.length];
+  const k = t && t.cards && t.cards.length ? t.cards[Math.floor(Date.now() / 36e5) % t.cards.length] : null;
+  if (k) s.push(`Explícame «${String(k.t).replace(/<[^>]+>/g, '')}» con un ejemplo`);
+  return s;
+}
+VIEWS.chat = {
+  title: 'Pregunta a Rumbo',
+  tab: 'home',
+  render() {
+    const conv = chatConv(), st = CHAT.estado[CURSO.id] || {};
+    const vacia = !conv.length;
+    const quedan = st.quedan != null ? `Te ${st.quedan === 1 ? 'queda 1 pregunta' : `quedan ${st.quedan} preguntas`} hoy` : '';
+    return `<div class="chat">
+${vacia ? `<div class="chat-hola"><p><b>Pregúntame lo que quieras</b> del temario de ${esc(CURSO.nombre)} o del examen: una duda de una ficha, una pregunta de test que no entiendes, un cálculo…</p>
+<div class="chat-sug">${chatSugerencias().map(q => `<button type="button" class="vzb" data-act="chatSug" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>` : ''}
+<div class="chat-lista" id="chatlista" aria-live="polite">${conv.map((m, i) => `<div class="chat-m ${m.r === 'u' ? 'yo' : 'ia'}" ${i === conv.length - 1 ? 'id="chatult"' : ''}>${m.r === 'u' ? `<p>${esc(m.t).replace(/\n/g, '<br>')}</p>` : (m.t ? chatHtml(m.t) : '<p class="muted">Pensando…</p>')}</div>`).join('')}</div>
+<form class="chat-form" id="chatform">
+<textarea id="chatq" class="campo" rows="2" maxlength="2000" placeholder="Escribe tu pregunta" aria-label="Tu pregunta" ${CHAT.enviando ? 'disabled' : ''}>${esc(S.borrador || '')}</textarea>
+<button type="submit" class="btn" ${CHAT.enviando ? 'disabled' : ''}>Enviar</button>
+</form>
+<p class="chat-pie">${quedan ? quedan + ' · ' : ''}Te responde una inteligencia artificial (Claude) con el temario de la app: puede equivocarse, así que en normativa manda el texto oficial. No guardamos tus preguntas. ${conv.length && !CHAT.enviando ? '<button type="button" class="linkbtn" data-act="chatNueva">Empezar de nuevo</button>' : ''}</p>
+</div>`;
+  },
+  after() {
+    const f = document.getElementById('chatform'), q = document.getElementById('chatq');
+    if (!f || !q) return;
+    f.addEventListener('submit', e => { e.preventDefault(); chatEnviar(q.value); });
+    q.addEventListener('input', () => { S.borrador = q.value; });
+    q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); chatEnviar(q.value); } });
+    const u = document.getElementById('chatult');
+    if (u) u.scrollIntoView({ block: 'end' });
+    else if (!('ontouchstart' in window)) q.focus();
+  },
+};
+ACT.chatSug = d => chatEnviar(d.q);
+ACT.chatNueva = () => { CHAT.conv[CURSO.id] = []; S.borrador = ''; rerender(); };
+async function chatEnviar(texto) {
+  texto = String(texto || '').trim();
+  if (!texto || CHAT.enviando) return;
+  const conv = chatConv();
+  conv.push({ r: 'u', t: texto });
+  const resp = { r: 'a', t: '' };
+  conv.push(resp);
+  CHAT.enviando = true; S.borrador = '';
+  rerender();
+  const pinta = () => { const el = document.getElementById('chatult'); if (el && cur().v === 'chat') { el.innerHTML = resp.t ? chatHtml(resp.t) : '<p class="muted">Pensando…</p>'; } };
+  try {
+    const tk = await chatToken();
+    if (!tk) throw new Error('Inicia sesión para preguntar.');
+    const r = await fetch(AUTH.cfg.url + '/functions/v1/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: AUTH.cfg.key, Authorization: 'Bearer ' + tk },
+      body: JSON.stringify({ curso: CURSO.id, mensajes: conv.slice(0, -1).slice(-12) }),
+    });
+    if (!r.ok) { let m = 'No se ha podido enviar la pregunta.'; try { m = (await r.json()).error || m; } catch (e) { /* sin cuerpo */ } throw new Error(m); }
+    const q = r.headers.get('x-quedan');
+    if (q != null && CHAT.estado[CURSO.id]) CHAT.estado[CURSO.id].quedan = +q;
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      resp.t += dec.decode(value, { stream: true });
+      pinta();
+    }
+    if (!resp.t) resp.t = 'No he podido responder. Inténtalo de nuevo.';
+  } catch (e) {
+    resp.t = (e && e.message) || 'Sin conexión: no se ha podido enviar la pregunta.';
+    resp.error = true;
+  }
+  // si falló, la pregunta vuelve al cuadro para reenviarla y no se manda como historial
+  if (resp.error) { conv.splice(conv.length - 2, 2); S.borrador = texto; toast(resp.t); }
+  CHAT.enviando = false;
+  if (cur().v === 'chat') rerender();
+}
 
 /* ===== Arranque ===== */
 document.addEventListener('keydown', e => {
