@@ -913,6 +913,11 @@ main:has(> .guia):has(> .hoy)>.guia,main:has(> .guia):has(> .hoy)>.hoy{grid-colu
 .al-cur .pend{color:#C8102E}
 .tabbadge{position:absolute;top:4px;right:calc(50% - 22px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#C8102E;color:#fff;font-size:11px;font-weight:800;line-height:18px}
 #tabs button{position:relative}
+.vz-esf .es-hit{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vz-def{position:relative;margin-top:10px;padding:10px 34px 10px 12px;border-left:4px solid var(--magenta);border-radius:6px;background:var(--magenta-soft);font-size:14.5px;line-height:1.45}
+.vz-def>b{display:block;margin-bottom:2px}
+.vz-def-vacia{padding-right:12px;border-left-color:var(--rule);background:var(--surface-2);color:var(--ink-2);font-size:13.5px}
+.vz-def-x{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:var(--ink-2);font-size:20px;line-height:1;cursor:pointer}
 
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
@@ -4226,37 +4231,92 @@ function esCam(C, R) {
   return { f, p: v => [C[0] + R * ES.dot(v, r), C[1] - R * ES.dot(v, u)], front: v => ES.dot(v, f) >= -1e-9 };
 }
 // circunferencia de la esfera: plano dot(v, n) = k; delante, continua; detrás, discontinua
-function esCirc(cam, n, k, col, w, extra) {
+function esCirc(cam, n, k, col, w, extra, key) {
   n = ES.unit(n);
   const t0 = Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
   const a = ES.unit(ES.cross(n, t0)), b = ES.cross(n, a), rho = Math.sqrt(Math.max(0, 1 - k * k));
   const pts = [];
   for (let i = 0; i <= 144; i++) { const t = i / 144 * 2 * Math.PI; pts.push(ES.add(ES.mul(n, k), ES.mul(a, rho * Math.cos(t)), ES.mul(b, rho * Math.sin(t)))); }
-  return esPoly(cam, pts, col, w, extra);
+  return esPoly(cam, pts, col, w, extra, key);
 }
-function esPoly(cam, pts, col, w, extra) {
+// zonas para tocar (ES_HITS) y elemento resaltado (ES_SEL): solo los usa la esfera, que los prepara en draw()
+let ES_HITS = null, ES_SEL = null;
+function esPoly(cam, pts, col, w, extra, key) {
   let out = '', cur = [], vis = null;
-  const flush = () => { if (cur.length > 1) out += `<polyline points="${cur.map(p => p.map(vzR).join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="${vis ? w : Math.max(1, w * 0.6)}" ${vis ? '' : 'stroke-dasharray="3 3" opacity=".55"'} ${extra || ''}/>`; };
+  const flush = () => {
+    if (cur.length < 2) return;
+    const P = cur.map(p => p.map(vzR).join(',')).join(' ');
+    if (key && key === ES_SEL) out += `<polyline points="${P}" fill="none" stroke="#FFFFFF" stroke-width="${w + 7}" stroke-linecap="round" opacity="${vis ? .3 : .15}"/>`;
+    out += `<polyline points="${P}" fill="none" stroke="${col}" stroke-width="${vis ? w : Math.max(1, w * 0.6)}" ${vis ? '' : 'stroke-dasharray="3 3" opacity=".55"'} ${extra || ''}/>`;
+    if (key && ES_HITS) { let l = 0; for (let i = 1; i < cur.length; i++) l += Math.hypot(cur[i][0] - cur[i - 1][0], cur[i][1] - cur[i - 1][1]); ES_HITS[vis ? 'front' : 'back'].push({ l, h: `<polyline class="es-hit" points="${P}" fill="none" stroke="transparent" stroke-width="16" stroke-linecap="round" data-vz="q" data-k="${key}"/>` }); }
+  };
   pts.forEach(v => { const fv = cam.front(v); if (vis === null) vis = fv; if (fv !== vis) { const q = cam.p(v); cur.push(q); flush(); cur = [q]; vis = fv; } else cur.push(cam.p(v)); });
   flush();
+  if (key && ES_HITS) ES_HITS.keys.add(key);
   return out;
 }
 // arco de círculo máximo entre dos puntos (por el camino corto)
-function esArco(cam, a, b, col, w, extra) {
+function esArco(cam, a, b, col, w, extra, key) {
   const om = Math.acos(Math.max(-1, Math.min(1, ES.dot(a, b))));
   if (om < 1e-6 || Math.PI - om < 1e-6) return '';
   const pts = [];
   for (let i = 0; i <= 40; i++) { const t = i / 40, s = Math.sin(om); pts.push(ES.add(ES.mul(a, Math.sin((1 - t) * om) / s), ES.mul(b, Math.sin(t * om) / s))); }
-  return esPoly(cam, pts, col, w, extra);
+  return esPoly(cam, pts, col, w, extra, key);
 }
-function esPunto(cam, v, col, txt, dx, dy, r) {
-  const [x, y] = cam.p(v), op = cam.front(v) ? 1 : 0.55;
-  return `<g opacity="${op}"><circle cx="${vzR(x)}" cy="${vzR(y)}" r="${r || 3.6}" fill="${col}" stroke="#fff" stroke-width="1.2"/>${txt ? `<text x="${vzR(x + (dx || 6))}" y="${vzR(y + (dy || -5))}" font-size="10" font-weight="800" fill="${col}" text-anchor="${(dx || 6) < 0 ? 'end' : 'start'}" paint-order="stroke" stroke="#0E2238" stroke-width="3">${txt}</text>` : ''}</g>`;
+function esPunto(cam, v, col, txt, dx, dy, r, key) {
+  const [x, y] = cam.p(v), op = cam.front(v) ? 1 : 0.55, X = vzR(x), Y = vzR(y);
+  if (key && ES_HITS) { ES_HITS.pts.push(`<circle class="es-hit" cx="${X}" cy="${Y}" r="13" fill="transparent" data-vz="q" data-k="${key}"/>`); ES_HITS.keys.add(key); }
+  const sel = key && key === ES_SEL ? `<circle cx="${X}" cy="${Y}" r="${(r || 3.6) + 5}" fill="none" stroke="#FFFFFF" stroke-width="2"/>` : '';
+  return `<g opacity="${op}">${sel}<circle cx="${X}" cy="${Y}" r="${r || 3.6}" fill="${col}" stroke="#fff" stroke-width="1.2"/>${txt ? `<text x="${vzR(x + (dx || 6))}" y="${vzR(y + (dy || -5))}" font-size="10" font-weight="800" fill="${col}" text-anchor="${(dx || 6) < 0 ? 'end' : 'start'}" paint-order="stroke" stroke="#0E2238" stroke-width="3">${txt}</text>` : ''}</g>`;
 }
 const ES_MODOS = { puntos: 'Puntos y círculos', horarias: 'Horarias', horizontales: 'Horizontales', triangulo: 'Triángulo', diurno: 'Arco diurno', meridiana: 'Meridiana', polar: 'Polar', ecliptica: 'Eclíptica' };
+// qué es cada punto y cada línea de la esfera (se abre al tocarlo); c = valores del dibujo en ese momento
+function esDef(c) {
+  const lat = c.lat, gr = v => `${v}°`;
+  return {
+    pn: ['Polo norte celeste (Pn)', `Prolongación del polo norte de la Tierra en la esfera celeste: alrededor de él parecen girar todos los astros, una vuelta al día. Para un observador en el hemisferio norte es el <b>polo elevado</b>, el que está sobre el horizonte, y <b>su altura es igual a la latitud</b>: aquí, ${gr(lat)}. Muy cerca está la estrella Polar.`],
+    ps: ['Polo sur celeste (Ps)', `Prolongación del polo sur de la Tierra. Con latitud norte es el <b>polo depreso</b>: queda bajo el horizonte, tanto como la latitud (${gr(lat)}), y no se ve.`],
+    z: ['Cenit (Z)', 'El punto de la esfera <b>justo encima de la cabeza del observador</b>: la prolongación de su vertical hacia arriba. Es el polo del horizonte: está a 90° de cualquier punto del horizonte. Desde el cenit se mide la <b>distancia cenital</b> (z = 90° − altura).'],
+    na: ['Nadir (Z′)', 'El punto <b>opuesto al cenit</b>, bajo los pies del observador. Cenit y nadir son los polos del horizonte.'],
+    n: ['Punto cardinal norte (N)', 'Donde el <b>meridiano del lugar corta al horizonte</b> por el lado del polo norte. Es el origen del <b>azimut</b>: 0°, y se cuenta hacia el E.'],
+    s: ['Punto cardinal sur (S)', 'Donde el meridiano del lugar corta al horizonte por el lado del polo sur: azimut 180°. Con latitud norte, el Sol cruza el meridiano casi siempre por el S.'],
+    e: ['Punto cardinal este (E)', 'Donde el <b>ecuador celeste corta al horizonte</b> por el lado por el que salen los astros: azimut 90°. Por él pasa el primer vertical.'],
+    w: ['Punto cardinal oeste (W)', 'El otro corte del ecuador con el horizonte, por donde se ponen los astros: azimut 270°.'],
+    astro: ['El astro', `El Sol, la Luna, un planeta o una estrella, proyectado en la esfera. Se sitúa de dos formas: con <b>coordenadas horarias</b> (horario h = ${c.H}°, declinación d = ${c.dec}°) o con <b>horizontales</b> (altura a = ${c.alt}°, azimut Z = ${c.Az}°). Mueve las barras para ver cómo cambia.`],
+    q: ['Punto Q', 'Donde el <b>ecuador celeste corta al meridiano superior</b> del lugar (la mitad del meridiano que pasa por el cenit). Es el origen del <b>horario</b>: h = 0°. El arco QZ es la latitud.'],
+    orto: ['Orto', 'El momento y el punto en que el astro <b>sale</b>: cruza el horizonte subiendo, por el lado E.'],
+    ocaso: ['Ocaso', 'El momento y el punto en que el astro <b>se pone</b>: cruza el horizonte bajando, por el lado W.'],
+    aries: ['Punto de Aries (♈)', 'Donde el Sol cruza el ecuador hacia el hemisferio norte: <b>equinoccio de primavera</b>, hacia el 21 de marzo. Es el origen del ángulo sidéreo y de la ascensión recta, que sitúan las estrellas en el almanaque.'],
+    libra: ['Punto de Libra (♎)', 'Donde el Sol cruza el ecuador hacia el hemisferio sur: <b>equinoccio de otoño</b>, hacia el 23 de septiembre.'],
+    polar: ['La estrella Polar', `Está a menos de 1° del polo norte celeste, así que apenas se mueve en el cielo: su <b>altura es casi la latitud</b> (aquí ${gr(lat)}) y su azimut, casi 0° (el norte verdadero).`],
+    horizonte: ['Horizonte', 'Círculo máximo perpendicular a la vertical del observador: <b>separa la mitad visible del cielo (arriba) de la invisible</b>. Sobre él se mide el <b>azimut</b> y desde él la <b>altura</b>. Sus polos son el cenit y el nadir.'],
+    meridiano: ['Meridiano del lugar', 'Círculo máximo que pasa por los <b>dos polos, el cenit y el nadir</b>; corta al horizonte en N y S. La mitad que contiene el cenit es el <b>meridiano superior</b>: ahí los astros culminan, con su altura máxima (paso por el meridiano).'],
+    ecuador: ['Ecuador celeste', 'Proyección del ecuador de la Tierra: círculo máximo <b>perpendicular al eje del mundo</b>, a 90° de los dos polos. Sobre él se mide el <b>horario</b>; desde él, la <b>declinación</b>. Corta al horizonte en E y W.'],
+    primerv: ['Primer vertical', 'El vertical que pasa por el <b>E y el W</b> (y por cenit y nadir): perpendicular al meridiano. Un astro lo cruza cuando su azimut es 90° o 270°.'],
+    eje: ['Eje del mundo', 'La recta que une los dos polos celestes: prolongación del eje de giro de la Tierra. La esfera parece <b>girar alrededor de él, de E a W</b>, una vuelta al día (15° por hora).'],
+    paralelo: ['Paralelo de declinación', 'Círculo menor paralelo al ecuador: todos sus puntos tienen <b>la misma declinación</b>. Es el <b>camino diario aparente</b> del astro al girar la esfera.'],
+    chor: ['Círculo horario del astro', 'Semicírculo máximo que va <b>de polo a polo pasando por el astro</b>. Sobre él se mide la declinación; su separación del meridiano del lugar es el horario.'],
+    harc: ['Horario (h)', `Arco del ecuador desde el <b>meridiano superior del lugar</b> (punto Q) hasta el círculo horario del astro, <b>contado hacia el W</b> de 0° a 360°. Crece 15° cada hora. Aquí, h = ${c.H}°.`],
+    darc: ['Declinación (d)', `Arco del círculo horario desde el <b>ecuador hasta el astro</b>, de 0° a 90°, norte o sur. Es como la latitud del astro. Aquí, d = ${c.dec}° ${c.dec >= 0 ? 'N' : 'S'}.`],
+    almi: ['Almicantarat', 'Círculo menor paralelo al horizonte: todos sus puntos tienen <b>la misma altura</b>. Sobre la Tierra corresponde a la circunferencia de alturas iguales, de la que sale la recta de altura.'],
+    vert: ['Vertical del astro', 'Semicírculo máximo que va del <b>cenit al nadir pasando por el astro</b>; corta al horizonte a 90° de él. Sobre él se mide la altura.'],
+    aarc: ['Altura (a)', `Arco del vertical desde el <b>horizonte hasta el astro</b>, de 0° a 90°; negativa si está bajo el horizonte. Es lo que <b>mide el sextante</b>. Aquí, a = ${c.alt}°.`],
+    zarc: ['Azimut (Z)', `Arco del horizonte desde el <b>N, hacia el E</b>, hasta el vertical del astro, de 0° a 360°. Es la demora verdadera del astro. Aquí, Z = ${c.Az}°.`],
+    colat: ['Colatitud (PZ)', `Lado del triángulo de posición del polo al cenit: <b>90° − latitud</b> = ${90 - lat}°.`],
+    codec: ['Codeclinación o distancia polar (PA)', `Lado del triángulo del polo al astro: <b>90° − declinación</b> = ${90 - c.dec}°.`],
+    dcen: ['Distancia cenital (ZA)', `Lado del triángulo del cenit al astro: <b>90° − altura</b> = ${vzR(90 - c.alt)}°.`],
+    diurno: ['Arco diurno', 'La parte del paralelo del astro que queda <b>sobre el horizonte</b>: el tiempo que el astro está a la vista, del orto al ocaso. La parte de abajo es el arco nocturno.'],
+    ecl: ['Eclíptica', 'El camino aparente del <b>Sol a lo largo del año</b>, inclinado unos 23° 27′ respecto al ecuador. Corta al ecuador en Aries y Libra (equinoccios); sus puntos más alejados son los solsticios.'],
+    latarc: ['Latitud (arco QZ)', `Arco del meridiano desde el ecuador (Q) hasta el cenit: es la <b>latitud del observador</b>, ${gr(lat)}.`],
+    zmer: ['Distancia cenital meridiana', `Del cenit al astro cuando pasa por el meridiano: z = 90° − a = ${vzR(90 - c.alt)}°. Con ella y la declinación sale la latitud: si el astro culmina al S del cenit, <b>l = z + d</b> (los dos arcos juntos forman el arco QZ, discontinuo).`],
+    dmer: ['Declinación en el meridiano', `Del ecuador (Q) al astro, sobre el meridiano: la declinación, ${c.dec}°. Sumada a la distancia cenital da la latitud (arco QZ).`],
+    polarc: ['Altura del polo', `Arco del meridiano desde el horizonte (N) hasta el polo elevado: <b>igual a la latitud</b>, ${gr(lat)}.`],
+  };
+}
 VIZ.esfera = {
-  init: o => ({ k: o.k || 'puntos', lat: o.lat != null ? o.lat : 40, dec: o.dec != null ? o.dec : 20, H: o.H != null ? o.H : 50, modos: o.modos || null }),
+  init: o => ({ k: o.k || 'puntos', lat: o.lat != null ? o.lat : 40, dec: o.dec != null ? o.dec : 20, H: o.H != null ? o.H : 50, modos: o.modos || null, q: '' }),
   draw(st) {
+    ES_HITS = { front: [], back: [], pts: [], keys: new Set() }; ES_SEL = st.q || null;
     const C = [180, 128], R = 98, cam = esCam(C, R);
     const phi = vzRad(st.lat), del = vzRad(st.dec), H = vzRad(st.k === 'meridiana' ? 0 : st.H);
     const Z = [0, 0, 1], Na = [0, 0, -1], Np = [1, 0, 0], Sp = [-1, 0, 0], E = [0, -1, 0], W = [0, 1, 0];
@@ -4268,79 +4328,94 @@ VIZ.esfera = {
     const k = st.k, g1 = v => vzR(v * 180 / Math.PI);
     let g = `<rect width="360" height="250" fill="#0E2238"/><circle cx="${C[0]}" cy="${C[1]}" r="${R}" fill="#16324F" stroke="#5B7A99"/>`;
     // horizonte (siempre), con el plano del horizonte sombreado
-    g += esCirc(cam, Z, 0, '#7BC67E', 2.2);
-    if (k === 'puntos' || k === 'horizontales' || k === 'triangulo' || k === 'meridiana' || k === 'polar') g += esCirc(cam, W, 0, '#B9C6D3', 1.4); // meridiano del lugar
-    if (k !== 'horizontales' && k !== 'polar') g += esCirc(cam, P, 0, '#6FB7FF', 1.8); // ecuador celeste
-    { const a = cam.p(P), b = cam.p(Pd); g += `<line x1="${vzR(a[0])}" y1="${vzR(a[1])}" x2="${vzR(b[0])}" y2="${vzR(b[1])}" stroke="#B9C6D3" stroke-width=".8" stroke-dasharray="2 3" opacity=".6"/>`; } // eje del mundo
+    g += esCirc(cam, Z, 0, '#7BC67E', 2.2, '', 'horizonte');
+    if (k === 'puntos' || k === 'horizontales' || k === 'triangulo' || k === 'meridiana' || k === 'polar') g += esCirc(cam, W, 0, '#B9C6D3', 1.4, '', 'meridiano'); // meridiano del lugar
+    if (k !== 'horizontales' && k !== 'polar') g += esCirc(cam, P, 0, '#6FB7FF', 1.8, '', 'ecuador'); // ecuador celeste
+    { // eje del mundo
+      const a = cam.p(P), b = cam.p(Pd), L = `x1="${vzR(a[0])}" y1="${vzR(a[1])}" x2="${vzR(b[0])}" y2="${vzR(b[1])}"`;
+      if (ES_SEL === 'eje') g += `<line ${L} stroke="#FFFFFF" stroke-width="6" opacity=".3"/>`;
+      g += `<line ${L} stroke="#B9C6D3" stroke-width=".8" stroke-dasharray="2 3" opacity=".6"/>`;
+      ES_HITS.back.push({ l: 1e4, h: `<line class="es-hit" ${L} stroke="transparent" stroke-width="14" data-vz="q" data-k="eje"/>` }); ES_HITS.keys.add('eje');
+    }
     let lee = '';
-    const pt = (v, c, t, dx, dy) => esPunto(cam, v, c, t, dx, dy);
-    const card = pt(Np, '#7BC67E', 'N', 6, 12) + pt(Sp, '#7BC67E', 'S', -6, 12) + pt(E, '#7BC67E', 'E', 6, 12) + pt(W, '#7BC67E', 'W', 6, 12);
-    const polos = pt(P, '#FFFFFF', 'Pn', 6, -4) + pt(Pd, '#FFFFFF', 'Ps', 6, 10) + pt(Z, '#FFD21E', 'Z', 6, -4) + pt(Na, '#FFD21E', 'Z′', 6, 10);
-    const astro = esPunto(cam, A, '#FFB347', 'astro', 7, -6, 5);
+    const pt = (v, c, t, dx, dy, key) => esPunto(cam, v, c, t, dx, dy, undefined, key);
+    const card = () => pt(Np, '#7BC67E', 'N', 6, 12, 'n') + pt(Sp, '#7BC67E', 'S', -6, 12, 's') + pt(E, '#7BC67E', 'E', 6, 12, 'e') + pt(W, '#7BC67E', 'W', 6, 12, 'w');
+    const polos = () => pt(P, '#FFFFFF', 'Pn', 6, -4, 'pn') + pt(Pd, '#FFFFFF', 'Ps', 6, 10, 'ps') + pt(Z, '#FFD21E', 'Z', 6, -4, 'z') + pt(Na, '#FFD21E', 'Z′', 6, 10, 'na');
+    const astro = () => esPunto(cam, A, '#FFB347', 'astro', 7, -6, 5, 'astro');
     if (k === 'puntos') {
-      g += esCirc(cam, Np, 0, '#E89BFF', 1.2); // primer vertical
-      g += card + polos;
+      g += esCirc(cam, Np, 0, '#E89BFF', 1.2, '', 'primerv'); // primer vertical
+      g += card() + polos();
       lee = `Con el observador en <b>${st.lat}° N</b>: el <b>polo elevado</b> (Pn) está sobre el horizonte a una altura igual a la latitud, el depreso (Ps) por debajo. <b>Cenit</b> (Z) encima y <b>nadir</b> (Z′) debajo. En gris, el <b>meridiano del lugar</b>; en verde, el <b>horizonte</b>; en azul, el <b>ecuador celeste</b>; en lila, el <b>primer vertical</b>, que pasa por E y W.`;
     } else if (k === 'horarias') {
-      g += esCirc(cam, P, Math.sin(del), '#FFB347', 1.2, 'opacity=".8"'); // paralelo de declinación
-      g += esArco(cam, P, F, '#FFFFFF', 1.4) + esArco(cam, F, Pd, '#FFFFFF', 1, 'opacity=".5"'); // semicírculo horario
+      g += esCirc(cam, P, Math.sin(del), '#FFB347', 1.2, 'opacity=".8"', 'paralelo'); // paralelo de declinación
+      g += esArco(cam, P, F, '#FFFFFF', 1.4, '', 'chor') + esArco(cam, F, Pd, '#FFFFFF', 1, 'opacity=".5"', 'chor'); // semicírculo horario
       const arcH = []; for (let i = 0; i <= 40; i++) arcH.push(eqP(H * i / 40));
-      g += esPoly(cam, arcH, '#FF5D73', 3.4) + esArco(cam, F, A, '#FFD21E', 3.4);
-      g += pt(e1, '#6FB7FF', 'Q', -6, -4) + pt(P, '#FFFFFF', 'Pn', 6, -4) + card + astro;
+      g += esPoly(cam, arcH, '#FF5D73', 3.4, '', 'harc') + esArco(cam, F, A, '#FFD21E', 3.4, '', 'darc');
+      g += pt(e1, '#6FB7FF', 'Q', -6, -4, 'q') + pt(P, '#FFFFFF', 'Pn', 6, -4, 'pn') + card() + astro();
       lee = `<b style="color:#FF5D73">Horario</b> (h = ${st.H}°): arco del ecuador desde el meridiano superior del lugar (Q) hasta el círculo horario del astro, hacia el W. <b style="color:#B07D06">Declinación</b> (d = ${st.dec}° ${st.dec >= 0 ? 'N' : 'S'}): arco del círculo horario desde el ecuador hasta el astro. En naranja, su <b>paralelo de declinación</b>.`;
     } else if (k === 'horizontales') {
-      g += esCirc(cam, Z, Math.sin(alt), '#FFB347', 1.2, 'opacity=".8"'); // almicantarat
-      g += esArco(cam, Z, Fh, '#FFFFFF', 1.4);
+      g += esCirc(cam, Z, Math.sin(alt), '#FFB347', 1.2, 'opacity=".8"', 'almi'); // almicantarat
+      g += esArco(cam, Z, Fh, '#FFFFFF', 1.4, '', 'vert');
       const arcZ = []; for (let i = 0; i <= 50; i++) { const t = vzRad(Az) * i / 50; arcZ.push([Math.cos(t), -Math.sin(t), 0]); }
-      g += esPoly(cam, arcZ, '#FF5D73', 3.4) + esArco(cam, Fh, A, '#FFD21E', 3.4);
-      g += card + pt(Z, '#FFD21E', 'Z', 6, -4) + astro;
+      g += esPoly(cam, arcZ, '#FF5D73', 3.4, '', 'zarc') + esArco(cam, Fh, A, '#FFD21E', 3.4, '', 'aarc');
+      g += card() + pt(Z, '#FFD21E', 'Z', 6, -4, 'z') + astro();
       lee = `<b style="color:#B07D06">Altura</b> (a = ${g1(alt)}°): arco del vertical del astro desde el horizonte hasta el astro${alt < 0 ? ' (negativa: el astro está bajo el horizonte)' : ''}. <b style="color:#FF5D73">Azimut</b> (Z = ${Math.round(Az)}°): arco del horizonte desde el N, hacia el E, hasta el vertical del astro. En naranja, el <b>almicantarat</b> (círculo de igual altura); en blanco, el <b>vertical</b>.`;
     } else if (k === 'triangulo') {
-      g += esArco(cam, P, Z, '#6FB7FF', 3) + esArco(cam, Z, A, '#FFD21E', 3) + esArco(cam, P, A, '#FF5D73', 3);
-      g += pt(P, '#FFFFFF', 'P', 6, -4) + pt(Z, '#FFFFFF', 'Z', 6, -4) + esPunto(cam, A, '#FFB347', 'A', 7, -6, 5) + card;
+      g += esArco(cam, P, Z, '#6FB7FF', 3, '', 'colat') + esArco(cam, Z, A, '#FFD21E', 3, '', 'dcen') + esArco(cam, P, A, '#FF5D73', 3, '', 'codec');
+      g += pt(P, '#FFFFFF', 'P', 6, -4, 'pn') + pt(Z, '#FFFFFF', 'Z', 6, -4, 'z') + esPunto(cam, A, '#FFB347', 'A', 7, -6, 5, 'astro') + card();
       const pol = st.H <= 180 ? st.H : 360 - st.H;
       lee = `Vértices: <b>polo elevado</b> (P), <b>cenit</b> (Z) y <b>astro</b> (A). Lados: <b style="color:#0B4EA2">colatitud</b> PZ = 90° − l = ${90 - st.lat}°; <b style="color:#C8102E">codeclinación</b> PA = 90° − d = ${90 - st.dec}°; <b style="color:#B07D06">distancia cenital</b> ZA = 90° − a = ${g1(Math.PI / 2 - alt)}°. Ángulos: en el polo, el <b>ángulo en el polo</b> (${pol}° ${st.H <= 180 ? 'W' : 'E'}); en el cenit, el <b>azimut</b>; en el astro, el <b>ángulo paraláctico</b>.`;
     } else if (k === 'diurno' || k === 'meridiana') {
-      const sobre = [], bajo = [];
-      for (let i = 0; i <= 144; i++) { const h = i / 144 * 2 * Math.PI, v = ES.add(ES.mul(eqP(h), Math.cos(del)), ES.mul(P, Math.sin(del))); (v[2] >= 0 ? sobre : bajo).push(v); }
       if (k === 'diurno') {
-        g += esCirc(cam, P, Math.sin(del), '#5B7A99', 1.2);
+        g += esCirc(cam, P, Math.sin(del), '#5B7A99', 1.2, '', 'paralelo');
         // arco diurno resaltado, punto a punto
-        for (let i = 0; i < 144; i++) { const h1 = i / 144 * 2 * Math.PI, h2 = (i + 1) / 144 * 2 * Math.PI; const v1 = ES.add(ES.mul(eqP(h1), Math.cos(del)), ES.mul(P, Math.sin(del))), v2 = ES.add(ES.mul(eqP(h2), Math.cos(del)), ES.mul(P, Math.sin(del))); if (v1[2] >= 0 && v2[2] >= 0) g += esPoly(cam, [v1, v2], '#FFD21E', 3.4); }
+        for (let i = 0; i < 144; i++) { const h1 = i / 144 * 2 * Math.PI, h2 = (i + 1) / 144 * 2 * Math.PI; const v1 = ES.add(ES.mul(eqP(h1), Math.cos(del)), ES.mul(P, Math.sin(del))), v2 = ES.add(ES.mul(eqP(h2), Math.cos(del)), ES.mul(P, Math.sin(del))); if (v1[2] >= 0 && v2[2] >= 0) g += esPoly(cam, [v1, v2], '#FFD21E', 3.4, '', 'diurno'); }
         const cz = -Math.tan(phi) * Math.tan(del);
         let txt;
         if (cz <= -1) txt = `Con d = ${st.dec}° y l = ${st.lat}° N el astro es <b>circumpolar</b>: d ≥ 90° − l, todo su paralelo queda sobre el horizonte y nunca se pone.`;
         else if (cz >= 1) txt = `Con d = ${st.dec}° y l = ${st.lat}° N el astro <b>nunca sale</b>: todo su paralelo queda bajo el horizonte.`;
-        else { const h0 = Math.acos(cz); g += pt(ES.add(ES.mul(eqP(-h0), Math.cos(del)), ES.mul(P, Math.sin(del))), '#FF5D73', 'orto', 6, 12) + pt(ES.add(ES.mul(eqP(h0), Math.cos(del)), ES.mul(P, Math.sin(del))), '#FF5D73', 'ocaso', 6, 12); txt = `En amarillo, el <b>arco diurno</b> (sobre el horizonte); en gris, el <b>nocturno</b>. Sale (<b>orto</b>) por el lado E y se pone (<b>ocaso</b>) por el W; el arco diurno dura ${g1(2 * h0)}° de horario, unas ${(2 * h0 * 12 / Math.PI).toFixed(1)} horas. ${st.dec > 0 ? 'Con declinación del mismo nombre que la latitud, el arco diurno es mayor que el nocturno.' : st.dec < 0 ? 'Con declinación de nombre contrario a la latitud, el arco diurno es menor que el nocturno.' : 'Con declinación cero, los dos arcos son iguales.'}`; }
-        g += card + pt(P, '#FFFFFF', 'Pn', 6, -4) + pt(Z, '#FFD21E', 'Z', 6, -4);
+        else { const h0 = Math.acos(cz); g += pt(ES.add(ES.mul(eqP(-h0), Math.cos(del)), ES.mul(P, Math.sin(del))), '#FF5D73', 'orto', 6, 12, 'orto') + pt(ES.add(ES.mul(eqP(h0), Math.cos(del)), ES.mul(P, Math.sin(del))), '#FF5D73', 'ocaso', 6, 12, 'ocaso'); txt = `En amarillo, el <b>arco diurno</b> (sobre el horizonte); en gris, el <b>nocturno</b>. Sale (<b>orto</b>) por el lado E y se pone (<b>ocaso</b>) por el W; el arco diurno dura ${g1(2 * h0)}° de horario, unas ${(2 * h0 * 12 / Math.PI).toFixed(1)} horas. ${st.dec > 0 ? 'Con declinación del mismo nombre que la latitud, el arco diurno es mayor que el nocturno.' : st.dec < 0 ? 'Con declinación de nombre contrario a la latitud, el arco diurno es menor que el nocturno.' : 'Con declinación cero, los dos arcos son iguales.'}`; }
+        g += card() + pt(P, '#FFFFFF', 'Pn', 6, -4, 'pn') + pt(Z, '#FFD21E', 'Z', 6, -4, 'z');
         lee = txt;
       } else {
         // paso por el meridiano superior: latitud = distancia cenital + declinación (con sus signos)
         const Mz = A, z = Math.PI / 2 - alt;
-        g += esArco(cam, Z, Mz, '#FFD21E', 3.4) + esArco(cam, e1, Mz, '#FF5D73', 3) + esArco(cam, e1, Z, '#6FB7FF', 2, 'stroke-dasharray="5 3"');
-        g += card + pt(Z, '#FFFFFF', 'Z', 6, -4) + pt(e1, '#6FB7FF', 'Q', -6, -4) + esPunto(cam, Mz, '#FFB347', 'astro en el meridiano', 7, -6, 5);
+        g += esArco(cam, Z, Mz, '#FFD21E', 3.4, '', 'zmer') + esArco(cam, e1, Mz, '#FF5D73', 3, '', 'dmer') + esArco(cam, e1, Z, '#6FB7FF', 2, 'stroke-dasharray="5 3"', 'latarc');
+        g += card() + pt(Z, '#FFFFFF', 'Z', 6, -4, 'z') + pt(e1, '#6FB7FF', 'Q', -6, -4, 'q') + esPunto(cam, Mz, '#FFB347', 'astro en el meridiano', 7, -6, 5, 'astro');
         const sur = st.dec < st.lat;
         lee = `En el paso por el meridiano superior, la altura es máxima: a = ${g1(alt)}°, distancia cenital z = 90° − a = ${g1(z)}°. El astro culmina al <b>${sur ? 'S' : 'N'}</b> del cenit, así que <b>l = ${sur ? 'z + d' : 'd − z'}</b> = ${sur ? `${g1(z)}° + ${st.dec}°` : `${st.dec}° − ${g1(z)}°`} = <b>${st.lat}° N</b>. El arco QZ (discontinuo) es la latitud.`;
       }
     } else if (k === 'polar') {
-      g += esArco(cam, Np, P, '#FFD21E', 3.6);
-      g += card + pt(P, '#FFFFFF', 'Polar', 6, -4) + pt(Z, '#FFD21E', 'Z', 6, -4);
+      g += esArco(cam, Np, P, '#FFD21E', 3.6, '', 'polarc');
+      g += card() + pt(P, '#FFFFFF', 'Polar', 6, -4, 'polar') + pt(Z, '#FFD21E', 'Z', 6, -4, 'z');
       lee = `La Polar está muy cerca del polo norte celeste, y la <b>altura del polo sobre el horizonte es igual a la latitud</b>: aquí, <b>${st.lat}°</b>. Por eso la altura de la Polar da la latitud (con pequeñas correcciones del almanaque) y su azimut es casi 0°, el norte verdadero.`;
     } else if (k === 'ecliptica') {
       const eps = vzRad(23.44), gam = eqP(vzRad(st.H)), w = ES.unit(ES.cross(P, gam));
       const nE = ES.unit(ES.add(ES.mul(P, Math.cos(eps)), ES.mul(w, Math.sin(eps))));
-      g += esCirc(cam, nE, 0, '#FFD21E', 2.4);
-      g += pt(gam, '#FF5D73', '♈ Aries', 6, -4) + pt(ES.mul(gam, -1), '#FF5D73', '♎ Libra', 6, -4) + pt(P, '#FFFFFF', 'Pn', 6, -4) + card;
+      g += esCirc(cam, nE, 0, '#FFD21E', 2.4, '', 'ecl');
+      g += pt(gam, '#FF5D73', '♈ Aries', 6, -4, 'aries') + pt(ES.mul(gam, -1), '#FF5D73', '♎ Libra', 6, -4, 'libra') + pt(P, '#FFFFFF', 'Pn', 6, -4, 'pn') + card();
       lee = `En amarillo, la <b>eclíptica</b>: el camino aparente del Sol en el año, inclinado unos <b>23° 27′</b> respecto al ecuador (azul). Se cortan en el <b>punto de Aries</b> (equinoccio de primavera, el Sol pasa al hemisferio N) y en el de <b>Libra</b> (equinoccio de otoño). El máximo alejamiento, 23° 27′ N y S, son los solsticios.`;
     }
     g += `<text x="10" y="18" font-size="10" font-weight="800" fill="#9FB3C8">l = ${st.lat}° N · d = ${st.dec}° · h = ${k === 'meridiana' ? 0 : st.H}°</text><text x="10" y="32" font-size="10" fill="#9FB3C8">a = ${g1(alt)}° · Z = ${Math.round(Az)}°</text>`;
+    // zonas para tocar, encima de todo: primero lo de detrás, luego lo de delante y los puntos
+    // las líneas largas debajo y las cortas encima, para que un arco corto sobre otro largo se pueda tocar
+    const hz = a => a.sort((x, y) => y.l - x.l).map(x => x.h).join('');
+    g += hz(ES_HITS.back) + hz(ES_HITS.front) + ES_HITS.pts.join('');
+    const D = st.q && ES_HITS.keys.has(st.q) ? esDef({ lat: st.lat, dec: st.dec, H: k === 'meridiana' ? 0 : st.H, alt: g1(alt), Az: Math.round(Az) })[st.q] : null;
+    ES_HITS = null; ES_SEL = null;
+    const ficha = D ? `<div class="vz-def"><button type="button" class="vz-def-x" data-vz="q" data-k="" aria-label="Cerrar">×</button><b>${D[0]}</b><div>${D[1]}</div></div>`
+      : `<div class="vz-def vz-def-vacia">Toca cualquier punto o línea de la esfera para ver qué es.</div>`;
     const modos = st.modos || Object.keys(ES_MODOS);
     const sl = (n, lab, min, max, v) => `<label class="vz-sl">${lab} <input type="range" min="${min}" max="${max}" step="1" value="${v}" data-vzi="${n}"> ${v}°</label>`;
-    return `<svg viewBox="0 0 360 250" class="vz-scene" role="img" aria-label="Esfera celeste">${g}</svg><div class="vz-lee">${lee}</div>
+    return `<svg viewBox="0 0 360 250" class="vz-scene vz-esf" role="img" aria-label="Esfera celeste">${g}</svg>${ficha}<div class="vz-lee">${lee}</div>
 ${modos.length > 1 ? `<div class="vzbar">${modos.map(m => vzBtn('k', ES_MODOS[m], m === k, `data-k="${m}"`)).join('')}</div>` : ''}
 ${sl('lat', 'Latitud', 0, 70, st.lat)}${k !== 'polar' ? sl('dec', 'Declinación', -60, 60, st.dec) : ''}${k !== 'meridiana' && k !== 'polar' && k !== 'diurno' ? sl('H', k === 'ecliptica' ? 'Girar' : 'Horario', 0, 359, st.H) : ''}`;
   },
-  act(st, d) { if (d.vz === 'k') st.k = d.k; else if (d.vz in st) st[d.vz] = +d.val; },
+  act(st, d) {
+    if (d.vz === 'k') st.k = d.k;
+    else if (d.vz === 'q') st.q = st.q === d.k ? '' : d.k; // tocar otra vez lo mismo, lo cierra
+    else if (d.vz in st) st[d.vz] = +d.val;
+  },
 };
 // ---------- sextante: partes y lectura ----------
 const SEXT = {
