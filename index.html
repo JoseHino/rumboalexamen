@@ -8202,6 +8202,9 @@ const AUTH = {
   },
   async boot(go) {
     this.go = go;
+    // llegada desde la práctica pública sin cuenta (?desde=demo-per): se recuerda solo en memoria, para el contador anónimo
+    const desde = (new URLSearchParams(location.search).get('desde') || '').match(/^demo-(pnb|per|py|cy|pper)$/);
+    if (desde) this.desdeDemo = desde[1];
     const tok = new URLSearchParams(location.search).get('solicitud');
     if (tok && this.cfg) { this.token_sol = tok.replace(/[^a-f0-9]/g, ''); this.solicitud(); return; }
     // enlace de invitación: rumboalexamen.es/?amigo=AMIGO-XXXX (se guarda para el formulario de alta)
@@ -8684,6 +8687,7 @@ ${msg}<button class="btn wide" ${dis}>${this.busy ? 'Guardando…' : 'Guardar y 
       const pass = v('pass');
       const chk = n => !!(f.elements[n] && f.elements[n].checked);
       const { ok, data } = await this.call({ action: 'signup', name: v('name').trim(), email: this.email, password: pass, curso: this.cursoPedido || '', acepto: chk('acepto'), inicio: chk('inicio'), amigo: v('amigo').trim() });
+      if (ok && this.desdeDemo) { const c = this.desdeDemo; this.desdeDemo = null; fetch(this.cfg.url + '/rest/v1/rpc/demo_evento', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: this.cfg.key, Authorization: 'Bearer ' + this.cfg.key }, body: JSON.stringify({ e: 'alta', c }) }).catch(() => {}); }
       if (ok) { try { localStorage.removeItem('rumbo-amigo'); if (v('ccaa')) localStorage.setItem('rumbo-ccaa', v('ccaa')); } catch (e) { /* */ } }
       if (ok && this.cursoPedido) { try { localStorage.setItem('rumbo-curso', this.cursoPedido); } catch (e) { /* sin almacenamiento */ } }
       if (!ok) this.err = data.error || 'No se ha podido crear la cuenta. Inténtalo de nuevo.';

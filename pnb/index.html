@@ -101,7 +101,7 @@ footer a{color:#4F5862}
 <svg id="dm-svg" viewBox="0 0 360 240" role="img" aria-label="Tu barco y el otro barco en cuatro momentos, con las visuales"></svg>
 <div class="dm-bot"><button class="btn" id="dm-si" type="button">Sí, hay riesgo</button><button class="btn sec" id="dm-no" type="button">No hay riesgo</button></div>
 <div id="dm-fb" class="dm-fb" aria-live="polite" hidden></div>
-<div id="dm-sig" class="dm-bot" hidden><button class="btn sec" id="dm-otro" type="button">Otro ejercicio</button><a class="btn" href="/">Practica con preguntas oficiales</a></div>
+<div id="dm-sig" class="dm-bot" hidden><button class="btn sec" id="dm-otro" type="button">Otro ejercicio</button><a class="btn" id="dm-app" href="/?desde=demo-pnb">Practica con preguntas oficiales</a></div>
 </div>
 </section>
 <script>
@@ -109,6 +109,10 @@ footer a{color:#4F5862}
   const svg = document.getElementById('dm-svg'), fb = document.getElementById('dm-fb'), sig = document.getElementById('dm-sig');
   const si = document.getElementById('dm-si'), no = document.getElementById('dm-no');
   const R = (a, b) => a + Math.random() * (b - a), r1 = x => Math.round(x);
+  const cuenta = e => { try { fetch('https://fcmestnnsmfkatrjfayf.supabase.co/rest/v1/rpc/demo_evento', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: 'sb_publishable_57SfQ-bNfLtWiIDth2vr-w_ZDZl-uuV', Authorization: 'Bearer sb_publishable_57SfQ-bNfLtWiIDth2vr-w_ZDZl-uuV' }, body: JSON.stringify({ e, c: 'pnb' }) }).catch(() => {}); } catch (x) { /* sin red */ } };
+  let respondidas = 0;
+  if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { cuenta('visto'); io.disconnect(); } }, { threshold: .5 }); io.observe(document.getElementById('pruebalo')); }
+  document.getElementById('dm-app').addEventListener('click', () => cuenta('clic'));
   const dem = (o, b) => (Math.atan2(b[0] - o[0], o[1] - b[1]) * 180 / Math.PI + 360) % 360;
   let E = null;
   function nuevo() {
@@ -135,6 +139,7 @@ footer a{color:#4F5862}
     svg.innerHTML = g;
   }
   function responde(dice) {
+    respondidas++; if (respondidas === 1) cuenta('inicio'); else if (respondidas === 2) cuenta('segundo');
     const ok = dice === E.riesgo, ds = E.d.map(x => r1(x) + '°').join(', ');
     fb.hidden = false; sig.hidden = false; si.disabled = no.disabled = true; pinta(true);
     fb.innerHTML = '<b>' + (ok ? 'Correcto.' : 'No.') + '</b> ' + (E.riesgo
