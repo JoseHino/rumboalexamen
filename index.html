@@ -969,6 +969,33 @@ main:has(> .guia):has(> .hoy)>.guia,main:has(> .guia):has(> .hoy)>.hoy{grid-colu
   } catch (e) { /* sin Sentry: la app sigue */ }
 })();
 
+/* Contador anónimo de visitas: suma 1 al día por página, origen (buscador, red…) y tipo de aparato.
+   Sin cookies, sin identificadores y sin guardar nada en el dispositivo. Lo usan la app y las guías públicas. */
+function rumboVisita(url, key, pagina) {
+  try {
+    if (navigator.webdriver) return;
+    var r = document.referrer, h = '', q = new URLSearchParams(location.search).get('desde') || '', o;
+    try { h = r ? new URL(r).hostname : ''; } catch (e) { /* */ }
+    if (/^red-/.test(q)) o = q.slice(4);
+    else if (/^demo-/.test(q)) o = 'practica';
+    else if (!h) o = 'directo';
+    else if (h === location.hostname) o = 'interno';
+    else if (/(^|\.)google\./.test(h)) o = 'google';
+    else if (/(^|\.)bing\./.test(h)) o = 'bing';
+    else if (/duckduckgo|yahoo|ecosia|qwant|brave|startpage/.test(h)) o = 'otros buscadores';
+    else if (/chatgpt|openai|perplexity|claude\.ai|gemini|copilot/.test(h)) o = 'asistentes IA';
+    else if (/instagram/.test(h)) o = 'instagram';
+    else if (/facebook|(^|\.)fb\.|messenger/.test(h)) o = 'facebook';
+    else if (/tiktok/.test(h)) o = 'tiktok';
+    else if (/youtube|youtu\.be/.test(h)) o = 'youtube';
+    else if (/whatsapp/.test(h)) o = 'whatsapp';
+    else if (/^t\.co$|(^|\.)x\.com$|twitter/.test(h)) o = 'x';
+    else o = 'otras webs';
+    var ua = navigator.userAgent, d = /iPad|Tablet/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'tableta' : /Mobi|Android|iPhone/i.test(ua) ? 'movil' : 'ordenador';
+    fetch(url + '/rest/v1/rpc/visita', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key }, body: JSON.stringify({ p: pagina, o: o, d: d }) }).catch(function () {});
+  } catch (e) { /* sin red */ }
+}
+
 /* ===== Banderas del Código Internacional de Señales (A–S) e iconos ===== */
 const FC = { R: '#C8102E', Y: '#F6C700', B: '#0B4EA2', W: '#FFFFFF', K: '#151515' };
 const rect = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${FC[c]}"/>`;
@@ -8163,7 +8190,7 @@ VIEWS.alumnos = {
     const acc = Fc.filter(r => r.tipo !== 'pendiente');
     const activos = acc.filter(r => !r.hasta || alQuedan(r.hasta) >= 0).sort(orden);
     const caducados = acc.filter(r => r.hasta && alQuedan(r.hasta) < 0).sort((a, b) => -orden(a, b));
-    return `<div class="btnrow" style="margin:16px 0 0"><button class="btn ghost" data-act="go" data-v="redes">Redes y alumnos que llegan ›</button></div>${vista}${alInvitarHtml()}
+    return `<div class="btnrow" style="margin:16px 0 0"><button class="btn ghost" data-act="go" data-v="control">‹ Centro de control</button></div>${vista}${alInvitarHtml()}
 <p class="small muted" style="margin:16px 0 4px">Cuando veas en tu banco una transferencia con el concepto de una solicitud (RAE-…), apruébala aquí. Cada acceso dura hasta la fecha que pongas: ese día deja de poder entrar y, si quiere seguir, vuelve a pedirlo desde la app.</p>
 <input type="search" class="al-in al-buscar" id="al-q" placeholder="Buscar por nombre, correo o concepto (RAE-…)" value="${esc(S.al.q || '')}" autocomplete="off">
 ${q && !F.length ? '<p class="small muted">Nadie coincide con la búsqueda.</p>' : ''}
@@ -8336,6 +8363,168 @@ ${pubs.length ? `<div class="panel" style="overflow-x:auto"><table class="ut"><t
   },
 };
 
+/* ===== Panel · Centro de control (solo administrador): alumnos, altas y bajas, dinero, web, SEO, redes y uso =====
+   Datos: admin_control() en Supabase (más admin_redes() en la pestaña Redes). Se abre con rumboalexamen.es/?panel. */
+const CT_TABS = [['resumen', 'Resumen'], ['alumnos', 'Alumnos'], ['dinero', 'Dinero'], ['web', 'Web y SEO'], ['redes', 'Redes']];
+const CT_CAT = ['suscripciones', 'publicidad', 'dominio y web', 'material', 'gestoría e impuestos', 'otros'];
+const ctEur = (v, dec) => Number(v || 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 });
+const ctN = v => Number(v || 0).toLocaleString('es-ES');
+const ctMes = m => new Date(m + '-15T12:00:00').toLocaleDateString('es-ES', { month: 'short', year: '2-digit' });
+const ctDia = d => new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+const ctSuma = o => Object.values(o || {}).reduce((a, b) => a + Number(b || 0), 0);
+// barras verticales sencillas (un solo color); vals [{k, v, t}] con t = texto del aviso al pasar
+function ctBarras(vals, alto = 110) {
+  if (!vals.length) return '<p class="small muted">Sin datos todavía.</p>';
+  const max = Math.max(1, ...vals.map(x => Number(x.v) || 0)), W = 600, an = W / vals.length, g = Math.min(4, an * .2);
+  const barras = vals.map((x, i) => { const h = Math.round((Number(x.v) || 0) / max * (alto - 4)); return `<rect x="${(i * an + g / 2).toFixed(1)}" y="${alto - h}" width="${(an - g).toFixed(1)}" height="${h}" rx="2" fill="var(--magenta)"><title>${esc(x.t || (x.k + ': ' + ctN(x.v)))}</title></rect>`; }).join('');
+  return `<svg viewBox="0 0 ${W} ${alto}" preserveAspectRatio="none" style="width:100%;height:${alto}px;display:block" role="img" aria-label="Gráfico">${barras}</svg>
+<div class="row small muted" style="justify-content:space-between;margin-top:4px"><span>${esc(vals[0].k)}</span><span>máx. ${ctN(max)}</span><span>${esc(vals[vals.length - 1].k)}</span></div>`;
+}
+// lista con barra horizontal proporcional
+function ctReparto(obj, nombres = {}) {
+  const e = Object.entries(obj || {}).filter(([, v]) => Number(v) > 0).sort((a, b) => b[1] - a[1]);
+  if (!e.length) return '<p class="small muted">Sin datos todavía.</p>';
+  const tot = e.reduce((a, [, v]) => a + Number(v), 0);
+  return `<ul class="list" style="margin:0">${e.map(([k, v]) => `<li style="display:block"><div class="row"><span class="grow">${esc(nombres[k] || k)}</span><b class="mono">${ctN(v)}</b><span class="small muted" style="width:44px;text-align:right">${Math.round(v / tot * 100)} %</span></div>
+<div style="height:4px;background:var(--magenta-soft);border-radius:2px;margin-top:4px"><div style="height:4px;width:${(v / tot * 100).toFixed(1)}%;background:var(--magenta);border-radius:2px"></div></div></li>`).join('')}</ul>`;
+}
+const CT_ORIG = { directo: 'Directo (escriben la web, favoritos, WhatsApp…)', practica: 'Práctica de las guías', 'otras webs': 'Otras webs', google: 'Google', bing: 'Bing', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook', whatsapp: 'WhatsApp', x: 'X (Twitter)' };
+const ctKpi = (n, t, sub) => `<div><b>${n}</b><span>${t}${sub ? `<br><span class="muted">${sub}</span>` : ''}</span></div>`;
+
+async function ctCargar() {
+  const { data, error } = await AUTH.sb.rpc('admin_control');
+  S.ct = Object.assign(S.ct || {}, error ? { err: error.code === 'PGRST202' ? 'Falta activar el centro de control en la base de datos.' : 'No se han podido cargar los datos: ' + error.message, d: null } : { d: data, err: null });
+  S.ct.cargando = false;
+  if (cur().v === 'control') rerender();
+}
+ACT.ctTab = d => { S.ct.tab = d.k; rerender(); };
+ACT.ctRecargar = () => { S.ct = { tab: (S.ct && S.ct.tab) || 'resumen' }; S.rd = null; rerender(); };
+ACT.ctGasto = async () => {
+  const v = id => ((document.getElementById(id) || {}).value || '').trim();
+  const importe = Number(v('ct-gi').replace(',', '.')), concepto = v('ct-gc');
+  if (!concepto) { toast('Pon el concepto'); return; }
+  if (!(importe >= 0) || v('ct-gi') === '') { toast('Pon el importe'); return; }
+  const fila = { fecha: v('ct-gf') || dayKey(), concepto, categoria: v('ct-gk') || 'otros', importe, mensual: !!(document.getElementById('ct-gm') || {}).checked };
+  const { error } = await AUTH.sb.from('gastos').insert(fila);
+  if (error) { toast('No se ha podido guardar el gasto'); return; }
+  toast('Gasto apuntado'); S.ct.cargando = true; ctCargar();
+};
+ACT.ctBorrar = async d => {
+  const id = Number(d.id);
+  if (S.ct.borrar !== id) { S.ct.borrar = id; rerender(); return; } // segundo toque para confirmar
+  const { error } = await AUTH.sb.from('gastos').delete().eq('id', id);
+  S.ct.borrar = null;
+  if (error) { toast('No se ha podido borrar'); rerender(); return; }
+  toast('Gasto borrado'); ctCargar();
+};
+ACT.ctFin = async d => { // da por terminado un gasto mensual este mes
+  const { error } = await AUTH.sb.from('gastos').update({ hasta: dayKey() }).eq('id', Number(d.id));
+  if (error) { toast('No se ha podido cambiar'); return; }
+  toast('Dejará de contar desde el mes que viene'); ctCargar();
+};
+
+function ctResumen(d) {
+  const a = d.ahora || {}, m = (d.meses || []).slice(-1)[0] || {}, res = Number(m.ingresos) - Number(m.gastos) - Number(m.ia_eur);
+  const v30 = (d.visitas_dia || []).slice(-30), sem = (d.semanas || []).slice(-1)[0] || {};
+  const avisos = [];
+  if (a.pendientes) avisos.push(`<b>${a.pendientes}</b> ${a.pendientes === 1 ? 'solicitud espera' : 'solicitudes esperan'} tu aprobación. <button class="link" data-act="go" data-v="alumnos">Ir a aprobar ›</button>`);
+  if (a.caducan_14) avisos.push(`<b>${a.caducan_14}</b> ${a.caducan_14 === 1 ? 'acceso acaba' : 'accesos acaban'} en los próximos 14 días (les llega un recordatorio para renovar).`);
+  if (!(d.seo_dia || []).length) avisos.push('El SEO aún no se actualiza solo: falta el permiso de lectura de Google (te lo explica Claude).');
+  return `${avisos.length ? `<div class="panel" style="border-color:var(--gold)">${avisos.map(x => `<p class="small" style="margin:4px 0">${x}</p>`).join('')}</div>` : ''}
+<div class="kpis">${ctKpi(ctN(a.con_acceso), 'alumnos con acceso')}${ctKpi(ctN(a.cuentas), 'cuentas creadas')}${ctKpi(ctN(a.estudian_7), 'han estudiado esta semana')}
+${ctKpi(ctEur(m.ingresos), 'ingresos este mes')}${ctKpi(ctEur(res), 'resultado este mes', 'ingresos − gastos − IA')}${ctKpi(ctN(a.visitas_hoy), 'visitas hoy')}</div>
+<div class="label">Esta semana</div>
+<div class="kpis">${ctKpi(ctN(sem.cuentas), 'cuentas nuevas')}${ctKpi(ctN(sem.altas), 'altas (accesos nuevos)')}${ctKpi(ctN(sem.bajas), 'bajas (acaban sin renovar)')}</div>
+<div class="label">Visitas a la web, últimos 30 días</div>
+<div class="panel">${ctBarras(v30.map(x => ({ k: ctDia(x.dia), v: x.n, t: `${ctDia(x.dia)}: ${ctN(x.n)} visitas` })))}</div>
+<div class="row wrap" style="gap:12px;align-items:stretch">
+<div class="panel grow" style="min-width:220px"><b>De dónde vienen</b> <span class="small muted">· 28 días</span><div style="margin-top:8px">${ctReparto(Object.fromEntries(Object.entries(d.visitas_origen || {}).filter(([k]) => k !== 'interno')), CT_ORIG)}</div></div>
+<div class="panel grow" style="min-width:220px"><b>Alumnos con acceso por curso</b><div style="margin-top:8px">${ctReparto(a.por_curso, Object.fromEntries((window.CURSOS_WEB || []).map(c => [c.id, c.siglas + ' · ' + c.nombre])))}</div></div>
+</div>`;
+}
+
+function ctAlumnos(d) {
+  const a = d.ahora || {}, sem = (d.semanas || []).slice(-12).reverse();
+  const pct = a.respuestas ? Math.round(a.aciertos / a.respuestas * 100) : 0;
+  return `<div class="kpis">${ctKpi(ctN(a.con_acceso), 'con acceso')}${ctKpi(ctN(a.pendientes), 'por aprobar')}${ctKpi(ctN(a.caducan_14), 'acaban en 14 días')}</div>
+<div class="row" style="gap:8px"><button class="btn" data-act="go" data-v="alumnos">Alumnos y solicitudes ›</button></div>
+<div class="label">Semana a semana</div>
+<div class="panel" style="overflow-x:auto"><table class="ut"><thead><tr><th>Semana</th><th>Cuentas nuevas</th><th>Solicitudes</th><th>Rechazadas</th><th>Altas</th><th>Bajas</th><th>Con acceso</th></tr></thead>
+<tbody>${sem.map(w => `<tr><td>${ctDia(w.semana)}</td><td>${w.cuentas}</td><td>${w.solicitudes}</td><td>${w.rechazadas}</td><td>${w.altas}</td><td>${w.bajas}</td><td>${w.activos}</td></tr>`).join('')}</tbody></table>
+<p class="small muted" style="margin:8px 0 0">Altas = accesos nuevos a un curso (pagados, gratis o invitados). Bajas = accesos que terminaron esa semana sin renovar.</p></div>
+<div class="label">Cómo estudian</div>
+<div class="kpis">${ctKpi(ctN(a.estudian_7), 'estudiaron en 7 días')}${ctKpi(ctN(a.estudian_30), 'estudiaron en 30 días')}${ctKpi(pct + ' %', 'de aciertos', ctN(a.respuestas) + ' respuestas')}</div>
+<div class="kpis">${ctKpi(ctN(a.simulacros), 'simulacros hechos')}${ctKpi(ctN(sem[0] && sem[0].preguntas_ia), 'preguntas al asistente', 'esta semana')}${ctKpi(ctN(ctSuma(Object.fromEntries((d.semanas || []).map(w => [w.semana, w.preguntas_ia])))), 'preguntas al asistente', '16 semanas')}</div>`;
+}
+
+function ctDinero(d) {
+  const meses = (d.meses || []).slice().reverse(), anio = String(d.hoy || '').slice(0, 4);
+  const delAnio = (d.meses || []).filter(m => m.mes.startsWith(anio));
+  const t = k => delAnio.reduce((s, m) => s + Number(m[k] || 0), 0), resA = t('ingresos') - t('gastos') - t('ia_eur');
+  const fila = m => { const r = Number(m.ingresos) - Number(m.gastos) - Number(m.ia_eur); return `<tr><td>${ctMes(m.mes)}</td><td>${ctEur(m.ingresos)}</td><td>${m.cobros}</td><td>${ctEur(m.gastos)}</td><td>${ctEur(m.ia_eur, 1)}</td><td style="color:${r < 0 ? 'var(--bad)' : 'var(--ok)'};font-weight:700">${ctEur(r)}</td></tr>`; };
+  const gastos = d.gastos || [];
+  return `<div class="kpis">${ctKpi(ctEur(t('ingresos')), 'ingresos ' + anio)}${ctKpi(ctEur(t('gastos') + t('ia_eur')), 'gastos ' + anio, 'con la IA')}${ctKpi(ctEur(resA), 'resultado ' + anio)}</div>
+<div class="label">Mes a mes</div>
+<div class="panel" style="overflow-x:auto"><table class="ut"><thead><tr><th>Mes</th><th>Ingresos</th><th>Cobros</th><th>Gastos</th><th>IA (aprox.)</th><th>Resultado</th></tr></thead><tbody>${meses.map(fila).join('')}</tbody></table>
+<p class="small muted" style="margin:8px 0 0">Ingresos = cobros apuntados al aprobar solicitudes. IA = coste aproximado del asistente (en dólares, pasado a euros a ${String(d.cambio_usd_eur).replace('.', ',')}). Es un control interno: no sustituye a la contabilidad oficial ni a los libros de Hacienda.</p></div>
+<div class="label">Apuntar un gasto</div>
+<div class="panel"><div class="row wrap" style="gap:8px;align-items:flex-end">
+<label class="small grow" style="min-width:180px">Concepto<input class="al-in" style="width:100%;max-width:none;box-sizing:border-box;display:block" id="ct-gc" maxlength="120" placeholder="Upload-Post, dominio, anuncio…"></label>
+<label class="small" style="width:110px">Importe (€)<input class="al-in" style="width:100%;max-width:none;box-sizing:border-box;display:block" id="ct-gi" inputmode="decimal" placeholder="0,00"></label>
+<label class="small" style="width:150px">Fecha<input type="date" class="al-in" style="width:100%;max-width:none;box-sizing:border-box;display:block" id="ct-gf" value="${dayKey()}"></label>
+<label class="small" style="width:170px">Tipo<select class="al-in" style="width:100%;max-width:none;box-sizing:border-box;display:block" id="ct-gk">${CT_CAT.map(c => `<option>${c}</option>`).join('')}</select></label></div>
+<label class="casilla small" style="margin:8px 0"><input type="checkbox" id="ct-gm"><span>Se repite cada mes (suscripción)</span></label>
+<button class="btn" data-act="ctGasto">Apuntar gasto</button></div>
+<div class="label">Gastos apuntados</div>
+${gastos.length ? `<div class="panel" style="overflow-x:auto"><table class="ut"><thead><tr><th>Fecha</th><th style="text-align:left">Concepto</th><th style="text-align:left">Tipo</th><th>Importe</th><th></th></tr></thead><tbody>
+${gastos.map(g => `<tr><td>${ctDia(g.fecha)}</td><td style="text-align:left;font-family:inherit">${esc(g.concepto)}${g.mensual ? ` <span class="tag">${g.hasta ? 'mensual hasta ' + ctMes(g.hasta.slice(0, 7)) : 'cada mes'}</span>` : ''}</td><td style="text-align:left;font-family:inherit">${esc(g.categoria)}</td><td>${ctEur(g.importe, 1)}</td>
+<td style="white-space:nowrap">${g.mensual && !g.hasta ? `<button class="link small" data-act="ctFin" data-id="${g.id}">Terminar</button> ` : ''}<button class="link small" data-act="ctBorrar" data-id="${g.id}" style="color:var(--bad)">${S.ct.borrar === g.id ? '¿Seguro? Toca otra vez' : 'Borrar'}</button></td></tr>`).join('')}</tbody></table></div>`
+  : '<p class="small muted">Aún no has apuntado gastos. Empieza por las suscripciones (Upload-Post, dominio…) marcando «Se repite cada mes».</p>'}`;
+}
+
+function ctWeb(d) {
+  const v = d.visitas_dia || [], v28 = v.filter(x => x.dia > new Date(Date.now() - 28 * 864e5).toISOString().slice(0, 10));
+  const tot28 = v28.reduce((s, x) => s + Number(x.n), 0);
+  const seo = d.seo_dia || [], s28 = seo.slice(-28), top = d.seo_top || [];
+  const cl = s28.reduce((s, x) => s + x.clics, 0), im = s28.reduce((s, x) => s + x.impresiones, 0);
+  const pos = im ? s28.reduce((s, x) => s + Number(x.posicion || 0) * x.impresiones, 0) / im : 0;
+  const PAG = Object.assign({ app: 'La app (rumboalexamen.es)' }, Object.fromEntries((window.CURSOS_WEB || []).map(c => [c.id, 'Guía ' + c.siglas])));
+  const tabla = (tipo, titulo) => { const f = top.filter(x => x.tipo === tipo).slice(0, 25); return f.length ? `<div class="panel" style="overflow-x:auto"><table class="ut"><thead><tr><th style="text-align:left">${titulo}</th><th>Clics</th><th>Apariciones</th><th>Posición</th></tr></thead><tbody>
+${f.map(x => `<tr><td style="text-align:left;font-family:inherit">${esc(x.clave)}</td><td>${x.clics}</td><td>${x.impresiones}</td><td>${Number(x.posicion).toFixed(1).replace('.', ',')}</td></tr>`).join('')}</tbody></table></div>` : ''; };
+  return `<div class="kpis">${ctKpi(ctN(tot28), 'visitas en 28 días')}${ctKpi(ctN(Math.round(tot28 / 28)), 'visitas al día', 'de media')}${ctKpi(ctN((d.ahora || {}).visitas_hoy), 'visitas hoy')}</div>
+<div class="label">Visitas por día (90 días)</div>
+<div class="panel">${ctBarras(v.map(x => ({ k: ctDia(x.dia), v: x.n, t: `${ctDia(x.dia)}: ${ctN(x.n)} visitas` })))}
+<p class="small muted" style="margin:8px 0 0">Contador propio, anónimo y sin cookies: cada vez que alguien abre la app o una guía. No cuenta los saltos de una página a otra de la propia web.</p></div>
+<div class="row wrap" style="gap:12px;align-items:stretch">
+<div class="panel grow" style="min-width:220px"><b>De dónde vienen</b> <span class="small muted">· 28 días</span><div style="margin-top:8px">${ctReparto(Object.fromEntries(Object.entries(d.visitas_origen || {}).filter(([k]) => k !== 'interno')), CT_ORIG)}</div></div>
+<div class="panel grow" style="min-width:220px"><b>Qué abren</b><div style="margin-top:8px">${ctReparto(Object.fromEntries(Object.entries(d.visitas_pagina || {}).filter(([k]) => !k.startsWith('prueba'))), PAG)}</div>
+<b style="display:block;margin-top:14px">Con qué</b><div style="margin-top:8px">${ctReparto(d.visitas_disp, { movil: 'Móvil', tableta: 'Tableta', ordenador: 'Ordenador' })}</div></div>
+</div>
+<div class="label">Google (Search Console)</div>
+${seo.length ? `<div class="kpis">${ctKpi(ctN(cl), 'clics desde Google', '28 días')}${ctKpi(ctN(im), 'veces que apareció', '28 días')}${ctKpi(pos ? pos.toFixed(1).replace('.', ',') : '–', 'posición media', '1 = el primero')}</div>
+<div class="panel"><b class="small">Veces que apareció en Google por día</b>${ctBarras(seo.map(x => ({ k: ctDia(x.dia), v: x.impresiones, t: `${ctDia(x.dia)}: ${x.impresiones} apariciones, ${x.clics} clics, posición ${Number(x.posicion || 0).toFixed(0)}` })))}
+<p class="small muted" style="margin:8px 0 0">Google da los datos con 2 o 3 días de retraso. ${top[0] && top[0].hasta ? `Búsquedas y páginas: del ${ctDia(top[0].desde)} al ${ctDia(top[0].hasta)}.` : ''}</p></div>
+${tabla('consulta', 'Qué buscaban')}${tabla('pagina', 'Página')}`
+  : '<p class="small muted">Sin datos de Google todavía.</p>'}`;
+}
+
+VIEWS.control = {
+  title: 'Centro de control',
+  tab: 'alumnos',
+  render() {
+    if (!S.ct) S.ct = { tab: 'resumen' };
+    if (!S.ct.d && !S.ct.err && !S.ct.cargando) { S.ct.cargando = true; ctCargar(); }
+    const tabs = `<div class="row wrap" role="tablist" style="gap:6px;margin:16px 0 4px">${CT_TABS.map(([k, t]) => `<button class="btn ${S.ct.tab === k ? '' : 'ghost'}" role="tab" aria-selected="${S.ct.tab === k}" data-act="ctTab" data-k="${k}" style="padding:6px 12px">${t}</button>`).join('')}
+<button class="btn ghost" data-act="ctRecargar" style="padding:6px 12px;margin-left:auto" aria-label="Actualizar">↻</button></div>`;
+    const pend = window.AL_PEND ? `<button class="btn" data-act="go" data-v="alumnos" style="margin-top:12px">${window.AL_PEND} por aprobar ›</button>` : `<button class="btn ghost" data-act="go" data-v="alumnos" style="margin-top:12px">Alumnos y solicitudes ›</button>`;
+    if (S.ct.tab === 'redes') return pend + tabs + VIEWS.redes.render();
+    if (S.ct.err) return pend + tabs + `<div class="panel" style="margin-top:16px"><p>${esc(S.ct.err)}</p><button class="btn" data-act="ctRecargar">Reintentar</button></div>`;
+    if (!S.ct.d) return pend + tabs + '<p class="muted" style="margin:20px 0">Cargando…</p>';
+    const d = S.ct.d;
+    return pend + tabs + ({ resumen: ctResumen, alumnos: ctAlumnos, dinero: ctDinero, web: ctWeb }[S.ct.tab] || ctResumen)(d);
+  },
+};
+
 /* ===== Cuentas (solo versión web): registro con verificación del correo y progreso en la nube ===== */
 const plazoTxt = d => (d % 365 === 0 ? (d === 365 ? '1 año' : `${d / 365} años`) : d % 30 === 0 ? `${d / 30} meses` : `${d} días`);
 function borrarLocal() { try { Object.keys(localStorage).filter(k => /^rumbo-[a-z]+-v1$/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* sin almacenamiento */ } }
@@ -8369,6 +8558,7 @@ const AUTH = {
     // llegada desde el enlace del perfil de cada red (?desde=red-instagram…): contador anónimo de llegadas y altas
     const red = (new URLSearchParams(location.search).get('desde') || '').match(/^red-(instagram|tiktok|youtube|facebook)$/);
     if (red && this.cfg) { this.desdeRed = red[0]; this.origen('llega'); }
+    if (this.cfg && typeof rumboVisita === 'function') rumboVisita(this.cfg.url, this.cfg.key, 'app');
     const tok = new URLSearchParams(location.search).get('solicitud');
     if (tok && this.cfg) { this.token_sol = tok.replace(/[^a-f0-9]/g, ''); this.solicitud(); return; }
     // enlace de invitación: rumboalexamen.es/?amigo=AMIGO-XXXX (se guarda para el formulario de alta)
@@ -8421,7 +8611,7 @@ const AUTH = {
     this.esAdmin();
     return true;
   },
-  /* administrador: botón «Alumnos» en Tus cursos; rumboalexamen.es/?panel abre el panel directamente */
+  /* administrador: botón «Alumnos» en Tus cursos; rumboalexamen.es/?panel abre el centro de control */
   admin: false,
   async esAdmin() {
     try {
@@ -8431,7 +8621,7 @@ const AUTH = {
     const q = new URLSearchParams(location.search);
     if (q.has('panel')) {
       try { history.replaceState(null, '', location.pathname); } catch (e) { /* sin historial */ }
-      if (this.admin) go('alumnos');
+      if (this.admin) go('control');
     } else if (this.admin && ['cursos', 'home', 'temario', 'claves', 'tests', 'info'].includes(cur().v)) rerender();
     // pestaña «Panel»: cuántas solicitudes esperan
     if (this.admin) this.sb.rpc('admin_alumnos').then(({ data }) => {
