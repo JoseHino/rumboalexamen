@@ -919,6 +919,67 @@ main:has(> .guia):has(> .hoy)>.guia,main:has(> .guia):has(> .hoy)>.hoy{grid-colu
 .vz-def-vacia{padding-right:12px;border-left-color:var(--rule);background:var(--surface-2);color:var(--ink-2);font-size:13.5px}
 .vz-def-x{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:var(--ink-2);font-size:20px;line-height:1;cursor:pointer}
 
+/* ===== Aspecto sencillo (17/12/2026, a imagen de la app Casa del iPhone): título grande, tarjetas muy
+   redondeadas y la barra de las tres pestañas flotando abajo como una píldora ===== */
+.panel,.stage,.olink,.curso,.prueba-aviso{border-radius:18px}
+.panel{border-color:transparent;box-shadow:0 1px 2px rgba(16,24,40,.04),0 4px 16px -6px rgba(16,24,40,.08)}
+.stage{border-color:transparent;box-shadow:0 1px 2px rgba(16,24,40,.04),0 4px 16px -6px rgba(16,24,40,.08)}
+.stage.tema{border-color:var(--magenta)}
+.btn{border-radius:14px}
+.top.grande{border-bottom:0;background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;min-height:64px;padding-top:14px}
+.top.grande h1{font-size:30px;font-weight:800;letter-spacing:-.025em}
+.ini-card{margin-top:16px;padding:18px;background:var(--surface);border-radius:22px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 4px 16px -6px rgba(16,24,40,.08)}
+.ini-card>h2{margin:0 0 12px;font-size:20px;font-weight:800;letter-spacing:-.015em}
+.ini-examen{margin-top:8px;background:linear-gradient(140deg,#0B4EA2 0%,#1F67C2 60%,#3B82D6 100%);color:#fff;position:relative;overflow:hidden}
+.ini-examen::after{content:'';position:absolute;right:-40px;bottom:-60px;width:220px;height:160px;background:rgba(255,255,255,.08);transform:rotate(-28deg);border-radius:30px;pointer-events:none}
+.ini-examen>h2,.ini-examen .count .t,.ini-examen .count .t b,.ini-examen .count .n{color:#fff}
+.ini-examen .count .t{opacity:.92}
+.ini-examen .link{color:#fff;font-weight:700}
+.ini-enrol{margin:10px 0 0}
+.ini-acc{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;position:relative;z-index:1}
+.ini-card .logbook{margin-top:0}
+.ini-cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ini-cifras div{background:var(--surface-2);border-radius:14px;padding:10px 12px}
+.ini-cifras b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.ini-cifras span{display:block;font-size:12.5px;line-height:1.3;color:var(--ink-2)}
+.ini-nota{margin:10px 0 0;color:var(--ink-2)}
+.ini-det{border-top:1px solid var(--rule);padding:12px 0 0;margin-top:12px}
+.ini-card>h2+.ini-det{border-top:0;margin-top:0;padding-top:0}
+.ini-det summary{cursor:pointer;font-weight:650;list-style:none;display:flex;justify-content:space-between;gap:12px;padding-bottom:12px}
+.ini-det summary::-webkit-details-marker{display:none}
+.ini-det summary::after{content:'+';flex:none;color:var(--ink-3);font-size:22px;font-weight:400;line-height:1}
+.ini-det[open] summary::after{content:'−'}
+.ini-det .prose{padding-bottom:12px}
+.ini-det .ut{margin-bottom:12px}
+.tema-det{margin-top:18px;border-top:0;padding:4px 16px;background:var(--surface);border-radius:18px}
+.tema-det summary{padding-top:12px}
+.btn.seguir{margin-top:16px;border-radius:20px}
+/* pantalla de entrada: arriba a la derecha, «Ya soy alumno»; los cursos como tarjetas grandes */
+.auth-barra{display:flex;justify-content:flex-end;max-width:1040px;margin:0 auto;padding:12px 0 0}
+.btn.alumno{min-height:40px;padding:0 16px;border-radius:999px;background:var(--magenta);color:#fff;font-size:15px}
+.btn.alumno.ghost{background:var(--surface);color:var(--ink);border-color:var(--rule)}
+.auth .panel{border-radius:24px}
+.auth .curso{border:0;border-radius:18px;padding:14px;background:var(--surface-2)}
+@media (max-width:899px){
+  main{padding-bottom:112px}
+  body.locked main{padding-bottom:28px}
+  .tabs{position:fixed;left:50%;right:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(calc(100% - 32px),400px);display:flex;gap:4px;padding:6px;border:1px solid color-mix(in srgb,var(--rule) 70%,transparent);border-radius:999px;background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 12px 32px -10px rgba(16,24,40,.35)}
+  .tabs:empty{display:none}
+  .tabs button{flex:1;min-width:0;border-radius:999px;padding:7px 4px 6px;font-size:11.5px}
+  .tabs button.on{background:var(--magenta-soft);color:var(--magenta)}
+}
+.ini-seguir{display:flex;align-items:center;gap:14px;width:100%;margin-top:16px;padding:14px 16px;border:0;border-radius:22px;background:var(--surface);text-align:left;box-shadow:0 1px 2px rgba(16,24,40,.04),0 4px 16px -6px rgba(16,24,40,.08)}
+.ini-seguir .ic{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:var(--magenta);color:#fff}
+.ini-seguir .ic svg{width:24px;height:24px}
+.ini-seguir b{display:block;font-size:17px}
+.ini-seguir .chev{color:var(--ink-3);font-size:22px}
+.ini-card .logbook{border:0;background:var(--surface-2);border-radius:14px}
+.ini-card .logbook>div{border-left-color:var(--rule)}
+.ini-card .logbook .k{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ini-card .logbook .v{font-size:22px;white-space:nowrap}
+.tsec button{white-space:nowrap;font-size:13.5px;padding:8px 4px}
+.stage .s+b,.stage .grow>.s:first-child{display:block}
+
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
 </head>
@@ -1367,10 +1428,11 @@ function swap(v, p = {}) { clearTimers(); S = {}; NAV.stack[NAV.stack.length - 1
 function back() { leave(() => { clearTimers(); S = {}; if (NAV.stack.length > 1) NAV.stack.pop(); render(true); }); }
 function tab(v) {
   if (v === 'simMenu' || v === 'review') { P.testsSec = v === 'simMenu' ? 'sim' : 'fallos'; v = 'tests'; }
-  if (v === 'log') v = 'home';
+  if (v === 'log' || v === 'info') v = 'home';
+  if (v === 'claves') v = 'temario'; // «Claves» va ahora dentro de cada tema
   leave(() => { clearTimers(); S = {}; NAV.stack = [{ v, p: {} }]; render(true); }); }
-const TABS = [['home', 'Inicio', 'home'], ['temario', 'Temario', 'route'], ['claves', 'Claves', 'key'], ['tests', 'Tests', 'review'], ['info', 'Examen', 'info']]
-  .filter(t => t[0] !== 'claves' || (DATA.claves && DATA.claves.length) || CCAAS.length);
+// tres pestañas (17/12/2026): Inicio (tu examen, progreso e información), Temario y Tests
+const TABS = [['home', 'Inicio', 'home'], ['temario', 'Temario', 'route'], ['tests', 'Tests', 'review']];
 function tabOf(v, p) { const t = VIEWS[v] && VIEWS[v].tab; return (typeof t === 'function' ? t(p || {}) : t) || v; }
 function topChip() { return S.clock ? `<span class="chip clock" id="clock">${S.clock}</span>` : `<span class="chip" id="xpchip" title="Nota estimada sobre ${EXAM.questions}">${chipTxt()}</span>`; }
 function updateTopChip() { const c = document.getElementById('xpchip'); if (c) c.textContent = chipTxt(); }
@@ -1382,6 +1444,7 @@ function render(scrollTop) {
   document.getElementById('top').innerHTML =
     (NAV.stack.length > 1 ? `<button class="iconbtn" data-act="back" aria-label="Volver">${ICONS.back}</button>` : '') +
     (NAV.stack.length === 1 && window.CURSOS_WEB ? `<button class="cursochip" data-act="go" data-v="cursos" aria-label="Cambiar de curso">${esc(CURSO.siglas)}<span aria-hidden="true">▾</span></button>` : '') + `<h1>${esc(title)}</h1>` + (NAV.stack.length === 1 && c.v !== 'buscar' ? `<button class="iconbtn" id="buscar" data-act="go" data-v="buscar" aria-label="Buscar en el temario">${ICONS.search}</button>` : '') + topChip();
+  document.getElementById('top').classList.toggle('grande', NAV.stack.length === 1);
   document.getElementById('view').innerHTML = html;
   const due = dueIds().length;
   const on = tabOf(c.v, c.p);
@@ -4859,68 +4922,90 @@ const ext = (href, text) => `<a href="${href}" target="_blank" rel="noopener nor
 VIEWS.home = {
   title: () => CURSO.app,
   render() {
-    const dte = keyToNum(EXAM.date) - today();
-    const r = rankOf(P.xp);
     const passed = TOPICS.filter(t => topicPassed(t.id)).length;
-    const nt = nextTopic();
-    const st = streak();
-    const ne = notaEstimada();
-    const from = keyToNum(EXAM.enrolFrom), to = keyToNum(EXAM.enrolTo), d0 = today();
-    const LUGAR = EXAM.admin ? EXAM.place : CURSO.lugar;
-    const longDate = fmtDate(EXAM.date, { weekday: 'long', day: 'numeric', month: 'long' });
-    let count;
-    const fPlan = P.plan && P.plan.f, dPlan = fPlan ? keyToNum(fPlan) - today() : null;
-    if (sinFecha()) count = fPlan && dPlan >= 0 ? `<span class="n">${dPlan}</span><span class="t">días para tu examen<br><b>${fmtDate(fPlan, { weekday: 'long', day: 'numeric', month: 'long' })}</b> · la fecha que pusiste</span>`
-      : `<span class="t"><b>Tu examen${CCAAS.length && tieneCcaa() ? ' en ' + esc(ccaaNombre(P.ccaa)) : ''}</b><br>La fecha la publica ${esc(CCAAS.length ? 'tu administración' : 'la Marina Mercante')}: consúltala y ponla en la app.</span>`;
-    else if (EXAM.approx && dte > 1) count = `<span class="n">≈${dte}</span><span class="t">días para el próximo examen<br><b>${fmtDate(EXAM.date, { month: 'long', year: 'numeric' })}</b> · fecha aproximada</span>`;
-    else if (dte > 1) count = `<span class="n">${dte}</span><span class="t">días para el examen<br><b>${longDate}</b>${LUGAR ? ' · ' + esc(LUGAR) : ''}</span>`;
-    else if (dte === 1) count = `<span class="n">1</span><span class="t">día: el examen es <b>mañana</b><br>${longDate}${LUGAR ? ' · ' + esc(LUGAR) : ''}</span>`;
-    else if (dte === 0) count = `<span class="n">0</span><span class="t"><b>Hoy es el examen.</b><br>Buen viento y mar llana.</span>`;
-    else count = `<span class="t"><b>La convocatoria del ${longDate} ya pasó.</b><br>Sigue entrenando para la próxima.</span>`;
-    let enrol = '';
-    if (sinFecha()) enrol = `<button class="link small" data-act="tab" data-v="info">Dónde consultar la convocatoria ›</button>${fPlan ? '' : '<br><button class="link small" data-act="go" data-v="plan">Poner la fecha de mi examen ›</button>'}`;
-    else if (EXAM.approx) enrol = `<span class="tag warn">Sin fecha oficial todavía</span> <button class="link small" data-act="tab" data-v="info">Dónde consultarla ›</button>`;
-    else if (!EXAM.enrolFrom) enrol = '';
-    else if (d0 < from) enrol = `<span class="tag warn">Matrícula del ${fmtDate(EXAM.enrolFrom, { day: 'numeric', month: 'long' })} al ${fmtDate(EXAM.enrolTo, { day: 'numeric', month: 'long' })}</span>`;
-    else if (d0 <= to) enrol = `<span class="tag">Matrícula abierta hasta el ${fmtDate(EXAM.enrolTo, { day: 'numeric', month: 'long' })}</span>`;
+    const nt = nextTopic(), st = streak(), ne = notaEstimada();
+    const { count, enrol } = cuentaExamen();
     const w = (a, b) => Math.min(100, pct(a, b));
-    const cont = nt ? `Tema ${nt} · ${sigPaso(nt).n}` : 'Todos los temas aprobados';
-    return `
-<section class="hero">
+    const cont = nt ? `Tema ${nt} · ${sigPaso(nt).n}` : '';
+    const C = CURSO, lim = (EXAM.limits || []).map((l, i) => `${l.max}${i ? '' : ' fallos'} en ${l.n.toLowerCase()}`);
+    const lista = v => v.length < 2 ? v.join('') : v.slice(0, -1).join(', ') + ' y ' + v[v.length - 1];
+    const MIN = C.webExamen || '';
+    const faq = [
+      ['¿Quién puede presentarse?', C.quien],
+      ['¿Cómo me apunto al examen?', C.apuntarse],
+      ['¿Qué llevo el día del examen?', `Tu documento de identidad original. La lista de admitidos, la hora y el aula salen antes en la ${MIN ? ext(MIN, C.webExamenTxt || 'web del Ministerio') : 'web de quien convoca'}.`],
+      ['¿Restan los fallos?', 'Según las bases de las convocatorias, los fallos no restan: no dejes ninguna pregunta en blanco.'],
+      ['¿Qué me permite el título?', C.atribuciones],
+      ['¿Qué hago después de aprobar?', C.despues],
+    ].filter(x => x[1]);
+    const enlaces = enlacesOficiales().concat((C.fuentes || []).map(([u, n]) => [u, n, 'Normativa en el BOE.']));
+    return `${typeof verComoBar === 'function' ? verComoBar() : ''}
+<section class="ini-card ini-examen" id="hoy">
+  <h2>${EXAM.admin || !CCAAS.length || !tieneCcaa() ? 'Tu examen' : 'Tu examen en ' + esc(ccaaNombre(P.ccaa))}</h2>
   <div class="count">${count}</div>
-  ${enrol ? `<p class="small" style="margin:10px 0 0">${enrol}</p>` : ''}
+  ${enrol ? `<p class="small ini-enrol">${enrol}</p>` : ''}
+  <div class="ini-acc"><button class="link small" data-act="ir" data-k="enlaces">Dónde consultar la convocatoria ›</button><button class="link small" data-act="go" data-v="plan">${P.plan ? 'Tu plan de estudio' : 'Poner la fecha de mi examen'} ›</button></div>
+</section>
+${typeof convocatoriasHtml === 'function' ? convocatoriasHtml() : ''}
+${nt ? `<button class="ini-seguir" data-act="continue"><span class="ic">${ICONS.route}</span><span class="grow"><b>Continuar</b><span class="small muted">${esc(cont)}</span></span><span class="chev" aria-hidden="true">›</span></button>` : ''}
+<section class="ini-card" id="nota">
+  <h2>Tu progreso</h2>
   <div class="logbook">
-    <div id="nota"><span class="k">Nota estimada</span><div class="v">≈ ${ne.v} <small>/ ${EXAM.questions}</small></div><div class="bar nota"><i style="width:${w(ne.x, EXAM.questions)}%"></i><b style="left:${pct(EXAM.pass, EXAM.questions)}%" title="Aprobado"></b></div></div>
+    <div><span class="k">Nota estimada</span><div class="v">≈ ${ne.v} <small>/ ${EXAM.questions}</small></div><div class="bar nota"><i style="width:${w(ne.x, EXAM.questions)}%"></i><b style="left:${pct(EXAM.pass, EXAM.questions)}%" title="Aprobado"></b></div></div>
     <div><span class="k">Temas</span><div class="v">${passed} <small>/ ${NT()}</small></div><div class="bar"><i style="width:${w(passed, NT())}%"></i></div></div>
     <div><span class="k">Racha</span><div class="v">${st} <small>${st === 1 ? 'día' : 'días'}</small></div><div class="bar"><i style="width:${w(st, 7)}%"></i></div></div>
   </div>
   <p class="rank">${notaTexto(ne)}</p>
+  <div class="ini-acc"><button class="link small" data-act="go" data-v="log">Tu progreso y ajustes ›</button></div>
 </section>
-${typeof verComoBar === 'function' ? verComoBar() : ''}
-${nt ? `<button class="btn wide seguir" data-act="continue">${ICONS.route}<span>Continuar<small>${esc(cont)}</small></span></button>` : ''}
-${accesos(nt, cont, passed)}
-<p class="foot">${(CURSO.pie || '').replace('{n}', DATA.replicas.length)}</p>`;
+<section class="ini-card">
+  <h2>Cómo es el examen</h2>
+  <div class="ini-cifras"><div><b>${EXAM.questions}</b><span>preguntas tipo test</span></div><div><b>${EXAM.minutes} min</b><span>para responder</span></div><div><b>${EXAM.pass}</b><span>aciertos para aprobar</span></div></div>
+  ${lim.length ? `<p class="small ini-nota">Además, como máximo ${lista(lim)}.</p>` : ''}
+  ${EXAM.units ? `<details class="ini-det"><summary>Preguntas por unidad</summary><table class="ut"><thead><tr><th>Unidad</th><th>Preguntas</th><th>Fallos máx.</th></tr></thead><tbody>${EXAM.units.map(u => `<tr><td>${esc(u.n)}</td><td>${u.q}</td><td>${u.max == null ? '—' : u.max}</td></tr>`).join('')}</tbody></table></details>` : ''}
+</section>
+<section class="ini-card">
+  <h2>Preguntas frecuentes</h2>
+  ${faq.map(([q, a]) => `<details class="ini-det"><summary>${esc(q)}</summary><div class="prose small">${a}</div></details>`).join('')}
+</section>
+<section class="ini-card" id="enlaces">
+  <h2>Enlaces de interés</h2>
+  <div class="olinks">${enlaces.map(([u, n, x]) => `<a class="olink" href="${u}" target="_blank" rel="noopener noreferrer"><b>${esc(n)}</b><span class="small muted">${x}</span><span class="chev" aria-hidden="true">↗</span></a>`).join('')}</div>
+</section>
+<p class="foot">${(CURSO.pie || '').replace('{n}', DATA.replicas.length)} App de estudio no oficial: ante cualquier duda manda el BOE.</p>`;
   },
 };
-function accesos(nt, cont, passed) {
-  const c = (v, ic, h, sub) => `<button class="tarj" data-act="tab" data-v="${v}"><span class="acc-i">${ICONS[ic]}</span><b>${h}</b><span class="small muted">${sub}</span></button>`;
-  const fx = fallosIds().length;
-  const donde = CCAAS.length && tieneCcaa() ? ccaaNombre(P.ccaa) : '';
-  return `<div class="tarjetas">
-${c('temario', 'route', 'Temario', `${passed} de ${NT()} temas aprobados`)}
-${c('tests', 'review', 'Tests', `Por temas, simulacros y ${fx ? plural(fx, 'fallo', 'fallos') + ' por repasar' : 'repaso de fallos'}`)}
-${TABS.some(t => t[0] === 'claves') ? c('claves', 'key', 'Claves', donde ? `Lo que más cae en ${esc(donde)}` : 'Lo que más cae en el examen') : ''}
-${c('info', 'info', 'El examen', donde ? `Convocatoria de ${esc(donde)}` : 'Fecha, matrícula y enlaces')}
-</div>
-<p class="enlaces-ini"><button class="link small" data-act="go" data-v="log">Tu progreso y ajustes</button> · <button class="link small" data-act="go" data-v="plan">${P.plan ? 'Tu plan de estudio' : 'Poner la fecha de mi examen'}</button></p>`;
+// fecha del examen (o, sin convocatoria publicada, a quién preguntar) y plazo de matrícula
+function cuentaExamen() {
+  const dte = keyToNum(EXAM.date) - today();
+  const from = keyToNum(EXAM.enrolFrom), to = keyToNum(EXAM.enrolTo), d0 = today();
+  const LUGAR = EXAM.admin ? EXAM.place : CURSO.lugar;
+  const longDate = fmtDate(EXAM.date, { weekday: 'long', day: 'numeric', month: 'long' });
+  const fPlan = P.plan && P.plan.f, dPlan = fPlan ? keyToNum(fPlan) - today() : null;
+  let count;
+  if (sinFecha()) count = fPlan && dPlan >= 0 ? `<span class="n">${dPlan}</span><span class="t">días para tu examen<br><b>${fmtDate(fPlan, { weekday: 'long', day: 'numeric', month: 'long' })}</b> · la fecha que pusiste</span>`
+    : `<span class="t">La fecha la publica ${esc(CCAAS.length ? 'tu administración' : 'la Marina Mercante')}. Cuando salga, ponla en la app y te repartimos el temario hasta ese día.</span>`;
+  else if (EXAM.approx && dte > 1) count = `<span class="n">≈${dte}</span><span class="t">días para el próximo examen<br><b>${fmtDate(EXAM.date, { month: 'long', year: 'numeric' })}</b> · fecha aproximada</span>`;
+  else if (dte > 1) count = `<span class="n">${dte}</span><span class="t">días para el examen<br><b>${longDate}</b>${LUGAR ? ' · ' + esc(LUGAR) : ''}</span>`;
+  else if (dte === 1) count = `<span class="n">1</span><span class="t">día: el examen es <b>mañana</b><br>${longDate}${LUGAR ? ' · ' + esc(LUGAR) : ''}</span>`;
+  else if (dte === 0) count = `<span class="n">0</span><span class="t"><b>Hoy es el examen.</b><br>Buen viento y mar llana.</span>`;
+  else count = `<span class="t"><b>La convocatoria del ${longDate} ya pasó.</b><br>Sigue entrenando para la próxima.</span>`;
+  let enrol = '';
+  if (!sinFecha() && EXAM.approx) enrol = '<span class="tag warn">Sin fecha oficial todavía</span>';
+  else if (!sinFecha() && EXAM.enrolFrom) {
+    if (d0 < from) enrol = `<span class="tag warn">Matrícula del ${fmtDate(EXAM.enrolFrom, { day: 'numeric', month: 'long' })} al ${fmtDate(EXAM.enrolTo, { day: 'numeric', month: 'long' })}</span>`;
+    else if (d0 <= to) enrol = `<span class="tag">Matrícula abierta hasta el ${fmtDate(EXAM.enrolTo, { day: 'numeric', month: 'long' })}</span>`;
+  }
+  return { count, enrol };
 }
+ACT.ir = d => { const el = document.getElementById(d.k); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
 VIEWS.temario = {
   title: 'Temario',
   render() {
     const passed = TOPICS.filter(t => topicPassed(t.id)).length;
     const nt = nextTopic();
     return `
-<p class="small muted" style="margin:16px 0 4px">${NT()} temas${(n => n && n < NT() ? ` para las ${n} unidades del programa oficial (el reglamento de abordajes, que es la que más pesa, va en varios temas)` : '')(new Set(TOPICS.map(t => (t.ut || '').split(/[,;]/)[0].trim()).filter(x => /^UT\d+/.test(x))).size)}. En cada uno, las fichas con preguntas de verdadero o falso por el camino y, en rojo, lo que más cae en el examen. El test de cada tema está en Tests.</p>
+<p class="small muted" style="margin:4px 0 4px">${NT()} temas. Cada uno con sus fichas, lo que más cae en el examen y su test.</p>
 <h2 class="label" style="margin-top:8px">Temas <span class="muted">· ${passed} de ${NT()} aprobados</span></h2>
 <nav class="route" aria-label="Temas">
 ${TOPICS.map(t => {
@@ -4972,27 +5057,44 @@ VIEWS.topic = {
   title: p => `Tema ${p.t}`,
   render(p) {
     const t = TOPIC[p.t];
-    const L = LETTERS[p.t - 1];
     const pool = BYT[p.t] || [];
     const of = pool.filter(q => q.src === 'oficial').length;
+    const nVig = typeof vigentesDe === 'function' ? vigentesDe(p.t).length : of;
     const links = (BOE_LINKS[p.t] || []).map(([n, id, k]) => ext(boeUrl(id, k), esc(n))).join(' · ');
     const nextT = TOPIC[p.t + 1] ? p.t + 1 : null;
+    const rt = (P.rt || {})[p.t];
     return `
 <div class="thead"><div class="flag">${topicFlag(p.t)}</div><div class="grow"><h2>${esc(t.title)}</h2><div class="law">${esc(t.law)}</div></div></div>
-<p class="signal"><b>${FLAG_INFO[L][0]}</b> en el Código de Señales: «${FLAG_INFO[L][1]}»</p>
 ${t.update ? `<div class="notice"><b>Aviso a los navegantes</b>${t.update}</div>` : ''}
 <div class="prose" style="margin-top:14px"><p>${t.intro}</p></div>
-<dl class="dl small">
+${t.partes ? '' : '<div class="label">Temario</div>'}
+${temaBtn(p.t)}
+${caeHtml(p.t)}
+<div class="label">Practica</div>
+<button class="stage ${rt >= 60 ? 'done' : ''}" data-act="go" data-v="reviewRun" data-k="vig" data-t="${p.t}" ${nVig ? '' : 'disabled'}><span class="n">${rt >= 60 ? '✓' : '?'}</span><span class="grow"><b>Test del tema</b><span class="s">${nVig} preguntas oficiales${rt != null ? ` · tu mejor nota ${rt} %` : ' · con un 60 % el tema queda aprobado'}</span></span><span class="muted" aria-hidden="true">›</span></button>
+${DATA.carta && DATA.carta.tema === p.t ? cartaTema() : ''}
+<details class="ini-det tema-det"><summary>Sobre este tema</summary><dl class="dl small">
   <dt>Entra</dt><dd style="font-weight:500">${t.scope}</dd>
-  <dt>Material</dt><dd style="font-weight:500">${t.cards.length} fichas · ${t.tf.length} de verdadero o falso · ${of} preguntas oficiales (en Tests)</dd>
+  <dt>Material</dt><dd style="font-weight:500">${t.cards.length} fichas · ${t.tf.length} de verdadero o falso · ${of} preguntas oficiales</dd>
   <dt>En el examen</dt><dd style="font-weight:500">${plural(t.weight, 'pregunta', 'preguntas')} de ${EXAM.questions}${t.ut ? ` (${esc(t.ut)})` : ' (según las convocatorias publicadas)'}</dd>
   ${links ? `<dt>BOE</dt><dd style="font-weight:500">${links}</dd>` : ''}
-</dl>
-${temaBtn(p.t)}
-${DATA.carta && DATA.carta.tema === p.t ? cartaTema() : ''}
-${nextT ? `<button class="btn ghost wide" style="margin-top:6px" data-act="topicJump" data-t="${nextT}">Tema ${nextT}: ${esc(TOPIC[nextT].title)} ›</button>` : ''}`;
+</dl></details>
+${nextT ? `<button class="stage" style="margin-top:12px" data-act="topicJump" data-t="${nextT}"><span class="n">${nextT}</span><span class="grow"><span class="s">Siguiente tema</span><b>${esc(TOPIC[nextT].title)}</b></span><span class="muted" aria-hidden="true">›</span></button>` : ''}`;
   },
 };
+// lo que más cae del tema (antes, la pestaña «Claves»): por comunidad si el curso va por comunidades
+function caeHtml(t) {
+  const T = TOPIC[t];
+  if (CCAAS.length) {
+    const cc = typeof miCcaa === 'function' ? miCcaa() : null; if (!cc) return '';
+    const x = clavesDe(cc).temas[t]; if (!x || !x.top.length) return '';
+    return `<div class="label">Lo que más cae en ${esc(ccaaNombre(cc))}</div><div class="panel"><ul class="ckeys">${x.top.slice(0, 3).map(y => `<li><span class="grow"><b>${esc(T.cards[y.i].t)}</b><span class="cn">${barCl(y.pct)}${pctTxt(y.pct)} de lo que cae de este tema</span></span></li>`).join('')}</ul>
+<button class="btn ghost wide" style="margin-top:12px" data-act="go" data-v="claveC" data-t="${t}">Ver todo lo que cae</button></div>`;
+  }
+  const c = typeof CLAVE !== 'undefined' && CLAVE[t]; if (!c || !(c.k || []).length) return '';
+  return `<div class="label">Lo que más cae en el examen</div><div class="panel"><ul class="ckeys">${topKeys(c, 3).map(k => `<li><span class="grow">${esc(k.txt)}${k.n ? `<span class="cn">${cbar(k.n)}${nOf(k.n)}</span>` : ''}</span></li>`).join('')}</ul>
+<button class="btn ghost wide" style="margin-top:12px" data-act="go" data-v="clave" data-t="${t}">Ver todo lo que cae</button></div>`;
+}
 function temaBtn(t) {
   const T = TOPIC[t];
   if (T.partes) return `<div class="label" style="margin-top:14px">Temario · ${T.partes.length} partes</div>` + T.partes.map((x, k) => {
@@ -5715,7 +5817,7 @@ ${restanPanel()}
 function testsTemas() {
   const rt = P.rt || {};
   return `
-<p class="small muted" style="margin:0 0 8px">${miCcaa() ? `Preguntas oficiales de <b>${esc(ccaaNombre(miCcaa()))}</b>, donde te examinas. ` : tieneCcaa() && CCAAS.length ? `${esc(ccaaNombre(P.ccaa))} no publica sus exámenes: practicas con los de las demás comunidades. ` : ''}Elige un tema y haz un test solo con sus preguntas oficiales de examen. Se quitan las de normas derogadas o que ya no están en el temario. En cada tanda salen primero las que no has visto o más fallas.</p>
+<p class="small muted" style="margin:0 0 8px">${miCcaa() ? `Preguntas oficiales de <b>${esc(ccaaNombre(miCcaa()))}</b>, donde te examinas. ` : tieneCcaa() && CCAAS.length ? `${esc(ccaaNombre(P.ccaa))} no publica sus exámenes: practicas con los de las demás comunidades. ` : ''}Elige un tema y haz un test con sus preguntas oficiales. Se quitan las de normas derogadas o que ya no están en el temario. En cada tanda salen primero las que no has visto o más fallas.</p>
 ${TOPICS.map(t => {
   const n = vigentesDe(t.id).length;
   const b = rt[t.id];
@@ -5723,7 +5825,7 @@ ${TOPICS.map(t => {
   return `<button class="stage ${b != null && b >= 60 ? 'done' : ''}" data-act="go" data-v="reviewRun" data-k="vig" data-t="${t.id}" ${n ? '' : 'disabled'}><span class="n">${b != null && b >= 60 ? '✓' : t.id}</span><span class="grow"><b>${esc(t.title)}</b><span class="s">${mz != null ? `${mz} de tu comunidad y ${n - mz} de otras · ` : ''}${plural(n, 'pregunta oficial', 'preguntas oficiales')}${n > TANDA ? ` · tandas de ${TANDA}` : ''}${b != null ? ` · mejor ${b} %` : ''}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
 }).join('')}`;
 }
-const TSECS = [['temas', 'Por temas'], ['sim', 'Simulacros'], ['fallos', 'Repaso de fallos']];
+const TSECS = [['temas', 'Por temas'], ['sim', 'Simulacros'], ['fallos', 'Repaso de errores']];
 VIEWS.tests = {
   title: 'Tests',
   render() {
@@ -5760,7 +5862,7 @@ function pickReview(k, t) {
   return shuffle(ids).sort((a, b) => P.L[a][0] - P.L[b][0]).slice(0, 20).map(id => QBY[id]);
 }
 VIEWS.reviewRun = {
-  tab: p => (['rep', 'tema', 'doble'].includes(p.k) ? 'claves' : 'tests'),
+  tab: p => (['rep', 'tema', 'doble'].includes(p.k) ? 'temario' : 'tests'),
   title: p => (p.k === 'mk' ? 'Preguntas marcadas' : p.k === 'fallos' ? (p.t ? 'Fallos del tema ' + p.t : 'Mis fallos') : p.k === 'vig' ? 'Tema ' + p.t + ' · Test oficial' : p.k === 'rep' || p.k === 'repc' ? 'Las que se repiten' : p.k === 'doble' ? 'Temas que valen 2' : p.k === 'tema' ? 'Oficiales del tema ' + p.t : p.k === 'bank' ? 'Banco oficial' : p.k === 'fails' ? 'Repaso de fallos' : 'Repaso'),
   render(p) {
     if (!S.items) Object.assign(S, { kind: 'review', items: pickReview(p.k, p.t).map(q => present(q)), i: 0, ok: 0 });
@@ -7140,7 +7242,7 @@ VIEWS.claves = {
 };
 
 VIEWS.clave = {
-  tab: 'claves',
+  tab: 'temario',
   title: p => 'Pregunta ' + ((CLAVE[p.t] || {}).pos || ''),
   render(p) {
     const t = TOPIC[p.t], c = CLAVE[p.t] || { k: [], s: [] };
@@ -7252,6 +7354,7 @@ function enlacesOficiales() {
   return CCAAS.filter(a => OFICIAL_CCAA[a]).sort((a, b) => ccaaNombre(a).localeCompare(ccaaNombre(b), 'es')).map(a => OFICIAL_CCAA[a].slice(0, 3));
 }
 VIEWS.info = {
+  tab: 'home',
   title: 'El examen',
   render() {
     const d = k => fmtDate(k, { day: 'numeric', month: 'long' });
@@ -7638,10 +7741,9 @@ ACT.recH = d => { P.recH = +d.k; save(); rerender(); };
 
 /* --- recorrido guiado --- */
 const TOUR = [
-  ['#hoy', 'Tu sesión de hoy', 'Cada día, la app te dice qué toca. Pulsa el botón y te lleva directamente.'],
+  ['#hoy', 'Tu examen', 'La fecha de tu examen, la matrícula y dónde consultar la convocatoria oficial.'],
   ['#nota', 'Tu nota estimada', `Lo que sacarías hoy sobre ${EXAM.questions}, según lo que aciertas. Con ${EXAM.pass} se aprueba.`],
-  ['.accesos', 'Todo a mano', 'Desde aquí vas al temario, las claves, los tests, el examen y tu progreso.'],
-  ['#tabs', 'El menú', 'Temario: los temas con sus fichas. ' + (TABS.some(t => t[0] === 'claves') ? 'Claves: el examen tipo, pregunta a pregunta. ' : '') + 'Tests: por temas, simulacros y repaso de fallos. Examen: fechas y enlaces oficiales.'],
+  ['#tabs', 'El menú', 'Inicio: tu examen, tu progreso y cómo es la prueba. Temario: los temas, cada uno con lo que más cae. Tests: por temas, simulacros y repaso de errores.'],
   ['#buscar', 'Buscar', 'Cualquier dato, norma o palabra del temario, con un glosario de términos.'],
 ];
 let tourI = -1;
@@ -8027,7 +8129,7 @@ ${top10.length ? `<div class="label">Las 10 respuestas que más se repiten en ${
 }).join('')}</div>`;
 }
 VIEWS.claveC = {
-  tab: 'claves',
+  tab: 'temario',
   title: p => `Pregunta ${posTema(p.t)}`,
   render(p) {
     const cc = miCcaa(); if (!cc) return clavesHoja();
@@ -8576,9 +8678,8 @@ const AUTH = {
     this.token = session ? session.access_token : null;
     this.sb.auth.onAuthStateChange((ev, ses) => { this.token = ses ? ses.access_token : null; });
     if (session && session.user) { if (await this.enter(session.user, false)) return; this.step = 'login'; return; }
-    let antes = false;
-    try { antes = !!localStorage.getItem('rumbo-ya'); } catch (e) { /* sin almacenamiento */ }
-    this.step = antes ? 'login' : 'inicio';
+    // al entrar en la web se ven siempre los cursos; el alumno pulsa «Ya soy alumno» para poner su correo y contraseña
+    this.step = 'inicio';
     this.form();
   },
   async enter(user, nuevo) {
@@ -8974,7 +9075,8 @@ ${c.enlace ? `<p class="auth-alt"><a href="${fv(c.enlace)}" target="_blank" rel=
     document.body.classList.add('locked');
     document.getElementById('top').innerHTML = '';
     document.getElementById('tabs').innerHTML = '';
-    document.getElementById('view').innerHTML = `<section class="auth"><div class="auth-head">${ICONS.rose}<h1>Rumbo al examen</h1><p class="muted">App de estudio de las titulaciones náuticas de recreo</p><ul class="auth-pros"><li>Temario redactado con la normativa vigente del BOE</li><li>Preguntas oficiales de examen con su plantilla de respuestas</li><li>Simulacros cronometrados y repaso de tus fallos</li><li>Tu progreso, sincronizado entre el móvil y el ordenador</li></ul></div><div class="panel"><h2>${title}</h2>${html}</div><p class="auth-legal auth-guias">Guías del examen: <a href="/pnb/">PNB</a> · <a href="/per/">PER</a> · <a href="/py/">PY</a> · <a href="/cy/">CY</a> · <a href="/pper/">PPER</a> · <a href="/examenes/">Exámenes por comunidad</a></p><p class="auth-legal"><a href="/legal.html#aviso">Aviso legal</a> · <a href="/legal.html#privacidad">Privacidad</a> · <a href="/legal.html#cookies">Cookies</a>${this.precio ? ' · <a href="/legal.html#condiciones">Condiciones de compra</a>' : ''}</p></section>`;
+    const barra = this.step === 'inicio' && !this.user ? '<div class="auth-barra"><button class="btn alumno" data-auth-step="login">Ya soy alumno</button></div>' : this.step === 'login' && !this.user ? '<div class="auth-barra"><button class="btn alumno ghost" data-auth-step="inicio">‹ Ver los cursos</button></div>' : '';
+    document.getElementById('view').innerHTML = barra + `<section class="auth"><div class="auth-head">${ICONS.rose}<h1>Rumbo al examen</h1><p class="muted">App de estudio de las titulaciones náuticas de recreo</p><ul class="auth-pros"><li>Temario redactado con la normativa vigente del BOE</li><li>Preguntas oficiales de examen con su plantilla de respuestas</li><li>Simulacros cronometrados y repaso de tus fallos</li><li>Tu progreso, sincronizado entre el móvil y el ordenador</li></ul></div><div class="panel"><h2>${title}</h2>${html}</div><p class="auth-legal auth-guias">Guías del examen: <a href="/pnb/">PNB</a> · <a href="/per/">PER</a> · <a href="/py/">PY</a> · <a href="/cy/">CY</a> · <a href="/pper/">PPER</a> · <a href="/examenes/">Exámenes por comunidad</a></p><p class="auth-legal"><a href="/legal.html#aviso">Aviso legal</a> · <a href="/legal.html#privacidad">Privacidad</a> · <a href="/legal.html#cookies">Cookies</a>${this.precio ? ' · <a href="/legal.html#condiciones">Condiciones de compra</a>' : ''}</p></section>`;
   },
   form() {
     const e = esc(this.email), msg = (this.err ? `<p class="auth-err" role="alert">${esc(this.err)}</p>` : '') + (this.info ? `<p class="auth-info" role="status">${esc(this.info)}</p>` : '');
@@ -8983,8 +9085,8 @@ ${c.enlace ? `<p class="auth-alt"><a href="${fv(c.enlace)}" target="_blank" rel=
     const F = {
       inicio: ['Elige tu curso', `<p class="small muted" style="margin-bottom:12px">Temario, preguntas oficiales y simulacros de examen. Elige el curso que vas a preparar para crear tu cuenta.</p>
 ${catalogoHtml([], true)}
-<p class="auth-alt">¿Ya tienes cuenta? <button class="link" data-auth-step="login">Entra</button></p>`],
-      login: ['Entrar', `<form data-auth="login">
+<p class="auth-alt">¿Ya eres alumno? <button class="link" data-auth-step="login">Entra con tu cuenta</button></p>`],
+      login: ['Ya soy alumno', `<p class="small muted" style="margin-bottom:12px">Entra con el correo y la contraseña de tu cuenta.</p><form data-auth="login">
 <label>Correo<input name="email" type="email" autocomplete="email" required value="${e}"></label>
 <label>Contraseña<input name="pass" type="password" autocomplete="current-password" required minlength="8"></label>
 ${msg}<button class="btn wide" ${dis}>${this.busy ? 'Entrando…' : 'Entrar'}</button></form>
