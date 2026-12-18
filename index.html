@@ -963,6 +963,7 @@ html,body{touch-action:manipulation}
 .viz:has(.vz-sl)>.vz-def,.viz:has(.vz-sl)>.vz-lee,.viz:has(.vz-sl)>figcaption,.viz:has(.vz-sl)>p{order:4}
 .viz:has(.vz-sl)>.vz-sl{margin-top:8px}
 @media (max-width:760px){.vz-sl input{min-height:36px}}
+.vz-mas{margin-top:8px;padding:10px 12px;border-left:3px solid var(--magenta);border-radius:6px;background:var(--surface);font-size:14px;line-height:1.5;color:var(--ink-2)}
 
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
@@ -2056,33 +2057,107 @@ const SH = [[38, 96], [190, 106], [334, 84]], FONDO1 = [[296, 138], [200, 152], 
 const sheerY = x => qbzY(SH[0], SH[1], SH[2], x);
 const fondoY = x => x >= 110 ? qbzY(FONDO1[0], FONDO1[1], FONDO1[2], x) : qbzY(FONDO2[0], FONDO2[1], FONDO2[2], x);
 const CASCO_P = 'M38 96Q190 106 334 84C330 106 318 127 296 138Q200 152 110 148Q78 146 58 133Z';
-const ORZA_P = 'M168 149L160 190Q178 194 198 190L206 150Z', TIMON_P = 'M74 140L70 176Q80 179 90 176L95 142Z';
+const ORZA_P = 'M208 150L201 178Q214 179 213 184Q211 190 199 190H174Q163 189 165 184Q167 179 180 178L171 149Z', TIMON_P = 'M74 141Q69 158 72 173Q80 177 88 173Q91 158 94 142Z';
 const WL = 128;
-function aguaFondo(w, h, wl, id) { return `<defs><linearGradient id="ag${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9CCBEB"/><stop offset="1" stop-color="#4E95C9"/></linearGradient></defs><rect x="0" y="${wl}" width="${w}" height="${h - wl}" fill="url(#ag${id})"/>`; }
+function aguaFondo(w, h, wl, id) { return `<defs><linearGradient id="ag${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CC4E8"/><stop offset=".45" stop-color="#4C93C9"/><stop offset="1" stop-color="#2A659C"/></linearGradient></defs><rect x="0" y="${wl}" width="${w}" height="${h - wl}" fill="url(#ag${id})"/><rect x="0" y="${wl}" width="${w}" height="3" fill="#fff" opacity=".25"/>`; }
+// cielo con nubes y costa lejana, y reflejos del agua (solo en las vistas de nomenclatura y medidas, para no tapar los fondos propios de otras escenas)
+function cielo(w, wl, id) {
+  return `<defs><linearGradient id="ci${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9D2F0"/><stop offset=".7" stop-color="#E3F1FB"/><stop offset="1" stop-color="#F6FAFD"/></linearGradient></defs><rect width="${w}" height="${wl}" fill="url(#ci${id})"/>`
+    + `<g fill="#fff" opacity=".75"><ellipse cx="62" cy="34" rx="30" ry="7"/><ellipse cx="80" cy="29" rx="18" ry="8"/><ellipse cx="300" cy="22" rx="26" ry="6"/><ellipse cx="314" cy="18" rx="14" ry="6"/></g>`
+    + `<path d="M0 ${wl}V${wl - 7}Q30 ${wl - 13} 60 ${wl - 9}T130 ${wl - 6}L170 ${wl - 4}V${wl}ZM250 ${wl}V${wl - 3}Q290 ${wl - 10} 330 ${wl - 6}T${w} ${wl - 8}V${wl}Z" fill="#9FB6C6" opacity=".55"/>`;
+}
+function brillos(w, wl) { let g = ''; for (let i = 0; i < 11; i++) { const x = (i * 83) % w, y = wl + 8 + (i * 29) % 64; g += `<path d="M${x} ${y}q${8 + (i % 3) * 4} -2 ${18 + (i % 3) * 8} 0" stroke="#fff" stroke-width="1.1" fill="none" stroke-linecap="round" opacity="${i % 2 ? .3 : .45}"/>`; } return g; }
 function aguaDelante(w, h, wl) { return `<rect x="0" y="${wl}" width="${w}" height="${h - wl}" fill="#2F7FBF" opacity=".22" pointer-events="none"/><line x1="0" y1="${wl}" x2="${w}" y2="${wl}" stroke="#fff" stroke-width="1" opacity=".8" pointer-events="none"/>`; }
+// trazo de acero inoxidable: oscuro con un brillo encima
+const inox = (d, w) => `<path d="${d}" fill="none" stroke="#6E7A86" stroke-width="${w || 1.7}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#EEF2F5" stroke-width="${(w || 1.7) * .4}" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>`;
 function perfilArte(id, opc) {
   opc = opc || {};
   const cand = [62, 92, 122, 270, 296].map(x => [x, sheerY(x)]);
-  let g = aguaFondo(360, 215, WL, id);
+  let g = aguaFondo(360, 215, WL, id) + brillos(360, WL);
   g += `<clipPath id="cv${id}"><rect x="0" y="${WL}" width="360" height="100"/></clipPath>`;
+  g += `<defs>
+<linearGradient id="hc${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBFCFD"/><stop offset=".35" stop-color="#FBFCFD"/><stop offset=".75" stop-color="#E2E8EE"/><stop offset="1" stop-color="#BCC7D2"/></linearGradient>
+<linearGradient id="hv${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A63B33"/><stop offset=".55" stop-color="#7E2621"/><stop offset="1" stop-color="#561713"/></linearGradient>
+<linearGradient id="hk${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5E1A16"/><stop offset=".45" stop-color="#A23C34"/><stop offset="1" stop-color="#6A1E19"/></linearGradient>
+<linearGradient id="mt${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7D8893"/><stop offset=".45" stop-color="#F1F4F6"/><stop offset="1" stop-color="#8E99A3"/></linearGradient>
+<linearGradient id="cb${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9E1E8"/></linearGradient>
+<linearGradient id="vi${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E5F80"/><stop offset="1" stop-color="#13263A"/></linearGradient>
+<linearGradient id="lb${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A6B9C"/><stop offset="1" stop-color="#1D3B5C"/></linearGradient>
+<linearGradient id="hb${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8A6A3A"/><stop offset=".5" stop-color="#E2C48E"/><stop offset="1" stop-color="#8A6A3A"/></linearGradient>
+<filter id="sb${id}" x="-10%" y="-10%" width="120%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter>
+</defs>`;
+  // sombra del casco sobre el agua
+  g += `<ellipse cx="190" cy="${WL + 3}" rx="150" ry="4" fill="#123A5E" opacity=".35" filter="url(#sb${id})"/>`;
   // jarcia y palo (detrás del casco)
-  if (!opc.sinPalo) g += `<g stroke="#7A8693" stroke-width=".9" fill="none"><path d="M228 10L44 95M228 12L330 85M228 16L222 98M228 16L236 96"/></g><rect x="226" y="8" width="4.4" height="76" rx="1.5" fill="#C9D1D9" stroke="${BC.linea}" stroke-width=".8"/><path d="M228 70L138 75" stroke="#9AA5B1" stroke-width="3.2" stroke-linecap="round"/><path d="M146 73Q170 66 196 70Q214 66 226 70" stroke="#E7ECF1" stroke-width="5" fill="none" stroke-linecap="round"/>`;
-  // casco: obra muerta blanca, obra viva con patente
-  g += `<path d="${CASCO_P}" fill="${BC.casco}" stroke="${BC.linea}" stroke-width="1.4"/>`;
-  g += `<g clip-path="url(#cv${id})"><path d="${CASCO_P}" fill="${BC.antif}"/></g><path d="${ORZA_P}" fill="${BC.antif}" stroke="${BC.linea}" stroke-width="1.2"/><path d="${TIMON_P}" fill="${BC.antif}" stroke="${BC.linea}" stroke-width="1.2"/>`;
-  g += `<path d="M48 ${WL - 1.5}H322" stroke="#1E3A5F" stroke-width="2.4" clip-path="url(#cl${id})"/><clipPath id="cl${id}"><path d="${CASCO_P}"/></clipPath>`;
-  g += `<path d="${CASCO_P}" fill="none" stroke="${BC.linea}" stroke-width="1.4"/>`;
-  // hélice y eje
-  g += `<path d="M140 148L120 156" stroke="#56606B" stroke-width="2.2"/><path d="M134 149L128 158" stroke="#56606B" stroke-width="2"/><ellipse cx="117" cy="157" rx="3" ry="9" fill="${BC.bronce}" stroke="#6E5530" stroke-width=".8"/>`;
-  // superestructura, portillos y bañera
-  g += `<path d="M132 99L147 82H246L259 93" fill="${BC.cab}" stroke="${BC.linea}" stroke-width="1.2"/>`;
-  [166, 190, 214, 236].forEach(x => { g += `<ellipse cx="${x}" cy="89" rx="7" ry="2.6" fill="#24384D"/>`; });
-  g += `<path d="M160 82V78H236V82" stroke="${BC.metal}" stroke-width="1.4" fill="none"/>`;
-  g += `<path d="M47 97L55 90H124L131 98" fill="none" stroke="${BC.linea}" stroke-width="1.1"/>`;
-  // candeleros, púlpitos y guardamancebos
-  cand.forEach(([x, y]) => { g += `<line x1="${x}" y1="${vzR(y)}" x2="${x}" y2="${vzR(y - 18)}" stroke="${BC.metal}" stroke-width="1.6"/>`; });
-  g += `<path d="M312 87L314 70Q326 66 336 74L334 84" fill="none" stroke="${BC.metal}" stroke-width="1.6"/><path d="M40 96L43 79Q51 75 58 78L60 98" fill="none" stroke="${BC.metal}" stroke-width="1.6"/>`;
-  g += `<path d="M56 78${cand.map(([x, y]) => `L${x} ${vzR(y - 18)}`).join('')}L314 70" fill="none" stroke="#8B96A2" stroke-width="1"/>`;
+  if (!opc.sinPalo) {
+    // palo de unos 13 m sobre cubierta: sale por arriba del encuadre, con el estay de proa y el de popa en su ángulo real
+    g += `<g stroke="#56616C" stroke-width=".85" fill="none"><path d="M330 85L304 0M44 95L89 0M222 98L220 0M236 96L236 0"/></g>`;
+    g += `<path d="M323 79L306 6" stroke="#CFD6DD" stroke-width="5.4" stroke-linecap="round"/><path d="M323 79L306 6" stroke="#F7F9FB" stroke-width="2.4" stroke-linecap="round"/><path d="M324.6 78.6L307.6 5.6" stroke="#2F5D8A" stroke-width="1.4" stroke-linecap="round"/>`; // génova enrollado con su banda UV
+    g += `<g stroke="#B9C2CB" stroke-width=".5">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => { const t = .06 + i * .11, x = 323 - 17 * t, y = 79 - 73 * t; return `<path d="M${vzR(x - 2.2)} ${vzR(y + .6)}L${vzR(x + 2.2)} ${vzR(y - .6)}"/>`; }).join('')}</g><ellipse cx="324" cy="82" rx="3.2" ry="2.2" fill="#56616C"/>`;
+    g += `<rect x="225.4" y="-2" width="5.4" height="86" rx="1.2" fill="url(#mt${id})" stroke="#4A5560" stroke-width=".6"/><rect x="224.4" y="80" width="7.4" height="4" rx="1" fill="#4A5560"/>`;
+    g += `<path d="M228 22L170 64M228 22L200 63" stroke="#8A95A0" stroke-width=".55"/>`; // lazy jacks
+    if (!opc.sinBotavara) g += `<path d="M228 56L112 60" stroke="#6E7A86" stroke-width="3.8" stroke-linecap="round"/><path d="M228 55.3L112 59.3" stroke="#E7ECF0" stroke-width="1" stroke-linecap="round"/><path d="M224 56Q172 44 116 57.5L116 60.5Q172 55 224 58Z" fill="url(#lb${id})" stroke="#16304C" stroke-width=".7"/><path d="M126 56Q172 47 220 52.5" stroke="#6E9CC8" stroke-width=".7" fill="none" opacity=".8"/><path d="M150 58.6V50M190 57.4V48.4" stroke="#16304C" stroke-width=".5" opacity=".6"/><path d="M226 57L222 66L230 84" stroke="#56616C" stroke-width="1" fill="none"/>`; // botavara con la mayor recogida y el contra
+  }
+  // casco: obra muerta blanca con volumen, obra viva con patente
+  g += `<path d="${CASCO_P}" fill="url(#hc${id})" stroke="#1E2B38" stroke-width="1.3"/>`;
+  g += `<g clip-path="url(#cv${id})"><path d="${CASCO_P}" fill="url(#hv${id})"/></g>`;
+  g += `<path d="${ORZA_P}" fill="url(#hk${id})" stroke="#2A0E0C" stroke-width="1.1"/><path d="M200 179Q188 177.5 180 179" stroke="#E9A79F" stroke-width=".8" fill="none" opacity=".6"/><path d="M168 184Q188 181.5 210 184" stroke="#E9A79F" stroke-width=".9" fill="none" opacity=".5"/>`;
+  g += `<path d="${TIMON_P}" fill="url(#hk${id})" stroke="#2A0E0C" stroke-width="1.1"/><path d="M78 146Q75 158 77 170" stroke="#E9A79F" stroke-width=".8" fill="none" opacity=".55"/>`;
+  g += `<clipPath id="cl${id}"><path d="${CASCO_P}"/></clipPath><g clip-path="url(#cl${id})">`;
+  g += `<path d="M30 ${WL - 1.6}H340" stroke="#16324F" stroke-width="2.8"/><path d="M30 ${WL - 4.4}H340" stroke="#fff" stroke-width=".8" opacity=".8"/><path d="M30 ${WL - 5.6}H340" stroke="#16324F" stroke-width="1"/>`;
+  g += `<path d="${sheerTramo(30, 340)}" transform="translate(0 5.5)" stroke="#16324F" stroke-width="2.4" fill="none"/><path d="${sheerTramo(30, 340)}" transform="translate(0 2.2)" stroke="#fff" stroke-width="1.6" fill="none" opacity=".9"/>`;
+  g += `<path d="${sheerTramo(30, 340)}" transform="translate(0 11)" stroke="#000" stroke-width="5" fill="none" opacity=".05"/>`;
+  g += `<path d="M300 86Q326 92 330 96" stroke="#fff" stroke-width="6" fill="none" opacity=".5"/>`; // brillo de la amura
+  g += `<path d="M110 ${WL + 2}Q200 ${WL + 6} 300 ${WL + 1}" stroke="#E7867C" stroke-width="1" fill="none" opacity=".35"/></g>`;
+  g += `<path d="${CASCO_P}" fill="none" stroke="#1E2B38" stroke-width="1.3"/>`;
+  g += `<path d="${sheerTramo(40, 332)}" transform="translate(0 -1.4)" stroke="#9C7A48" stroke-width="2.6" fill="none"/><path d="${sheerTramo(40, 332)}" transform="translate(0 -2)" stroke="#E2C48E" stroke-width="1" fill="none"/>`; // regala de teca
+  // hélice, eje y arbotante
+  g += `<path d="M146 147L121 156" stroke="#4A5560" stroke-width="2.4"/><path d="M146 146.4L121 155.4" stroke="#C3CBD3" stroke-width=".7"/><path d="M134 149L130 157" stroke="#4A5560" stroke-width="2.6"/>`;
+  g += `<path d="M118 156Q112 144 117 140Q122 146 119.5 156Z" fill="url(#hb${id})" stroke="#6E5530" stroke-width=".6"/><path d="M118 157Q111 168 116 173Q122 168 120 157Z" fill="url(#hb${id})" stroke="#6E5530" stroke-width=".6"/><ellipse cx="118.6" cy="156.5" rx="2.8" ry="3.6" fill="#D9B77D" stroke="#6E5530" stroke-width=".6"/>`;
+  // superestructura con volumen y portillos con reflejo
+  g += `<path d="M132 99L147 82H246L259 93" fill="url(#cb${id})" stroke="#1E2B38" stroke-width="1.1"/><path d="M148 83.4H245" stroke="#fff" stroke-width="1.2"/><path d="M134 98L148 84" stroke="#fff" stroke-width="1" opacity=".7"/>`;
+  [166, 190, 214, 236].forEach(x => { g += `<ellipse cx="${x}" cy="89" rx="7.2" ry="2.8" fill="url(#vi${id})" stroke="#0E1C2B" stroke-width=".5"/><path d="M${x - 5} 88.2Q${x - 1} 86.8 ${x + 3} 87.6" stroke="#CFE3F5" stroke-width=".8" fill="none" opacity=".8"/>`; });
+  g += inox('M160 82V78H236V82', 1.4);
+  g += `<path d="M47 97L55 90H124L131 98" fill="none" stroke="#1E2B38" stroke-width="1"/><path d="M56 91H123" stroke="#B79A62" stroke-width="1.4"/>`;
+  [[60, 86], [114, 86]].forEach(([x, y]) => { g += `<rect x="${x}" y="${y}" width="7" height="4.4" rx="1.4" fill="#3E4852"/><rect x="${x + 1}" y="${y + .6}" width="2" height="3.2" rx=".8" fill="#C9D1D9" opacity=".8"/>`; }); // winches
+  g += inox('M80 98V85', 2.4) + `<ellipse cx="80" cy="80" rx="3.4" ry="11.5" fill="none" stroke="#2C3540" stroke-width="2"/><ellipse cx="80" cy="80" rx="3.4" ry="11.5" fill="none" stroke="#9AA5B1" stroke-width=".6"/><path d="M80 68.5V91.5" stroke="#4A5560" stroke-width=".8"/>`; // pedestal y rueda
+  // candeleros, púlpitos, guardamancebos y escalera de baño
+  cand.forEach(([x, y]) => { g += inox(`M${x} ${vzR(y)}V${vzR(y - 18)}`, 1.6); });
+  g += inox('M312 87L314 70Q326 66 336 74L334 84') + inox('M40 96L43 79Q51 75 58 78L60 98');
+  g += `<path d="M56 78${cand.map(([x, y]) => `L${x} ${vzR(y - 18)}`).join('')}L314 70" fill="none" stroke="#7F8A96" stroke-width=".9"/>`;
+  g += inox('M36 97L44 120', 1.2) + `<path d="M39 108H42.5M41.5 114H45" stroke="#6E7A86" stroke-width="1.1"/>`;
+  g += `<path d="M330 84L338 86L336 90Z" fill="#56616C"/>`; // rodillo de proa
+  g += detallesPerfil(id, opc);
+  return g;
+}
+// equipo de a bordo en el perfil (el barco se ve por su costado de estribor: proa a la derecha)
+function detallesPerfil(id, opc) {
+  let g = '';
+  // ancla en el rodillo de proa
+  g += `<g transform="translate(337 92) rotate(-8) scale(.62)"><path d="M0 -10V12" stroke="#4A5560" stroke-width="3.4" stroke-linecap="round"/><path d="M-10 6Q-8 15 0 15Q8 15 10 6" stroke="#4A5560" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M-13 8L-10 1L-7 8ZM13 8L10 1L7 8Z" fill="#4A5560"/></g>`;
+  // matrícula en la amura y salidas en el costado
+  g += `<text x="268" y="105" font-size="5.6" font-weight="700" fill="#1E2B38" transform="rotate(-4 268 105)" font-family="system-ui,sans-serif">7ª-MA-2-123-24</text>`;
+  g += `<ellipse cx="62" cy="116" rx="2.6" ry="1.6" fill="#3E4852"/><circle cx="210" cy="112" r="1.6" fill="#56616C"/>`;
+  // luces de navegación: costado de estribor (verde) en el púlpito de proa y alcance (blanca) en el de popa
+  g += `<rect x="326" y="70" width="5" height="3.6" rx="1" fill="#1E2B38"/><rect x="327" y="70.6" width="3" height="2.4" rx=".6" fill="#2BB673"/>`;
+  g += `<rect x="45.6" y="76" width="4.6" height="3.4" rx="1" fill="#1E2B38"/><rect x="46.4" y="76.6" width="3" height="2.2" rx=".6" fill="#F4F6F8"/>`;
+  // aro salvavidas en el balcón de popa
+  g += `<g transform="translate(52 87)"><circle r="6.2" fill="none" stroke="#E8571E" stroke-width="3"/><circle r="6.2" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="3.2 6.5"/></g>`;
+  // capota sobre el tambucho
+  g += `<path d="M158 82L157 69Q155 65 147 65L140 66Q135 67 133 72L129 90L132 99L147 82Z" fill="#2E4A68" stroke="#16304C" stroke-width=".8"/><path d="M150 68.5L155 68.6L155.6 78H148.6Z" fill="#9DBAD3" opacity=".85"/><path d="M137 70L143 68.6L141.6 80H135Z" fill="#9DBAD3" opacity=".7"/>`;
+  // bitácora con la aguja sobre el pedestal
+  g += `<path d="M76.6 86Q80 81 83.4 86Z" fill="#1E2B38"/><path d="M78 84.4Q80 82.6 82 84.4" stroke="#BFD7EA" stroke-width=".8" fill="none"/>`;
+  // cubierta: escotilla, ventiladores (manguerotes) y cadenotes con tensores
+  g += `<path d="M200 82V79.6H216V82" fill="#8FB0CC" stroke="#1E2B38" stroke-width=".7"/>`;
+  g += `<path d="M242 82V77Q242 74.5 245 74.5H247.4V77.4H245V82Z" fill="#F4F6F8" stroke="#1E2B38" stroke-width=".7"/><path d="M286 93V88Q286 85.5 289 85.5H291.4V88.4H289V93Z" fill="#F4F6F8" stroke="#1E2B38" stroke-width=".7"/>`;
+  [[222, 98], [236, 96]].forEach(([x, y]) => { g += `<path d="M${x} ${y - 7}V${y}" stroke="#6E7A86" stroke-width="1.6"/><rect x="${x - 1.2}" y="${y - 5}" width="2.4" height="3" rx=".6" fill="#C9D1D9" stroke="#56616C" stroke-width=".4"/>`; });
+  if (!opc.sinPalo) {
+    // luz de tope en la cara de proa del palo y drizas por el palo
+    g += `<rect x="230.8" y="28" width="3.4" height="3" rx=".8" fill="#1E2B38"/><rect x="231.4" y="28.5" width="2.2" height="2" rx=".5" fill="#F4F6F8"/>`;
+    g += `<path d="M226.3 0V80M227.2 0V80" stroke="#3E4852" stroke-width=".35" opacity=".7"/>`;
+    // escota de la mayor: de la botavara al carro de la bañera
+    if (!opc.sinBotavara) g += `<path d="M120 60L118 89M122 60L121 89" stroke="#3E4852" stroke-width=".6"/><rect x="117" y="59.4" width="6" height="2.6" rx="1" fill="#3E4852"/><path d="M106 90H134" stroke="#56616C" stroke-width="1.6"/>`;
+  }
   return g;
 }
 const guardaPts = () => [[56, 78], ...[62, 92, 122, 270, 296].map(x => [x, sheerY(x) - 18]), [314, 70]];
@@ -2092,22 +2167,37 @@ const PU = [[44, 64], [200, 46], [336, 100]], PL = [[44, 136], [200, 154], [336,
 const PCASCO = 'M44 64Q200 46 336 100Q200 154 44 136Z', PCAB = 'M126 80Q190 70 248 82L266 100L248 118Q190 130 126 120Z';
 const plantaY = (x, abajo) => abajo ? qbzY(PL[0], PL[1], PL[2], x) : qbzY(PU[0], PU[1], PU[2], x);
 function plantaArte(id) {
-  let g = `<rect width="360" height="200" fill="#CFE4F3" rx="0"/>`;
-  g += `<path d="${PCASCO}" fill="#1E2B38" transform="translate(2 3)" opacity=".12"/>`;
-  g += `<path d="${PCASCO}" fill="${BC.teca}" stroke="${BC.linea}" stroke-width="1.4"/>`;
+  let g = `<defs><linearGradient id="pw${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FB0DD"/><stop offset="1" stop-color="#3D85BE"/></linearGradient><linearGradient id="pt${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E3C997"/><stop offset=".5" stop-color="#D2B27A"/><stop offset="1" stop-color="#BF9A60"/></linearGradient><linearGradient id="pk${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D6DEE6"/></linearGradient><filter id="ps${id}" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="3"/></filter></defs><rect width="360" height="200" fill="url(#pw${id})"/>`;
+  for (let i = 0; i < 14; i++) { const x = (i * 71) % 360, y = 8 + (i * 37) % 186; g += `<path d="M${x} ${y}q9 -2.4 20 0" stroke="#fff" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".35"/>`; }
+  g += `<path d="${PCASCO}" fill="#0E2A44" transform="translate(4 6)" opacity=".35" filter="url(#ps${id})"/>`;
+  g += `<path d="${PCASCO}" fill="url(#pt${id})" stroke="${BC.linea}" stroke-width="1.3"/>`;
   g += `<clipPath id="pc${id}"><path d="${PCASCO}"/></clipPath><g clip-path="url(#pc${id})" stroke="${BC.tecaO}" stroke-width=".6" opacity=".7">${[68, 76, 84, 92, 108, 116, 124, 132].map(y => `<line x1="40" y1="${y}" x2="340" y2="${y}"/>`).join('')}</g>`;
   g += `<path d="M50 69Q200 52 324 100Q200 148 50 131" fill="none" stroke="#fff" stroke-width="2" opacity=".85"/>`;
-  g += `<path d="${PCAB}" fill="${BC.cab}" stroke="${BC.linea}" stroke-width="1.2"/>`;
+  g += `<path d="${PCAB}" fill="#1E2B38" opacity=".18" transform="translate(2.5 3.5)"/><path d="${PCAB}" fill="url(#pk${id})" stroke="${BC.linea}" stroke-width="1.1"/><path d="M128 82Q190 72 247 84" stroke="#fff" stroke-width="1.4" fill="none"/>`;
   g += `<rect x="54" y="78" width="72" height="44" rx="5" fill="#C9AE78" stroke="${BC.linea}" stroke-width="1.1"/><rect x="60" y="84" width="60" height="32" rx="3" fill="none" stroke="${BC.tecaO}" stroke-width=".8"/>`;
   g += `<circle cx="61" cy="85" r="2.6" fill="#24384D"/><circle cx="61" cy="115" r="2.6" fill="#24384D"/>`;
   g += `<rect x="128" y="91" width="17" height="18" rx="2" fill="#D6DDE4" stroke="${BC.linea}" stroke-width="1"/><path d="M131 95H142M131 100H142M131 105H142" stroke="#9AA5B1" stroke-width=".8"/>`;
   g += `<rect x="271" y="91" width="18" height="18" rx="2.5" fill="#BFD7EA" stroke="${BC.linea}" stroke-width="1"/>`;
   g += `<rect x="168" y="80" width="18" height="7" rx="1.5" fill="#BFD7EA" stroke="${BC.linea}" stroke-width=".8"/><rect x="168" y="113" width="18" height="7" rx="1.5" fill="#BFD7EA" stroke="${BC.linea}" stroke-width=".8"/>`;
   g += `<circle cx="210" cy="87" r="3.6" fill="#fff" stroke="${BC.linea}"/><circle cx="210" cy="113" r="3.6" fill="#fff" stroke="${BC.linea}"/>`;
-  g += `<circle cx="226" cy="100" r="4" fill="#C9D1D9" stroke="${BC.linea}"/>`;
+  g += `<path d="M226 100L${vzR(222)} ${vzR(plantaY(222) + 4)}M226 100L${vzR(222)} ${vzR(plantaY(222, true) - 4)}M226 100L236 ${vzR(plantaY(236) + 4)}M226 100L236 ${vzR(plantaY(236, true) - 4)}" stroke="#7A8693" stroke-width=".9"/>`; // obenques
+  g += `<circle cx="226" cy="100" r="4.4" fill="#9AA5B1" stroke="${BC.linea}"/><circle cx="225" cy="99" r="1.6" fill="#fff" opacity=".8"/>`;
+  g += `<circle cx="118" cy="74" r="3.2" fill="#3E4852"/><circle cx="118" cy="126" r="3.2" fill="#3E4852"/><circle cx="140" cy="84" r="2.4" fill="#3E4852"/><circle cx="140" cy="116" r="2.4" fill="#3E4852"/>`; // winches
+  g += `<path d="M68 86V114" stroke="#2C3540" stroke-width="2.6" stroke-linecap="round"/><path d="M68 100H76" stroke="${BC.metal}" stroke-width="2"/>`; // rueda del timón
   g += `<rect x="296" y="95" width="11" height="10" rx="2" fill="#7D8995" stroke="${BC.linea}" stroke-width=".8"/>`;
   [[316, 90], [316, 110], [50, 70], [50, 130]].forEach(([x, y]) => { g += `<path d="M${x - 5} ${y}H${x + 5}" stroke="${BC.linea}" stroke-width="2.6" stroke-linecap="round"/>`; });
   for (let x = 70; x <= 300; x += 30) [false, true].forEach(ab => { g += `<circle cx="${x}" cy="${vzR(plantaY(x, ab) + (ab ? -4 : 4))}" r="1.6" fill="${BC.metal}"/>`; });
+  // guardamancebos y púlpitos
+  g += `<path d="M70 ${vzR(plantaY(70) + 4)}${[100, 130, 160, 190, 220, 250, 280, 300].map(x => `L${x} ${vzR(plantaY(x) + 4)}`).join('')}M70 ${vzR(plantaY(70, 1) - 4)}${[100, 130, 160, 190, 220, 250, 280, 300].map(x => `L${x} ${vzR(plantaY(x, 1) - 4)}`).join('')}" stroke="#8B96A2" stroke-width=".7" fill="none"/>`;
+  g += `<path d="M300 ${vzR(plantaY(300) + 4)}Q330 92 333 100Q330 108 300 ${vzR(plantaY(300, 1) - 4)}" stroke="#6E7A86" stroke-width="1.4" fill="none"/><path d="M70 ${vzR(plantaY(70) + 4)}Q48 70 48 100Q48 130 70 ${vzR(plantaY(70, 1) - 4)}" stroke="#6E7A86" stroke-width="1.4" fill="none"/>`;
+  // cadena del molinete al rodillo y ancla en la proa
+  g += `<path d="M307 100H334" stroke="#3E4852" stroke-width="2" stroke-dasharray="2.4 1.2"/><path d="M332 100H344M340 95Q346 100 340 105" stroke="#4A5560" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  // luces: costado de babor (roja) y de estribor (verde) en el púlpito de proa, alcance (blanca) a popa
+  g += `<rect x="318" y="${vzR(plantaY(318) + 2)}" width="5" height="3" rx="1" fill="#D7263D" stroke="#1E2B38" stroke-width=".5"/><rect x="318" y="${vzR(plantaY(318, 1) - 5)}" width="5" height="3" rx="1" fill="#2BB673" stroke="#1E2B38" stroke-width=".5"/><rect x="45" y="98" width="3.4" height="4" rx="1" fill="#F4F6F8" stroke="#1E2B38" stroke-width=".5"/>`;
+  // aro salvavidas en el balcón de popa
+  g += `<g transform="translate(55 74)"><circle r="5.4" fill="none" stroke="#E8571E" stroke-width="2.6"/><circle r="5.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-dasharray="2.8 5.7"/></g>`;
+  // carro de la escota en la bañera
+  g += `<path d="M108 82V118" stroke="#56616C" stroke-width="1.8"/><rect x="105.6" y="96" width="5" height="8" rx="1.2" fill="#3E4852"/>`;
   return g;
 }
 const tramoP = (x1, x2) => qbzTramo(PU[0], PU[1], PU[2], x1, x2) + qbzTramo(PL[0], PL[1], PL[2], x1, x2);
@@ -2116,8 +2206,10 @@ const SEC_EXT = 'M96 56C96 120 128 160 172 168L172 186H188L188 168C232 160 264 1
 function seccionArte(id, sinAgua) {
   let g = sinAgua ? '' : aguaFondo(360, 215, 120, id);
   g += `<clipPath id="sv${id}"><rect x="0" y="120" width="360" height="100"/></clipPath>`;
-  g += `<path d="${SEC_EXT}" fill="${BC.casco}" stroke="${BC.linea}" stroke-width="1.4"/><g clip-path="url(#sv${id})"><path d="${SEC_EXT}" fill="${BC.antif}"/></g><path d="${SEC_EXT}" fill="none" stroke="${BC.linea}" stroke-width="1.4"/>`;
-  g += `<path d="${SEC_INT}" fill="#F3ECDD" stroke="${BC.linea}" stroke-width="1"/>`;
+  g += `<defs><linearGradient id="sg${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9D3DC"/><stop offset=".2" stop-color="#FBFCFD"/><stop offset=".8" stop-color="#FBFCFD"/><stop offset="1" stop-color="#C9D3DC"/></linearGradient><linearGradient id="sa${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5E1A16"/><stop offset=".3" stop-color="#A23C34"/><stop offset=".7" stop-color="#A23C34"/><stop offset="1" stop-color="#5E1A16"/></linearGradient><linearGradient id="si${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FAF5EA"/><stop offset="1" stop-color="#E2D6BE"/></linearGradient></defs>`;
+  g += `<path d="${SEC_EXT}" fill="url(#sg${id})" stroke="${BC.linea}" stroke-width="1.3"/><g clip-path="url(#sv${id})"><path d="${SEC_EXT}" fill="url(#sa${id})"/></g><path d="${SEC_EXT}" fill="none" stroke="${BC.linea}" stroke-width="1.3"/>`;
+  g += `<path d="M100 60C100 110 120 146 150 160" stroke="#fff" stroke-width="2" fill="none" opacity=".55"/>`;
+  g += `<path d="${SEC_INT}" fill="url(#si${id})" stroke="${BC.linea}" stroke-width="1"/>`;
   g += `<path d="M104 74C104 120 134 152 172 158M256 74C256 120 226 152 188 158" stroke="${BC.madera}" stroke-width="6" fill="none"/>`;
   g += `<path d="M102 68Q180 60 258 68L258 74Q180 66 102 74Z" fill="${BC.teca}" stroke="${BC.linea}" stroke-width="1"/>`;
   g += `<path d="M106 74Q180 66 254 74L254 80Q180 72 106 80Z" fill="${BC.maderaO}" stroke="${BC.linea}" stroke-width=".8"/>`;
@@ -2128,7 +2220,7 @@ function seccionArte(id, sinAgua) {
   g += `<rect x="92" y="52" width="13" height="5" rx="1.5" fill="${BC.teca}" stroke="${BC.linea}" stroke-width=".8"/><rect x="255" y="52" width="13" height="5" rx="1.5" fill="${BC.teca}" stroke="${BC.linea}" stroke-width=".8"/>`;
   // grifo de fondo y bomba de achique
   g += `<path d="M226 146L240 142" stroke="#56606B" stroke-width="4"/><rect x="221" y="139" width="9" height="9" rx="1.5" fill="${BC.bronce}" stroke="#6E5530" stroke-width=".8"/><path d="M225 139V132H232" stroke="#C0392B" stroke-width="2.4" stroke-linecap="round" fill="none"/>`;
-  g += `<rect x="163" y="146" width="10" height="9" rx="2" fill="#E2B33C" stroke="#7a5d10" stroke-width=".8"/><path d="M168 146Q170 110 238 96L258 94" stroke="#2C3E50" stroke-width="2" fill="none"/>`;
+  g += `<rect x="163" y="146" width="10" height="9" rx="2" fill="#E2B33C" stroke="#7a5d10" stroke-width=".8"/><path d="M173 151C200 149 220 133 236 116S252 98 262 95" stroke="#2C3E50" stroke-width="2" fill="none"/>`;
   g += `<path d="M264 94L272 96" stroke="#5AA7DB" stroke-width="2.4" stroke-linecap="round"/>`;
   if (!sinAgua) g += aguaDelante(360, 215, 120);
   return g;
@@ -2185,17 +2277,21 @@ function anclaArte(id) {
 }
 // --- timón (codaste, machos y hembras, mecha, limera y caña) ---
 function timonArte(id) {
-  let g = aguaFondo(360, 210, 110, id);
-  g += `<path d="M14 66H232Q238 66 240 72L252 196Q150 186 14 194Z" fill="${BC.casco}" stroke="${BC.linea}" stroke-width="1.3"/>`;
-  g += `<clipPath id="tv${id}"><rect x="0" y="110" width="360" height="110"/></clipPath><g clip-path="url(#tv${id})"><path d="M14 66H232Q238 66 240 72L252 196Q150 186 14 194Z" fill="${BC.antif}"/></g>`;
-  g += `<path d="M240 72L252 196" stroke="${BC.maderaO}" stroke-width="7"/>`;
-    g += `<path d="M232 66V112" stroke="#4F5862" stroke-width="10" opacity=".25"/><rect x="226" y="66" width="12" height="44" fill="none" stroke="${BC.linea}" stroke-dasharray="3 2"/>`;
-  g += `<path d="M232 40V140" stroke="#56606B" stroke-width="5"/>`;
-  g += `<path d="M232 40H300Q312 40 314 34" stroke="${BC.madera}" stroke-width="6" stroke-linecap="round" fill="none"/>`;
-  g += `<path d="M256 118H300Q318 130 316 170Q312 196 290 200H256Z" fill="${BC.antif}" stroke="${BC.linea}" stroke-width="1.3"/>`;
-  [134, 160, 186].forEach(y => { g += `<rect x="244" y="${y - 3}" width="12" height="6" rx="2" fill="${BC.bronce}" stroke="#6E5530" stroke-width=".8"/><rect x="254" y="${y - 2}" width="10" height="4" fill="#E0C089" stroke="#6E5530" stroke-width=".6"/>`; });
-  g += `<path d="M232 140Q240 118 256 118" stroke="#56606B" stroke-width="5" fill="none"/>`;
-  g += `<path d="M14 66H240" stroke="${BC.linea}" stroke-width="2"/><path d="M14 92Q120 94 238 92" stroke="#1E3A5F" stroke-width="2"/>`;
+  // timón ordinario colgado del codaste: el eje de giro (mecha) sigue la línea de los machos y sube por la limera hasta la caña
+  const CASCO_T = 'M14 62H298Q306 63 304 72L296 84Q270 92 252 102L246 106V198Q130 200 14 202Z';
+  let g = aguaFondo(360, 210, 110, id) + brillos(360, 110);
+  g += `<defs><linearGradient id="tc${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBFCFD"/><stop offset="1" stop-color="#D5DDE5"/></linearGradient></defs>`;
+  g += `<path d="${CASCO_T}" fill="url(#tc${id})" stroke="${BC.linea}" stroke-width="1.3"/>`;
+  g += `<defs><linearGradient id="ta${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A63B33"/><stop offset="1" stop-color="#561713"/></linearGradient><linearGradient id="tp${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6A1E19"/><stop offset=".4" stop-color="#A84038"/><stop offset="1" stop-color="#6A1E19"/></linearGradient></defs>`;
+  g += `<clipPath id="tv${id}"><rect x="0" y="110" width="360" height="110"/></clipPath><g clip-path="url(#tv${id})"><path d="${CASCO_T}" fill="url(#ta${id})"/></g>`;
+  g += `<clipPath id="tk${id}"><path d="${CASCO_T}"/></clipPath><g clip-path="url(#tk${id})"><path d="M0 108.5H360" stroke="#1E3A5F" stroke-width="2.4"/><path d="M0 68H360" stroke="#1E3A5F" stroke-width="2"/></g>`;
+  g += `<path d="M238 104H246V198H236Z" fill="${BC.maderaO}" stroke="${BC.linea}" stroke-width=".9"/>`; // codaste
+  g += `<path d="M14 58H300" stroke="${BC.metal}" stroke-width="1.4"/><path d="M40 58V62M120 58V62M200 58V62M280 58V62" stroke="${BC.metal}" stroke-width="1.4"/>`;
+  g += `<rect x="244" y="62" width="12" height="42" fill="#4F5862" opacity=".18"/><rect x="244" y="62" width="12" height="42" fill="none" stroke="${BC.linea}" stroke-dasharray="3 2"/>`; // limera
+  g += `<path d="M250 36V118" stroke="#56606B" stroke-width="4.5"/>`; // mecha
+  g += `<path d="M250 44H190Q180 44 178 38" stroke="${BC.madera}" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="250" cy="44" r="3.4" fill="#56606B"/>`; // caña
+  g += `<path d="M250 116H296Q314 126 314 160Q312 192 292 198H250Z" fill="url(#tp${id})" stroke="${BC.linea}" stroke-width="1.3"/><path d="M300 124Q310 140 309 166" stroke="#E9A79F" stroke-width="1" fill="none" opacity=".5"/><path d="M262 124V190" stroke="#5A1A1A" stroke-width=".8" opacity=".5"/>`; // pala
+  [130, 158, 186].forEach(y => { g += `<rect x="240" y="${y - 3}" width="10" height="6" rx="2" fill="${BC.bronce}" stroke="#6E5530" stroke-width=".8"/><rect x="250" y="${y - 2.5}" width="12" height="5" rx="1.5" fill="#E0C089" stroke="#6E5530" stroke-width=".6"/>`; });
   g += aguaDelante(360, 210, 110);
   return g;
 }
@@ -2214,14 +2310,14 @@ function heliceArte(id) {
   return g;
 }
 const VISTAS = {
-  perfil: { n: 'De perfil', vb: [360, 215], art: perfilArte, parts: {
+  perfil: { n: 'De perfil', vb: [360, 215], art: id => cielo(360, WL, id) + perfilArte(id), parts: {
     proa: { n: 'Proa', d: 'La parte delantera del barco.', h: `<g clip-path="url(#vzx_proa)"><path d="${CASCO_P}"/></g><clipPath id="vzx_proa"><rect x="288" y="0" width="80" height="215"/></clipPath>`, lab: [354, 62, 330, 86, 'end'] },
     popa: { n: 'Popa', d: 'La parte trasera del barco.', h: `<g clip-path="url(#vzx_popa)"><path d="${CASCO_P}"/></g><clipPath id="vzx_popa"><rect x="0" y="0" width="70" height="215"/></clipPath>`, lab: [6, 62, 40, 92, 'start'] },
-    casco: { n: 'Casco', d: 'El cuerpo del barco que flota.', h: `<path d="${CASCO_P}"/>`, lab: [262, 186, 262, 138, 'start'] },
+    casco: { n: 'Casco', d: 'El cuerpo del barco que flota.', h: `<path d="${CASCO_P}"/>`, lab: [262, 202, 262, 138, 'start'] },
     cubierta: { n: 'Cubierta', d: 'La superficie que cierra el casco por arriba.', h: `<path class="l" d="${sheerTramo(38, 334)}"/>`, lab: [300, 52, 300, sheerY(300), 'middle'] },
     flotacion: { n: 'Línea de flotación', d: 'La línea en la que el agua corta el casco.', h: `<path class="l" d="M50 ${WL}H320"/>`, lab: [6, 118, 52, WL, 'start'] },
     obraviva: { n: 'Obra viva (carena)', d: 'La parte del casco que queda sumergida.', h: `<g clip-path="url(#vzx_ov)"><path d="${CASCO_P}"/></g><path d="${ORZA_P}"/><path d="${TIMON_P}"/><clipPath id="vzx_ov"><rect x="0" y="${WL}" width="360" height="100"/></clipPath>`, lab: [214, 172, 232, 145, 'start'] },
-    obramuerta: { n: 'Obra muerta', d: 'La parte del casco que queda fuera del agua.', h: `<g clip-path="url(#vzx_om)"><path d="${CASCO_P}"/></g><clipPath id="vzx_om"><rect x="0" y="0" width="360" height="${WL}"/></clipPath>`, lab: [176, 117, null, null, 'middle'] },
+    obramuerta: { n: 'Obra muerta', d: 'La parte del casco que queda fuera del agua.', h: `<g clip-path="url(#vzx_om)"><path d="${CASCO_P}"/></g><clipPath id="vzx_om"><rect x="0" y="0" width="360" height="${WL}"/></clipPath>`, lab: [262, 114, null, null, 'middle'] },
     timon: { n: 'Timón (pala)', d: 'Sirve para gobernar: su pala desvía el agua.', h: `<path d="${TIMON_P}"/>`, lab: [26, 198, 76, 170, 'start'] },
     helice: { n: 'Hélice', d: 'La mueve el motor con el eje y empuja el barco.', h: `<ellipse cx="117" cy="157" rx="5" ry="11"/>`, lab: [108, 206, 117, 168, 'middle'] },
     portillos: { n: 'Portillos', d: 'Ventanas en el casco o en la cámara.', h: `<path d="M159 89a7 2.6 0 1 0 14 0a7 2.6 0 1 0-14 0M183 89a7 2.6 0 1 0 14 0a7 2.6 0 1 0-14 0M207 89a7 2.6 0 1 0 14 0a7 2.6 0 1 0-14 0M229 89a7 2.6 0 1 0 14 0a7 2.6 0 1 0-14 0"/>`, lab: [176, 117, 190, 92, 'middle'] },
@@ -2230,25 +2326,25 @@ const VISTAS = {
     pasamanos: { n: 'Pasamanos', d: 'Barras para agarrarse.', h: `<path class="l" d="M160 82V78H236V82"/>`, lab: [186, 66, 190, 78, 'middle'] },
   } },
   planta: { n: 'En planta', vb: [360, 200], art: plantaArte, parts: {
-    proa: { n: 'Proa', d: 'La parte delantera.', h: `<g clip-path="url(#vzx_pp)"><path d="${PCASCO}"/></g><clipPath id="vzx_pp"><rect x="300" y="0" width="60" height="200"/></clipPath>`, lab: [354, 70, 330, 97, 'end'] },
-    popa: { n: 'Popa', d: 'La parte trasera.', h: `<g clip-path="url(#vzx_pq)"><path d="${PCASCO}"/></g><clipPath id="vzx_pq"><rect x="0" y="0" width="62" height="200"/></clipPath>`, lab: [8, 40, 46, 66, 'start'] },
-    crujia: { n: 'Plano de crujía', d: 'Plano vertical de proa a popa que divide el barco en dos mitades iguales.', h: `<path class="l" d="M44 100H336"/>`, lab: [4, 104, 42, 100, 'start'] },
-    babor: { n: 'Babor', d: 'La mitad izquierda, mirando a proa.', h: `<path d="M44 64Q200 46 336 100H44Z"/>`, lab: [190, 30, 190, 66, 'middle'] },
-    estribor: { n: 'Estribor', d: 'La mitad derecha, mirando a proa.', h: `<path d="M44 136Q200 154 336 100H44Z"/>`, lab: [190, 182, 190, 134, 'middle'] },
-    costados: { n: 'Costados', d: 'Los lados del casco.', h: `<path class="l" d="${tramoP(44, 336)}"/>`, lab: [140, 26, 140, 56, 'middle'] },
-    amuras: { n: 'Amuras', d: 'La parte de los costados que se estrecha hacia la proa.', h: `<path class="l" d="${tramoP(252, 336)}"/>`, lab: [292, 44, 286, 72, 'middle'] },
-    traves: { n: 'Través', d: 'La dirección perpendicular a crujía, a media eslora.', h: `<path class="l" d="M190 ${vzR(plantaY(190))}V20M190 ${vzR(plantaY(190, 1))}V180M184 28L190 18L196 28M184 172L190 182L196 172"/>`, lab: [198, 24, 190, 24, 'start'] },
-    aletas: { n: 'Aletas', d: 'La parte de los costados que se curva hacia la popa.', h: `<path class="l" d="${tramoP(44, 108)}"/>`, lab: [76, 26, 76, 58, 'middle'] },
-    banera: { n: 'Bañera', d: 'Espacio abierto y hundido en cubierta desde donde se gobierna.', h: `<rect x="54" y="78" width="72" height="44" rx="5"/>`, lab: [96, 184, 96, 121, 'middle'] },
-    imbornales: { n: 'Imbornales', d: 'Orificios que desaguan al mar el agua de la cubierta o la bañera.', h: `<circle cx="61" cy="85" r="4.5"/><circle cx="61" cy="115" r="4.5"/>`, lab: [20, 184, 60, 118, 'start'] },
-    tambucho: { n: 'Tambucho', d: 'La escotilla principal de acceso al interior.', h: `<rect x="128" y="91" width="17" height="18" rx="2"/>`, lab: [150, 184, 138, 109, 'middle'] },
-    escotilla: { n: 'Escotilla', d: 'Abertura en cubierta para pasar personas o cargas.', h: `<rect x="271" y="91" width="18" height="18" rx="2.5"/>`, lab: [282, 184, 280, 109, 'middle'] },
-    lumbreras: { n: 'Lumbreras', d: 'Aberturas para dar luz y aire.', h: `<rect x="168" y="80" width="18" height="7" rx="1.5"/><rect x="168" y="113" width="18" height="7" rx="1.5"/>`, lab: [148, 22, 177, 80, 'middle'] },
-    manguerotes: { n: 'Manguerotes', d: 'Conductos de ventilación.', h: `<circle cx="210" cy="87" r="5"/><circle cx="210" cy="113" r="5"/>`, lab: [256, 22, 211, 83, 'middle'] },
-    molinete: { n: 'Molinete', d: 'Máquina para virar y filar la cadena del ancla.', h: `<rect x="295" y="94" width="13" height="12" rx="2"/>`, lab: [354, 136, 304, 105, 'end'] },
-    cornamusas: { n: 'Cornamusas', d: 'Piezas de dos brazos donde se hacen firmes los cabos.', h: `<path class="l" d="M311 90H321M311 110H321M45 70H55M45 130H55"/>`, lab: [330, 164, 316, 112, 'middle'] },
+    proa: { n: 'Proa', d: 'La parte delantera.', h: `<g clip-path="url(#vzx_pp)"><path d="${PCASCO}"/></g><clipPath id="vzx_pp"><rect x="300" y="0" width="60" height="200"/></clipPath>`, lab: [354, 66, 330, 97, 'end'] },
+    popa: { n: 'Popa', d: 'La parte trasera.', h: `<g clip-path="url(#vzx_pq)"><path d="${PCASCO}"/></g><clipPath id="vzx_pq"><rect x="0" y="0" width="62" height="200"/></clipPath>`, lab: [8, 36, 46, 66, 'start'] },
+    crujia: { n: 'Plano de crujía', d: 'Plano vertical de proa a popa que divide el barco en dos mitades iguales.', h: `<path class="l" d="M44 100H336"/>`, lab: [190, 196, 150, 100, 'middle'] },
+    babor: { n: 'Babor', d: 'La mitad izquierda, mirando a proa.', h: `<path d="M44 64Q200 46 336 100H44Z"/>`, lab: [276, 36, 258, 80, 'middle'] },
+    estribor: { n: 'Estribor', d: 'La mitad derecha, mirando a proa.', h: `<path d="M44 136Q200 154 336 100H44Z"/>`, lab: [240, 176, 248, 122, 'middle'] },
+    costados: { n: 'Costados', d: 'Los lados del casco.', h: `<path class="l" d="${tramoP(44, 336)}"/>`, lab: [110, 36, 110, 57, 'middle'] },
+    amuras: { n: 'Amuras', d: 'La parte de los costados que se estrecha hacia la proa.', h: `<path class="l" d="${tramoP(252, 336)}"/>`, lab: [318, 16, 300, 82, 'middle'] },
+    traves: { n: 'Través', d: 'La dirección perpendicular a crujía, a media eslora.', h: `<path class="l" d="M190 ${vzR(plantaY(190))}V20M190 ${vzR(plantaY(190, 1))}V180M184 28L190 18L196 28M184 172L190 182L196 172"/>`, lab: [198, 36, 190, 30, 'start'] },
+    aletas: { n: 'Aletas', d: 'La parte de los costados que se curva hacia la popa.', h: `<path class="l" d="${tramoP(44, 108)}"/>`, lab: [62, 16, 76, 58, 'middle'] },
+    banera: { n: 'Bañera', d: 'Espacio abierto y hundido en cubierta desde donde se gobierna.', h: `<rect x="54" y="78" width="72" height="44" rx="5"/>`, lab: [90, 196, 96, 121, 'middle'] },
+    imbornales: { n: 'Imbornales', d: 'Orificios que desaguan al mar el agua de la cubierta o la bañera.', h: `<circle cx="61" cy="85" r="4.5"/><circle cx="61" cy="115" r="4.5"/>`, lab: [8, 176, 60, 118, 'start'] },
+    tambucho: { n: 'Tambucho', d: 'La escotilla principal de acceso al interior.', h: `<rect x="128" y="91" width="17" height="18" rx="2"/>`, lab: [146, 176, 138, 109, 'middle'] },
+    escotilla: { n: 'Escotilla', d: 'Abertura en cubierta para pasar personas o cargas.', h: `<rect x="271" y="91" width="18" height="18" rx="2.5"/>`, lab: [302, 176, 280, 109, 'middle'] },
+    lumbreras: { n: 'Lumbreras', d: 'Aberturas para dar luz y aire.', h: `<rect x="168" y="80" width="18" height="7" rx="1.5"/><rect x="168" y="113" width="18" height="7" rx="1.5"/>`, lab: [152, 16, 177, 80, 'middle'] },
+    manguerotes: { n: 'Manguerotes', d: 'Conductos de ventilación.', h: `<circle cx="210" cy="87" r="5"/><circle cx="210" cy="113" r="5"/>`, lab: [242, 16, 211, 83, 'middle'] },
+    molinete: { n: 'Molinete', d: 'Máquina para virar y filar la cadena del ancla.', h: `<rect x="295" y="94" width="13" height="12" rx="2"/>`, lab: [356, 140, 304, 105, 'end'] },
+    cornamusas: { n: 'Cornamusas', d: 'Piezas de dos brazos donde se hacen firmes los cabos.', h: `<path class="l" d="M311 90H321M311 110H321M45 70H55M45 130H55"/>`, lab: [312, 196, 316, 112, 'middle'] },
   } },
-  seccion: { n: 'En sección', vb: [360, 215], art: seccionArte, parts: {
+  seccion: { n: 'En sección', vb: [360, 215], art: id => cielo(360, 120, id) + seccionArte(id), parts: {
     regala: { n: 'Regala', d: 'El canto superior del costado.', h: `<rect x="92" y="52" width="13" height="5"/><rect x="255" y="52" width="13" height="5"/>`, lab: [86, 44, 94, 53, 'end'] },
     borda: { n: 'Borda', d: 'La parte del costado que sobresale de la cubierta.', h: `<path d="M96 56H102V70H96.5ZM258 56H264V70H258Z"/>`, lab: [86, 66, 97, 63, 'end'] },
     cubierta: { n: 'Cubierta', d: 'Cierra el casco por arriba.', h: `<path d="M102 68Q180 60 258 68L258 74Q180 66 102 74Z"/>`, lab: [274, 52, 236, 66, 'start'] },
@@ -2258,10 +2354,10 @@ const VISTAS = {
     quilla: { n: 'Quilla', d: 'Pieza longitudinal en la parte más baja del casco.', h: `<rect x="170" y="158" width="20" height="28"/>`, lab: [86, 196, 170, 182, 'end'] },
     sentina: { n: 'Sentina', d: 'La parte más baja del interior, donde se acumula el agua.', h: `<path d="M156 150Q180 155 204 150L199 156Q180 160 161 156Z"/>`, lab: [86, 158, 158, 153, 'end'] },
     grifo: { n: 'Grifo de fondo', d: 'Válvula de una toma o descarga de agua bajo la flotación.', h: `<rect x="219" y="137" width="13" height="13" rx="2"/>`, lab: [274, 140, 232, 143, 'start'] },
-    bomba: { n: 'Bomba de achique', d: 'Saca el agua de la sentina.', h: `<rect x="161" y="144" width="14" height="13" rx="2"/>`, lab: [274, 108, 248, 95, 'start'] },
-    flotacion: { n: 'Línea de flotación', d: 'Donde el agua corta el casco.', h: `<path class="l" d="M60 120H300"/>`, lab: [86, 126, 102, 120, 'end'] },
+    bomba: { n: 'Bomba de achique', d: 'Saca el agua de la sentina.', h: `<rect x="161" y="144" width="14" height="13" rx="2"/>`, lab: [356, 120, 236, 116, 'end'] },
+    flotacion: { n: 'Línea de flotación', d: 'Donde el agua corta el casco.', h: `<path class="l" d="M60 120H300"/>`, lab: [4, 132, 100, 120, 'start'] },
   } },
-  estructura: { n: 'Estructura', vb: [360, 215], art: estructuraArte, parts: {
+  estructura: { n: 'Estructura', vb: [360, 215], art: id => cielo(360, WL, id) + estructuraArte(id), parts: {
     quilla: { n: 'Quilla', d: 'La pieza longitudinal más baja, de proa a popa: la espina dorsal.', h: `<path class="l" d="M296 138Q200 152 110 148Q78 146 60 134"/>`, lab: [196, 196, 196, 150, 'middle'] },
     roda: { n: 'Roda', d: 'Continúa la quilla hacia arriba por la proa.', h: `<path class="l" d="M334 84C330 106 318 127 296 138"/>`, lab: [352, 150, 322, 118, 'end'] },
     codaste: { n: 'Codaste', d: 'Continúa la quilla hacia arriba por la popa.', h: `<path class="l" d="M60 134L40 98"/>`, lab: [10, 150, 48, 116, 'start'] },
@@ -2285,13 +2381,13 @@ const VISTAS = {
     brazos: { n: 'Brazos', d: 'Salen de la cruz hacia las uñas.', h: `<path class="l" d="M180 168Q128 172 112 132M180 168Q232 172 248 132"/>`, lab: [70, 186, 136, 166, 'middle'] },
     unas: { n: 'Uñas', d: 'Las puntas que se clavan en el fondo.', h: `<path d="M96 138L108 104L126 132Q114 128 96 138ZM264 138L252 104L234 132Q246 128 264 138Z"/>`, lab: [62, 100, 102, 116, 'middle'] },
   } },
-  timon: { n: 'El timón', vb: [360, 210], art: timonArte, parts: {
-    pala: { n: 'Pala', d: 'La parte plana sumergida que desvía el agua.', h: `<path d="M256 118H300Q318 130 316 170Q312 196 290 200H256Z"/>`, lab: [340, 160, 314, 160, 'end'] },
-    mecha: { n: 'Mecha', d: 'El eje que hace girar el timón.', h: `<path class="l" d="M232 40V140"/>`, lab: [190, 30, 230, 50, 'end'] },
-    limera: { n: 'Limera', d: 'Por donde la mecha entra en el casco.', h: `<rect x="226" y="66" width="12" height="44"/>`, lab: [190, 92, 226, 90, 'end'] },
-    cana: { n: 'Caña', d: 'Palanca para mover el timón (o una rueda, con guardines o sistema hidráulico).', h: `<path class="l" d="M232 40H300Q312 40 314 34"/>`, lab: [300, 22, 290, 38, 'middle'] },
-    machos: { n: 'Machos y hembras', d: 'Pernos y anillos que sujetan el timón al codaste.', h: `<rect x="243" y="130" width="22" height="8"/><rect x="243" y="156" width="22" height="8"/><rect x="243" y="182" width="22" height="8"/>`, lab: [190, 172, 244, 160, 'end'] },
-    codaste: { n: 'Codaste', d: 'La pieza de popa donde va el timón.', h: `<path class="l" d="M240 72L252 196"/>`, lab: [190, 132, 240, 120, 'end'] },
+  timon: { n: 'El timón', vb: [360, 210], art: id => cielo(360, 110, id) + timonArte(id), parts: {
+    pala: { n: 'Pala', d: 'La parte plana sumergida que desvía el agua.', h: `<path d="M250 116H296Q314 126 314 160Q312 192 292 198H250Z"/>`, lab: [356, 150, 306, 150, 'end'] },
+    mecha: { n: 'Mecha', d: 'El eje que hace girar el timón: sigue la línea de los machos y sube hasta la caña.', h: `<path class="l" d="M250 36V118"/>`, lab: [272, 30, 250, 34, 'start'] },
+    limera: { n: 'Limera', d: 'Por donde la mecha entra en el casco.', h: `<rect x="244" y="62" width="12" height="42"/>`, lab: [330, 102, 256, 92, 'end'] },
+    cana: { n: 'Caña', d: 'Palanca para mover el timón (o una rueda, con guardines o sistema hidráulico).', h: `<path class="l" d="M250 44H190Q180 44 178 38"/>`, lab: [160, 24, 184, 40, 'end'] },
+    machos: { n: 'Machos y hembras', d: 'Pernos y anillos que sujetan el timón al codaste y le dejan girar.', h: `<rect x="240" y="127" width="22" height="6"/><rect x="240" y="155" width="22" height="6"/><rect x="240" y="183" width="22" height="6"/>`, lab: [190, 164, 241, 158, 'end'] },
+    codaste: { n: 'Codaste', d: 'La pieza de popa, prolongación de la quilla, donde va el timón.', h: `<path d="M238 104H246V198H236Z"/>`, lab: [190, 132, 238, 128, 'end'] },
   } },
   helice: { n: 'La hélice', vb: [360, 205], art: heliceArte, parts: {
     eje: { n: 'Eje', d: 'Lleva el giro del motor a la hélice.', h: `<path class="l" d="M88 84L250 145"/>`, lab: [140, 132, 150, 104, 'middle'] },
@@ -2301,6 +2397,96 @@ const VISTAS = {
     tapa: { n: 'Tapa (caperuza)', d: 'Cubre la tuerca de la hélice.', h: `<path d="M271 146Q286 152 271 160Z"/>`, lab: [354, 192, 282, 156, 'end'] },
     motor: { n: 'Motor', d: 'Mueve la hélice a través del eje.', h: `<rect x="18" y="62" width="70" height="42" rx="5"/>`, lab: [53, 124, 53, 104, 'middle'] },
   } },
+};
+/* explicación ampliada de cada parte (se ve al tocarla) */
+const XPARTES = {
+  perfil: {
+    proa: 'Es la parte delantera del casco, la que va abriendo el agua; por eso es afinada. La pieza que la remata por delante es la <b>roda</b>. Lo que queda hacia ella está «a proa», y navegar «proa a la mar» es recibir las olas de frente.',
+    popa: 'Es la parte trasera del casco. En la mayoría de los barcos de recreo termina en el <b>espejo de popa</b>, el panel que cierra el casco por detrás. Allí suelen ir el timón, la escalera de baño y el pabellón nacional. Lo que queda hacia ella está «a popa».',
+    casco: 'Es el cuerpo estanco del barco: el que flota y sostiene todo lo demás. La <b>línea de flotación</b> lo divide en <b>obra viva</b> (sumergida) y <b>obra muerta</b> (fuera del agua). En recreo casi siempre es de poliéster reforzado con fibra de vidrio; también los hay de madera, acero o aluminio.',
+    cubierta: 'Es el «suelo» exterior que cierra el casco por arriba y lo hace estanco. Se apoya en los <b>baos</b> y sobre ella van la bañera, la cámara, los herrajes y la jarcia. El agua que cae en ella sale al mar por los <b>imbornales</b>.',
+    flotacion: 'Es la línea que marca el agua sobre el casco y separa la obra viva de la obra muerta. Cambia con la carga: si cargas el barco, se hunde, la flotación sube por el casco y el <b>francobordo</b> disminuye. Muchos barcos la señalan con una franja pintada.',
+    obraviva: 'Es toda la parte sumergida del casco, también llamada <b>carena</b>, con sus apéndices: quilla, timón y hélice. Se pinta con <b>pintura antiincrustante</b> (la «patente») para que no se peguen algas y escaramujos, que frenan el barco. Por ella pueden entrar las vías de agua: grifos de fondo, bocina y limera.',
+    obramuerta: 'Es la parte del casco que queda fuera del agua, desde la flotación hasta la cubierta. Su altura es el <b>francobordo</b>. Cuanta más obra muerta, más superficie ofrece al viento y más <b>abatimiento</b> sufre el barco.',
+    timon: 'Es la pala sumergida con la que se gobierna. Al girarla, el agua que corre por ella la empuja de lado y desplaza la popa: con el timón a estribor, la proa cae a estribor. Solo funciona si el agua corre por la pala: <b>sin arrancada, el barco no gobierna</b>. El del dibujo es un timón colgado, típico de los veleros modernos.',
+    helice: 'La mueve el motor a través del eje. Sus palas, al girar, empujan el agua hacia popa y el barco avanza (o al revés, dando atrás). Según su sentido de giro avante, visto desde popa, es <b>dextrógira</b> (a la derecha) o <b>levógira</b>. Además de empujar, desplaza la popa hacia un costado (<b>efecto evolutivo</b>), sobre todo al dar atrás.',
+    portillos: 'Ventanas pequeñas, redondas u ovaladas, en el costado o en la cámara. Dan luz y, si se abren, ventilación. Tienen que ser estancas y estar cerradas antes de salir: con escora o mar, un portillo abierto es una vía de agua.',
+    candeleros: 'Postes metálicos fijados al borde de la cubierta que sostienen los <b>guardamancebos</b>. Forman la «barandilla» del barco, que se completa a proa y a popa con los <b>púlpitos</b>, de tubo rígido.',
+    guardamancebos: 'Cables o cabos tensos que pasan por los candeleros a lo largo de los costados, de púlpito a púlpito. Evitan que la tripulación caiga al agua. No sirven para enganchar el arnés: para eso están las <b>líneas de vida</b>.',
+    pasamanos: 'Barras para agarrarse al moverse por cubierta o dentro de la cámara. Con mar son imprescindibles: «una mano para ti y otra para el barco».',
+  },
+  planta: {
+    proa: 'Vista desde arriba, es el extremo afinado del barco, el que va delante. Todo lo que queda hacia ella está «a proa».',
+    popa: 'Vista desde arriba, es el extremo de atrás, normalmente cortado por el espejo de popa. Todo lo que queda hacia ella está «a popa».',
+    crujia: 'Es el plano vertical que va de proa a popa por el centro y divide el barco en dos mitades simétricas: <b>babor</b> y <b>estribor</b>. Sirve de referencia: algo «en crujía» está en la línea central, y el timón «a la vía» está alineado con ella.',
+    babor: 'Es el costado izquierdo, mirando hacia proa. Su luz de costado es <b>roja</b>. En nuestra región de balizamiento (A), al entrar en puerto la marca lateral roja se deja por babor.',
+    estribor: 'Es el costado derecho, mirando hacia proa. Su luz de costado es <b>verde</b>. En un cruce entre buques de motor, el que tiene al otro por su estribor es el que se aparta.',
+    costados: 'Son los dos lados del casco, de proa a popa: el de babor y el de estribor. Se dividen en <b>amuras</b> (hacia proa), <b>través</b> (en el centro) y <b>aletas</b> (hacia popa), y esas palabras sirven para decir por dónde se ve algo: «un barco por la amura de estribor».',
+    amuras: 'Es la parte del costado cercana a la proa, donde el casco se estrecha; hay amura de babor y de estribor. «Por la amura» es hacia delante y a un lado, unos 45° de la proa.',
+    traves: 'Es la dirección perpendicular a la crujía, a 90° de la proa, por babor o por estribor. «Por el través» es justo a un costado. La mar de través es la que más hace balancear, y por eso conviene evitarla con mal tiempo.',
+    aletas: 'Es la parte del costado cercana a la popa, donde el casco se curva hacia ella; hay aleta de babor y de estribor. «Por la aleta» es hacia atrás y a un lado, unos 135° de la proa.',
+    banera: 'Espacio abierto y hundido respecto a la cubierta, normalmente a popa, desde donde se gobierna y se maneja el barco. Desagua por los <b>imbornales</b> y desde ella se baja a la cámara por el <b>tambucho</b>.',
+    imbornales: 'Agujeros de la bañera o de la cubierta por los que sale al mar el agua de lluvia o de los golpes de mar. Tienen que estar limpios: una bañera que no desagua puede llenarse con un golpe de mar y poner en peligro la estabilidad.',
+    tambucho: 'Es la entrada principal al interior, normalmente desde la bañera, con tapa corredera y tablas. Con mal tiempo se cierra para que no entre agua en la cámara.',
+    escotilla: 'Abertura en cubierta con tapa estanca para pasar personas, velas o carga, y para ventilar. Tiene que estar cerrada antes de salir a navegar.',
+    lumbreras: 'Aberturas acristaladas en cubierta o en el techo de la cámara que dejan pasar la luz al interior, y a veces también el aire.',
+    manguerotes: 'Conductos de ventilación que asoman sobre cubierta, a menudo con la boca orientable al viento. Renuevan el aire del interior y de la cámara de motores; algunos llevan una caja con desagüe para que no entre el agua.',
+    molinete: 'Máquina eléctrica o manual, en la proa, para <b>virar</b> (recoger) y <b>filar</b> (soltar) la cadena del ancla. La cadena engrana en su barbotén y baja a la caja de cadenas.',
+    cornamusas: 'Piezas de dos brazos, fijas en cubierta, donde se hacen firmes los cabos (amarras, escotas, drizas): se dan vueltas en ocho y se remata con una vuelta mordida.',
+  },
+  seccion: {
+    regala: 'Es el canto superior del costado, la pieza que remata la borda por arriba.',
+    borda: 'Es la parte del costado que sobresale por encima de la cubierta, como un pequeño muro que evita que caigan al mar el agua, los objetos y las personas. Echar algo «por la borda» es tirarlo al mar.',
+    cubierta: 'Cierra el casco por arriba y lo hace estanco. Va apoyada en los <b>baos</b> y es por donde se camina por fuera.',
+    bao: 'Viga transversal, de costado a costado, que sostiene la cubierta y mantiene la forma del casco. Va unida a las cuadernas y tiene una ligera curvatura (la <b>brusca</b>) para que el agua corra hacia los costados.',
+    cuaderna: 'Son las «costillas» del barco: piezas transversales curvas que salen de la quilla y suben por los costados. Dan forma y resistencia al casco, y sobre ellas va el forro.',
+    varenga: 'Pieza transversal del fondo, sobre la quilla, que une las cuadernas de un costado con las del otro y refuerza el fondo. Entre las varengas queda la sentina.',
+    quilla: 'Es la pieza longitudinal más baja del casco, de proa a popa: la columna vertebral del barco. En los veleros, debajo va además la <b>quilla de lastre</b> u orza, que da estabilidad y reduce el abatimiento.',
+    sentina: 'La parte más baja del interior, entre las varengas, donde se junta el agua que entra o se condensa. Hay que vigilarla: agua en la sentina puede ser una vía de agua. Nunca se achica al mar agua con combustible o aceite.',
+    grifo: 'Válvula de una toma o descarga de agua por debajo de la flotación: refrigeración del motor, aseo, fregadero… Tiene que poder cerrarse fácilmente y hay que revisar sus manguitos y abrazaderas. Se cierran los que no se usan, y el de refrigeración se abre antes de arrancar el motor.',
+    bomba: 'Saca el agua de la sentina y la descarga por el costado, por encima de la flotación. Las hay eléctricas (muchas automáticas, con interruptor de nivel) y manuales; conviene llevar las dos y comprobar que funcionan.',
+    flotacion: 'Es la línea en la que el agua corta el casco: separa la obra viva de la obra muerta. Sube si cargas el barco y baja si lo descargas.',
+  },
+  estructura: {
+    quilla: 'La pieza longitudinal más baja, de proa a popa: la espina dorsal del barco. De ella salen las cuadernas, y por los extremos se prolonga en la <b>roda</b> (a proa) y el <b>codaste</b> (a popa).',
+    roda: 'Prolongación de la quilla hacia arriba por la proa. Forma el filo de la proa y es la que recibe los golpes de mar.',
+    codaste: 'Prolongación de la quilla hacia arriba por la popa. En los barcos de timón ordinario sostiene el timón, y en muchos barcos de motor el eje de la hélice lo atraviesa por la bocina.',
+    cuadernas: 'Las «costillas» transversales que salen de la quilla y suben por los costados. Dan forma y resistencia al casco, y sobre ellas va el forro.',
+    baos: 'Vigas transversales que van de costado a costado y sostienen la cubierta. En el dibujo se ven sus cabezas, donde se unen a las cuadernas.',
+    mamparos: 'Tabiques transversales que dividen el interior en compartimentos y refuerzan el casco. Los <b>estancos</b> impiden que el agua de una vía inunde todo el barco; el de <b>colisión</b>, a proa, lo protege si choca.',
+  },
+  molinete: {
+    barboten: 'Rueda con huecos (alvéolos) en los que encajan los eslabones de la cadena. Al girar, la recoge o la suelta. Cada barbotén sirve para un grosor de cadena concreto.',
+    embrague: 'Conecta o separa el barbotén del motor del molinete. Desembragado, la cadena puede caer libre por su peso, controlada con el freno: así se fondea más deprisa.',
+    freno: 'Retiene el barbotén y la cadena. Sirve para controlar la caída del ancla y para que la cadena no corra una vez fondeado. Conviene pasar el esfuerzo del fondeo a una boza o un estopor y no dejarlo sobre el molinete.',
+    cabiron: 'Tambor liso, a un lado del molinete, para virar cabos (una amarra, el orinque…) dándoles unas vueltas.',
+    cadena: 'Une el ancla con el barco. Por su peso, hace que el tiro sobre el ancla sea horizontal y agarre mejor; por eso con cabo hay que filar más (unas 3 veces el fondo con cadena y 5 con cabo). Su extremo de dentro va hecho firme en la caja de cadenas.',
+  },
+  ancla: {
+    linea: 'Cadena, cabo o una combinación de los dos que une el ancla al barco. Lo que se fila depende de la profundidad, el tiempo que haga y el tipo de fondo.',
+    grillete: 'Pieza en forma de U, cerrada con un perno, que une la cadena al arganeo. El perno se asegura (con alambre o un sellador) para que no se afloje y se pierda el ancla.',
+    arganeo: 'Argolla del extremo superior de la caña, donde se hace firme la línea de fondeo con el grillete.',
+    cana: 'El brazo largo y recto del ancla, entre el arganeo y la cruz. Transmite el tiro de la cadena a los brazos.',
+    cruz: 'La unión de la caña con los brazos. Ahí se suele hacer firme el <b>orinque</b>, para poder arrancar el ancla tirando al revés si se engancha.',
+    brazos: 'Las dos piezas que salen de la cruz y terminan en las uñas.',
+    unas: 'Las puntas de los brazos, que se clavan en el fondo y dan al ancla su agarre.',
+  },
+  timon: {
+    pala: 'La parte plana sumergida. Al girarla, el agua que corre por ella la empuja de lado y desplaza la popa: con el timón a estribor, la proa cae a estribor. Cuanto más rápido vas, más efecto tiene; sin arrancada no gobierna.',
+    mecha: 'El eje del timón: transmite el giro de la caña o de la rueda a la pala. Sube desde la pala, por la línea de los machos, y atraviesa el casco por la limera.',
+    limera: 'Tubo o abertura del casco por donde pasa la mecha. Tiene que ser estanca: es uno de los puntos por donde puede entrar una vía de agua.',
+    cana: 'Palanca fijada a la cabeza de la mecha con la que se mueve el timón. Se mueve al lado contrario de donde quieres ir: <b>caña a babor, el barco cae a estribor</b>. En barcos mayores se usa una rueda, unida al timón por guardines o por un sistema hidráulico.',
+    machos: 'Los machos son pernos y las hembras, los anillos en los que encajan: unos van en el timón y otros en el codaste, y juntos hacen de bisagras sobre las que gira el timón.',
+    codaste: 'La pieza de popa que prolonga la quilla hacia arriba. En los timones ordinarios, como este, el timón cuelga de él por los machos y hembras.',
+  },
+  helice: {
+    eje: 'Barra que lleva el giro del motor a la hélice. Sale del casco por la bocina y, fuera, a veces se apoya en un arbotante.',
+    bocina: 'Tubo estanco por donde el eje atraviesa el casco. Lleva un cierre (prensaestopas o retén) que hay que revisar: es una vía de agua típica.',
+    nucleo: 'La pieza central de la hélice: se fija al eje y de ella salen las palas.',
+    palas: 'Al girar, empujan el agua como un tornillo. Su número, tamaño y paso deciden el empuje. Una pala dañada (un golpe, un cabo enredado) da vibraciones y resta rendimiento.',
+    tapa: 'Cubre la tuerca que sujeta la hélice al eje y protege la rosca. Cerca suele ir un <b>ánodo de zinc</b>, que se gasta en lugar de la hélice y la protege de la corrosión.',
+    motor: 'Da el giro que, a través de la inversora (avante, punto muerto y atrás) y del eje, mueve la hélice.',
+  },
 };
 VIZ.rotulo = {
   init: o => ({ v: o.v || 'perfil', v0: o.v || 'perfil', set: o.set || null, p: o.p || (o.set ? o.set[0] : null), vistas: o.vistas || null }),
@@ -2321,7 +2507,7 @@ VIZ.rotulo = {
     });
     const vistas = st.vistas ? `<div class="vzbar">${st.vistas.map(v => vzBtn('v', VISTAS[v].n, v === st.v, `data-k="${v}"`)).join('')}</div>` : '';
     return `<svg viewBox="0 0 ${w} ${h}" class="vz-scene vz-rot" role="img" aria-label="${esc(V.n)}: partes">${g}</svg>
-<div class="vz-lee">${P ? `<b>${esc(P.n)}</b>: ${esc(P.d)}` : ''}</div>
+<div class="vz-lee">${P ? `<b>${esc(P.n)}</b>: ${esc(P.d)}${(XPARTES[st.v] || {})[st.p] ? `<div class="vz-mas">${XPARTES[st.v][st.p]}</div>` : ''}` : ''}</div>
 <div class="vzbar">${keys.map(k => vzBtn('p', V.parts[k].n, k === st.p, `data-k="${k}"`)).join('')}</div>${vistas}
 <figcaption>Toca una parte del dibujo o su nombre.</figcaption>`;
   },
@@ -2438,19 +2624,19 @@ VIZ.medidas = {
     const defs = `<defs><marker id="cm" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L9 5L0 9Z" fill="#FF7A00"/></marker></defs>`;
     let svg, extra = '', txt = '';
     if (m === 'manga' || m === 'puntal') {
-      let g = seccionArte(id);
+      let g = cielo(360, 120, id + 'c') + seccionArte(id);
       g += m === 'manga' ? cota(96, 38, 264, 38, 'manga') + `<path d="M96 42V56M264 42V56" stroke="#FF7A00" stroke-dasharray="2 2"/>` : cota(300, 186, 300, 66, 'puntal', 8) + `<path d="M190 186H304M258 66H304" stroke="#FF7A00" stroke-dasharray="2 2"/>`;
       svg = `<svg viewBox="0 0 360 215" class="vz-scene" role="img">${defs}${g}</svg>`;
     } else {
       const ang = m === 'asiento' ? st.trim * 3.2 : 0, baja = m === 'desplazamiento' ? st.carga * .14 : 0;
       const C = [186, WL], rot = (x, y) => { const a = vzRad(ang), dx = x - C[0], dy = y - C[1]; return [C[0] + dx * Math.cos(a) - dy * Math.sin(a), C[1] + dx * Math.sin(a) + dy * Math.cos(a) + baja]; };
-      let g = aguaFondo(360, 215, WL, id);
+      let g = cielo(360, WL, id + 'c') + aguaFondo(360, 215, WL, id);
       const barco = perfilArte(id + 'b').replace(aguaFondo(360, 215, WL, id + 'b'), '');
       g += `<g transform="translate(0 ${vzR(baja)}) rotate(${vzR(ang)} ${C[0]} ${C[1]})">${barco}`;
       if (m === 'desplazamiento') { const n = Math.round(st.carga / 20); for (let i = 0; i < n; i++) g += `<g transform="translate(${70 + i * 18} ${vzR(sheerY(70 + i * 18) - 14)})"><circle r="3.4" fill="#2C3E50"/><path d="M-4 12V4Q0 1 4 4V12Z" fill="#2C3E50"/></g>`; }
       g += `</g>` + aguaDelante(360, 215, WL);
       if (m === 'eslora') g += cota(38, 30, 334, 30, 'eslora') + `<path d="M38 34V96M334 34V84" stroke="#FF7A00" stroke-dasharray="2 2"/>`;
-      if (m === 'calado') g += cota(214, WL, 214, 191, 'calado', 8);
+      if (m === 'calado') g += cota(222, WL, 222, 190, 'calado', 8) + `<path d="M206 190H226" stroke="#FF7A00" stroke-dasharray="2 2"/>`;
       if (m === 'francobordo') g += cota(178, sheerY(178), 178, WL, 'francobordo', 8);
       if (m === 'asiento') {
         const pr = rot(304, 190), pp = rot(66, 190), q1 = rot(52, 190), q2 = rot(318, 190);
@@ -2811,7 +2997,7 @@ function tormentaArte(id) {
 }
 VISTAS.tormenta = { n: 'Tormenta eléctrica', vb: [360, 215], art: tormentaArte, parts: {
   cabina: { n: 'Dentro de la cabina', d: 'Permanecer dentro de la cabina mientras pasa la tormenta.', h: `<path d="M132 99L147 82H246L259 93Z"/>`, lab: [196, 70, 196, 84, 'middle'] },
-  jarcia: { n: 'No tocar metal', d: 'Evitar tocar partes metálicas: jarcia, palo y candeleros.', h: `<path class="l" d="M228 10V84M228 12L330 85M228 10L44 95"/>`, lab: [300, 40, 280, 50, 'middle'] },
+  jarcia: { n: 'No tocar metal', d: 'Evitar tocar partes metálicas: jarcia, palo y candeleros.', h: `<path class="l" d="M228 0V84M304 0L330 85M89 0L44 95"/>`, lab: [278, 30, 228, 34, 'middle'] },
   electronica: { n: 'Electrónica', d: 'Desconectar la electrónica que no sea imprescindible.', h: `<rect x="150" y="84" width="40" height="12"/>`, lab: [100, 116, 160, 92, 'middle'] },
   aguja: { n: 'Aguja magnética', d: 'Un rayo puede desimantar o desviar la aguja: compruébala después.', h: `<circle cx="206" cy="92" r="8"/>`, lab: [274, 116, 212, 96, 'middle'] },
 } };
@@ -3597,8 +3783,21 @@ VISTAS.simbolos = { n: 'Qué dice la carta', vb: [360, 210], art: simbolosArte, 
 /* --- figuras del temario VI: maniobra (vista cenital, proa a la derecha) --- */
 function barcoCenit(L, B, col, det) { // centrado en 0,0, proa hacia +x
   L = L || 170; B = B || 46; col = col || '#fff';
-  let g = `<path d="M${L / 2} 0C${L * .3} ${-B * .52} ${-L * .1} ${-B * .55} ${-L / 2} ${-B * .42}L${-L / 2} ${B * .42}C${-L * .1} ${B * .55} ${L * .3} ${B * .52} ${L / 2} 0Z" fill="${col}" stroke="#1E2B38" stroke-width="1.6"/>`;
-  if (det !== false) g += `<path d="M${-L * .1} ${-B * .26}H${L * .2}L${L * .27} 0L${L * .2} ${B * .26}H${-L * .1}Z" fill="#E3E8ED" stroke="#1E2B38" stroke-width="1"/><rect x="${-L * .44}" y="${-B * .3}" width="${L * .26}" height="${B * .6}" rx="4" fill="${BC.teca}" stroke="#1E2B38" stroke-width=".8"/>`;
+  const r = v => vzR(v);
+  const casco = `M${r(L / 2)} 0C${r(L * .3)} ${r(-B * .52)} ${r(-L * .1)} ${r(-B * .55)} ${r(-L / 2)} ${r(-B * .42)}L${r(-L / 2)} ${r(B * .42)}C${r(-L * .1)} ${r(B * .55)} ${r(L * .3)} ${r(B * .52)} ${r(L / 2)} 0Z`;
+  if (det === false) return `<path d="${casco}" fill="${col}" stroke="#1E2B38" stroke-width="1.6"/>`;
+  let g = `<path d="${casco}" fill="#1E2B38" opacity=".14" transform="translate(1.5 2.5)"/>`;
+  g += `<path d="${casco}" fill="${BC.teca}" stroke="#1E2B38" stroke-width="1.6"/>`; // regala de teca
+  g += `<path d="${casco}" fill="${col}" transform="translate(${r(-L * .015)} 0) scale(.94 .86)"/>`; // cubierta
+  g += `<rect x="${r(-L * .44)}" y="${r(-B * .3)}" width="${r(L * .27)}" height="${r(B * .6)}" rx="4" fill="${BC.teca}" stroke="#1E2B38" stroke-width=".8"/>`; // bañera
+  g += `<path d="M${r(-L * .39)} ${r(-B * .2)}V${r(B * .2)}" stroke="#2C3540" stroke-width="${r(Math.max(1.6, B * .05))}" stroke-linecap="round"/>`; // rueda
+  g += `<circle cx="${r(-L * .2)}" cy="${r(-B * .34)}" r="${r(Math.max(1.4, B * .045))}" fill="#3E4852"/><circle cx="${r(-L * .2)}" cy="${r(B * .34)}" r="${r(Math.max(1.4, B * .045))}" fill="#3E4852"/>`; // winches
+  g += `<path d="M${r(-L * .13)} ${r(-B * .25)}H${r(L * .15)}Q${r(L * .26)} ${r(-B * .22)} ${r(L * .28)} 0Q${r(L * .26)} ${r(B * .22)} ${r(L * .15)} ${r(B * .25)}H${r(-L * .13)}Z" fill="#E3E8ED" stroke="#1E2B38" stroke-width="1"/>`; // cámara
+  g += `<path d="M${r(-L * .02)} ${r(-B * .19)}H${r(L * .12)}M${r(-L * .02)} ${r(B * .19)}H${r(L * .12)}" stroke="#24384D" stroke-width="${r(Math.max(1.2, B * .04))}" stroke-linecap="round"/>`; // portillos
+  g += `<rect x="${r(-L * .12)}" y="${r(-B * .09)}" width="${r(L * .06)}" height="${r(B * .18)}" rx="1.5" fill="#C9D1D9" stroke="#1E2B38" stroke-width=".6"/>`; // tambucho
+  if (det !== 'motor') g += `<path d="M${r(L * .06)} 0H${r(-L * .2)}" stroke="#9AA5B1" stroke-width="${r(Math.max(1.4, B * .05))}" stroke-linecap="round"/><circle cx="${r(L * .07)}" cy="0" r="${r(Math.max(1.8, B * .055))}" fill="#C9D1D9" stroke="#1E2B38" stroke-width=".8"/>`; // palo y botavara
+  g += `<rect x="${r(L * .31)}" y="${r(-B * .08)}" width="${r(L * .05)}" height="${r(B * .16)}" rx="1.5" fill="#BFD7EA" stroke="#1E2B38" stroke-width=".6"/>`; // escotilla de proa
+  g += `<path d="M${r(L * .42)} ${r(-B * .14)}Q${r(L * .5)} 0 ${r(L * .42)} ${r(B * .14)}" fill="none" stroke="${BC.metal}" stroke-width="1.2"/>`; // púlpito
   return g;
 }
 const MUELLE = (w) => `<rect width="${w || 360}" height="46" fill="#C9CDD1"/><path d="M0 46H${w || 360}" stroke="#7D858E" stroke-width="3"/>${[40, 110, 180, 250, 320].map(x => `<circle cx="${x}" cy="40" r="4.5" fill="#3E4852"/>`).join('')}<text x="8" y="16" font-size="9" font-weight="700" fill="#4F5862">MUELLE</text>`;
@@ -3711,8 +3910,8 @@ VIZ.ciaboga2 = {
   draw(st) {
     const s = st.er ? 1 : -1, id = 'c2' + (++vzId);
     let g = AGUA(230) + `<defs>${mk(id + 'v', '#1B7A45')}${mk(id + 'r', '#C8102E')}</defs>`;
-    g += `<g transform="translate(180 116)"><g>${barcoCenit()}<path d="M-92 -12h${st.er ? -26 : 26}" stroke="${st.er ? '#1B7A45' : '#C8102E'}" stroke-width="4" marker-end="url(#${id}${st.er ? 'v' : 'r'})"/><path d="M-92 12h${st.er ? 26 : -26}" stroke="${st.er ? '#C8102E' : '#1B7A45'}" stroke-width="4" marker-end="url(#${id}${st.er ? 'r' : 'v'})"/><animateTransform attributeName="transform" type="rotate" from="0" to="${s * 360}" dur="12s" repeatCount="indefinite"/></g></g>`;
-    g += `<text x="14" y="20" font-size="9" font-weight="800" fill="#24435e">dos hélices de giro al exterior, timón a la vía</text>`;
+    g += `<g transform="translate(180 116)"><g>${barcoCenit(170, 46, '#fff', 'motor')}<path d="M-92 -12h${st.er ? 26 : -26}" stroke="${st.er ? '#1B7A45' : '#C8102E'}" stroke-width="4" marker-end="url(#${id}${st.er ? 'v' : 'r'})"/><path d="M-92 12h${st.er ? -26 : 26}" stroke="${st.er ? '#C8102E' : '#1B7A45'}" stroke-width="4" marker-end="url(#${id}${st.er ? 'r' : 'v'})"/><animateTransform attributeName="transform" type="rotate" from="0" to="${s * 360}" dur="12s" repeatCount="indefinite"/></g></g>`;
+    g += `<text x="14" y="20" font-size="9" font-weight="800" fill="#24435e">dos hélices de giro al exterior, timón a la vía</text><text x="14" y="216" font-size="9" fill="#24435e">Las flechas indican hacia dónde empuja cada hélice al barco.</text>`;
     return `<svg viewBox="0 0 360 230" class="vz-scene" role="img" aria-label="Ciaboga con dos hélices">${g}</svg><div class="vz-lee">Una hélice avante y la otra atrás: el barco gira casi sobre sí mismo <b>hacia la banda de la hélice que da atrás</b>. Para caer a ${st.er ? 'estribor' : 'babor'}: <b style="color:#1B7A45">${st.er ? 'babor' : 'estribor'} avante</b> y <b style="color:#C8102E">${st.er ? 'estribor' : 'babor'} atrás</b>.</div>
 <div class="vzbar">${vzBtn('er', 'Caer a estribor', st.er, 'data-k="1"')}${vzBtn('er', 'Caer a babor', !st.er, 'data-k="0"')}</div>`;
   },
@@ -3934,7 +4133,7 @@ VIZ.descargas = {
   act(st, d) { if (d.vz === 'k') st.k = d.k; },
 };
 function pabellonArte(id) {
-  let g = perfilArte(id).replace('<path d="M228 70L138 75" stroke="#9AA5B1" stroke-width="3.2" stroke-linecap="round"/>', '');
+  let g = perfilArte(id, { sinBotavara: true });
   g += `<path d="M40 96L30 64" stroke="#5B6672" stroke-width="2"/><g transform="translate(30 64)"><rect x="-30" y="0" width="30" height="5" fill="#C60B1E"/><rect x="-30" y="5" width="30" height="10" fill="#FFC400"/><rect x="-30" y="15" width="30" height="5" fill="#C60B1E"/></g>`;
   g += `<path d="M216 40H240" stroke="#5B6672" stroke-width="2"/><g transform="translate(216 40)"><rect x="-18" y="0" width="18" height="12" fill="#fff" stroke="#9AA5B1"/><rect x="-18" y="4" width="18" height="4" fill="#1B7A45"/></g>`;
   return g;
