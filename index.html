@@ -952,8 +952,6 @@ html,body{touch-action:manipulation}
 @media (max-width:899px){
   input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}
 }
-.rep-cal{grid-template-columns:repeat(4,1fr)}
-.rep-cal b{font-size:22px}
 
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
@@ -1149,10 +1147,10 @@ const STAGES = [
 const RANKS = CURSO.ranks || [[0, 'Grumete'], [150, 'Marinero'], [400, 'Timonel'], [800, 'Contramaestre'], [1400, 'Patrón'], [2000, 'Capitán'], [2500, 'Patrón Profesional']];
 const XP = { card: 2, tf: 5, pairSet: 20, cloze: 6, quiz: 10, sim: 12, rev: 8, firstPass: 50, threeStars: 100, simPass: 150 };
 const GOAL = CURSO.goal || { miles: 2500, days: 50, trips: 5, dayMiles: 50 };
-// repetición espaciada (18/12/2026): una pregunta fallada vuelve hoy mismo al repaso; cada acierto la aleja
-// (1, 3, 7, 16 y 35 días) y un fallo la devuelve al principio. Al pasar la caja 6 queda dominada (caja 7).
-const LEITNER_DAYS = [0, 0, 1, 3, 7, 16, 35, 0];
-const CAJA_DOMINADA = 7;
+// cajas de cada pregunta: un fallo la pone en la caja 1 y cada acierto la sube una. En el repaso de errores, la
+// pregunta sale al llegar a la caja 4: 3 aciertos seguidos (decisión del usuario, 18/12/2026). Sin fechas.
+const LEITNER_DAYS = [0, 0, 1, 3, 7];
+const CAJA_DOMINADA = 4;
 
 /* --- utilidades --- */
 const pad = n => String(n).padStart(2, '0');
@@ -1191,6 +1189,8 @@ function normalize(o) {
   if (!o || typeof o !== 'object' || o.v !== 1) return Object.assign(f, CURSO.temasV ? { tmv: CURSO.temasV } : {});
   const r = Object.assign(f, o);
   r.st = Object.assign(fresh().st, o.st || {});
+  // las antiguas «marcadas para repasar» pasan al repaso de errores (una sola lista)
+  if (r.mk) { Object.keys(r.mk).forEach(id => { const l = r.L[id] || [0, 0, 0]; r.L[id] = [1, l[1] || 0, Math.max(l[2] || 0, 1)]; }); delete r.mk; }
   migraTemas(r);
   return r;
 }
@@ -5777,39 +5777,21 @@ const vigentesDe = t => {
   return mias.length ? mias : (BYT[t] || []).filter(q => q.src === 'practica');
 };
 const TANDA = 20;
-// Repaso de errores con repetición espaciada: entran las preguntas falladas (en tests, simulacros o exámenes de tema)
-// y vuelven al día siguiente, a los 3, 7, 16 y 35 días mientras las aciertes; si fallas, vuelven a empezar.
+// Repaso de errores (sencillo, 18/12/2026): entran las preguntas falladas (o las que el alumno añade) y salen al
+// acertarlas 3 veces seguidas; un fallo pone el contador a cero. Sin fechas: se repasan cuando uno quiere.
 const sirve = q => !(q.av && (q.av.n === 'derogada' || q.av.n === 'fuera'));
-// en el repaso: falladas alguna vez (o en la caja 1, de antes de guardar los fallos) y aún no dominadas
+// caja 1 = recién fallada; cada acierto sube una; en la caja 4 (3 aciertos seguidos) sale del repaso
 const enRepaso = id => { const l = P.L[id], q = QBY[id]; return !!(l && q && sirve(q) && l[0] < CAJA_DOMINADA && (l[0] === 1 || (l[2] || 0) > 0)); };
-const erroresIds = t => Object.keys(P.L).filter(id => enRepaso(id) && (!t || QBY[id].t === t));
-// las que tocan hoy (o se quedaron atrasadas)
-const fallosIds = t => { const d = today(); return erroresIds(t).filter(id => P.L[id][1] <= d); };
-const dominadasN = () => Object.keys(P.L).filter(id => QBY[id] && P.L[id][0] >= CAJA_DOMINADA && (P.L[id][2] || 0) > 0).length;
-function proximoRepasoTxt() {
-  const d = today(), fut = erroresIds().map(id => P.L[id][1]).filter(x => x > d);
-  if (!fut.length) return 'No tienes errores pendientes. ¡Buen trabajo!';
-  const m = Math.min(...fut), n = fut.filter(x => x === m).length;
-  return `Hoy no te toca repasar nada. ${m === d + 1 ? 'Mañana' : 'El ' + new Date(m * 864e5).toLocaleDateString('es-ES', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' })} ${n === 1 ? 'vuelve' : 'vuelven'} ${plural(n, 'pregunta', 'preguntas')}.`;
-}
+const fallosIds = t => Object.keys(P.L).filter(id => enRepaso(id) && (!t || QBY[id].t === t));
+const aciertosSeguidos = id => Math.max(0, ((P.L[id] || [1])[0] || 1) - 1);
 function testsFallos() {
-  const d = today(), hoy = fallosIds(), todos = erroresIds();
-  const manana = todos.filter(id => P.L[id][1] === d + 1).length;
-  const semana = todos.filter(id => P.L[id][1] > d + 1 && P.L[id][1] <= d + 7).length;
-  const luego = todos.length - hoy.length - manana - semana, dom = dominadasN();
-  const porTema = TOPICS.map(t => [t, hoy.filter(id => QBY[id].t === t.id).length]).filter(x => x[1]);
+  const fx = fallosIds();
   return `
-<div class="panel" style="margin-top:4px">${hoy.length
-    ? `<b style="font-size:19px">${plural(hoy.length, 'pregunta', 'preguntas')} para repasar hoy</b>
-<button class="btn mag wide" style="margin-top:12px" data-act="go" data-v="reviewRun" data-k="fallos">Repasar ahora${hoy.length > TANDA ? ` (tanda de ${TANDA})` : ''}</button>`
-    : `<p style="margin:0">${proximoRepasoTxt()}</p>`}
-${todos.length || dom ? `<div class="ini-cifras rep-cal" style="margin-top:14px"><div><b>${hoy.length}</b><span>hoy</span></div><div><b>${manana}</b><span>mañana</span></div><div><b>${semana}</b><span>esta semana</span></div><div><b>${luego}</b><span>más adelante</span></div></div>
-${dom ? `<p class="small muted" style="margin:10px 0 0">${plural(dom, 'pregunta dominada', 'preguntas dominadas')}: ya no vuelven.</p>` : ''}` : ''}
-<details class="ini-det"><summary>Cómo funciona</summary><div class="prose small"><p>Cada pregunta que fallas entra aquí y te sale <b>ese mismo día</b>. Si la aciertas, vuelve <b>al día siguiente</b>, y luego <b>a los 3, 7, 16 y 35 días</b>: cada vez más espaciada, que es como mejor se recuerda. Si la vuelves a fallar, empieza de nuevo. Cuando la aciertas en todos los repasos, queda <b>dominada</b> y deja de salir.</p></div></details></div>
-${porTema.length > 1 ? `<div class="label">Las de hoy, por tema</div><div class="fxt">${porTema.map(([t, n]) => `<button data-act="go" data-v="reviewRun" data-k="fallos" data-t="${t.id}"><span class="grow">Tema ${t.id} · ${esc(t.title)}</span><b>${n}</b></button>`).join('')}</div>` : ''}
-${marcadasPanel()}
-${restanPanel()}
-`;
+<div class="panel" style="margin-top:4px">${fx.length
+    ? `<b style="font-size:19px">${plural(fx.length, 'pregunta fallada', 'preguntas falladas')}</b>
+<p class="small muted" style="margin:6px 0 0">Cada una sale de aquí cuando la aciertas <b>3 veces seguidas</b>. Si la fallas, vuelve a empezar.</p>
+<button class="btn mag wide" style="margin-top:14px" data-act="go" data-v="reviewRun" data-k="fallos">Repasar mis errores${fx.length > TANDA ? ` (tanda de ${TANDA})` : ''}</button>`
+    : '<p style="margin:0">No tienes errores pendientes.</p><p class="small muted" style="margin:6px 0 0">Las preguntas que falles en los tests y simulacros aparecerán aquí hasta que las aciertes 3 veces seguidas.</p>'}</div>`;
 }
 function testsTemas() {
   const rt = P.rt || {};
@@ -5840,7 +5822,7 @@ VIEWS.review = {
   render() { return testsFallos() + testsTemas(); },
 };
 function pickReview(k, t) {
-  if (k === 'fallos') return shuffle(fallosIds(t)).sort((a, b) => P.L[a][0] - P.L[b][0] || P.L[a][1] - P.L[b][1]).slice(0, TANDA).map(id => QBY[id]);
+  if (k === 'fallos') return shuffle(fallosIds(t)).slice(0, TANDA).map(id => QBY[id]);
   if (k === 'mk') return shuffle(marcadasIds()).slice(0, TANDA).map(id => QBY[id]);
   if (k === 'vig') {
     const box = q => (P.L[q.id] ? P.L[q.id][0] : 0);
@@ -5863,12 +5845,12 @@ VIEWS.reviewRun = {
   title: p => (p.k === 'mk' ? 'Preguntas marcadas' : p.k === 'fallos' ? (p.t ? 'Fallos del tema ' + p.t : 'Mis fallos') : p.k === 'vig' ? 'Tema ' + p.t + ' · Test oficial' : p.k === 'rep' || p.k === 'repc' ? 'Las que se repiten' : p.k === 'doble' ? 'Temas que valen 2' : p.k === 'tema' ? 'Oficiales del tema ' + p.t : p.k === 'bank' ? 'Banco oficial' : p.k === 'fails' ? 'Repaso de fallos' : 'Repaso'),
   render(p) {
     if (!S.items) Object.assign(S, { kind: 'review', items: pickReview(p.k, p.t).map(q => present(q)), i: 0, ok: 0 });
-    if (!S.items.length) return `<div class="empty">${ICONS.anchor}<p>${p.k === 'mk' ? 'No tienes preguntas marcadas.' : p.k === 'fallos' ? proximoRepasoTxt() : 'Este tema no tiene preguntas oficiales vigentes.'}</p></div>`;
+    if (!S.items.length) return `<div class="empty">${ICONS.anchor}<p>${p.k === 'mk' ? 'No tienes preguntas marcadas.' : p.k === 'fallos' ? 'No tienes errores pendientes. ¡Buen trabajo!' : 'Este tema no tiene preguntas oficiales vigentes.'}</p></div>`;
     if (S.end) {
       const sc = pct(S.ok, S.items.length);
       if (p.k === 'vig' && !S.saved) { S.saved = true; P.rt = P.rt || {}; P.rt[p.t] = Math.max(P.rt[p.t] || 0, sc); save(); }
       const more = p.k === 'mk' ? marcadasIds().length > TANDA : p.k === 'fallos' ? fallosIds(p.t).length : ['bank', 'rep', 'tema', 'doble', 'vig'].includes(p.k) || (p.k === 'due' ? dueIds().length : Object.keys(P.L).filter(id => P.L[id][0] === 1).length);
-      return `<div class="result"><div class="flag pop">${flagSvg(sc >= 60 ? 'C' : 'R')}</div><h2>Repaso terminado</h2><div class="big">${S.ok}<small>/${S.items.length}</small></div><p class="muted">${sc} % de aciertos.</p></div>
+      return `<div class="result"><div class="flag pop">${flagSvg(sc >= 60 ? 'C' : 'R')}</div><h2>Repaso terminado</h2><div class="big">${S.ok}<small>/${S.items.length}</small></div><p class="muted">${sc} % de aciertos.</p>${p.k === 'fallos' ? (n => n ? `<p class="small">${plural(n, 'pregunta ha salido', 'preguntas han salido')} de tu repaso: acertada${n === 1 ? '' : 's'} 3 veces seguidas.</p>` : '')(S.items.filter(it => !enRepaso(it.q.id)).length) : ''}</div>
 ${quizReview(S.items)}
 <div class="stack" style="margin-top:16px">${more ? '<button class="btn wide" data-act="retry">Otra tanda</button>' : ''}<button class="btn ghost wide" data-act="back">Volver</button></div>`;
     }
@@ -7467,7 +7449,7 @@ function sesionItems() {
     it.push({ k: 'ruta', t: `Tema ${nt} · ${sp.n}`, s: `${sp.k === 'lesson' ? 'Las fichas, con verdadero o falso por el camino' : 'Preguntas oficiales del tema: con un 60 % queda aprobado'}. ${TOPIC[nt].title}.` });
   }
   const fx = fallosIds().length;
-  if (fx) it.push({ k: 'fallos', t: `Repasar ${plural(Math.min(fx, TANDA), 'error de hoy', 'errores de hoy')}`, s: 'Vuelven cada vez más espaciados hasta que los dominas.' });
+  if (fx) it.push({ k: 'fallos', t: `Repasar ${plural(Math.min(fx, TANDA), 'pregunta fallada', 'preguntas falladas')}`, s: 'Salen al acertarlas 3 veces seguidas.' });
   const ne = notaEstimada();
   if (ne.resp >= 10) {
     const d = debiles(1)[0];
@@ -7611,16 +7593,17 @@ function fichaDe(q) {
 }
 function qTools(q) {
   if (!q) return '';
-  const m = P.mk && P.mk[q.id];
-  return `<div class="qtools"><button class="link small" data-act="ficha" data-t="${q.t}" data-c="${fichaDe(q)}">Ver la ficha</button><button class="link small" data-act="marcar" data-id="${esc(q.id)}" aria-pressed="${m ? 'true' : 'false'}">${m ? '✓ Marcada para repasar' : 'Marcar para repasar'}</button></div>`;
+  const m = enRepaso(q.id);
+  return `<div class="qtools"><button class="link small" data-act="ficha" data-t="${q.t}" data-c="${fichaDe(q)}">Ver la ficha</button><button class="link small" data-act="marcar" data-id="${esc(q.id)}" aria-pressed="${m ? 'true' : 'false'}">${m ? '✓ En tu repaso de errores' : 'Añadir a mi repaso de errores'}</button></div>`;
 }
+// «Añadir a mi repaso de errores»: entra como si la hubiera fallado (sale al acertarla 3 veces seguidas)
 ACT.marcar = (d, el) => {
-  P.mk = P.mk || {};
-  if (P.mk[d.id]) delete P.mk[d.id]; else P.mk[d.id] = 1;
+  if (enRepaso(d.id)) { toast('Ya está en tu repaso de errores'); return; }
+  const l = P.L[d.id] || [0, 0, 0];
+  P.L[d.id] = [1, l[1] || today(), Math.max(l[2] || 0, 1)];
   save();
-  const on = !!P.mk[d.id];
-  if (el) { el.textContent = on ? '✓ Marcada para repasar' : 'Marcar para repasar'; el.setAttribute('aria-pressed', String(on)); }
-  toast(on ? 'Marcada: la tienes en Repaso' : 'Desmarcada');
+  if (el) { el.textContent = '✓ En tu repaso de errores'; el.setAttribute('aria-pressed', 'true'); }
+  toast('Añadida a tu repaso de errores');
 };
 const marcadasIds = () => Object.keys(P.mk || {}).filter(id => QBY[id]);
 function marcadasPanel() {
