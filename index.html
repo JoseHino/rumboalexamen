@@ -273,10 +273,6 @@ main{flex:1;padding:0 16px 28px}
 
 /* Claves: lo que siempre cae */
 .lead{font-size:15.5px;line-height:1.5}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
-.kpis div{background:var(--surface-2);border-radius:var(--r);padding:10px 8px;text-align:center}
-.kpis b{display:block;font-family:var(--f-display);font-style:normal;font-size:28px;line-height:1;color:var(--magenta)}
-.kpis span{display:block;margin-top:4px;font-size:11.5px;line-height:1.3;color:var(--ink-2)}
 .ckey .cpos{flex:none;min-width:46px;height:34px;padding:0 6px;border-radius:10px;display:grid;place-items:center;border:1.5px solid var(--magenta);color:var(--magenta);font-family:var(--f-mono);font-size:13px;font-weight:600}
 .ckey .s{display:block}
 .ctitle{font-family:var(--f-display);font-weight:600;font-size:22px;line-height:1.2;margin:8px 0 4px}
@@ -381,7 +377,7 @@ body.locked .tabs,body.locked .top{display:none}
 body{font-size:17.5px;line-height:1.55;font-variant-numeric:tabular-nums}
 b,strong{font-weight:700}
 h1,h2,h3,.top h1,.hero h2,.thead h2,.lcard h3,.result h2,.modal h3,.ctitle,.auth-head h1,.auth h2,.csec{font-family:var(--f-ui);font-weight:700;letter-spacing:-.01em}
-.count .n,.logbook .v,.result .big,.boxes b,.kpis b,.disp{font-weight:700;letter-spacing:-.02em}
+.count .n,.logbook .v,.result .big,.boxes b,.disp{font-weight:700;letter-spacing:-.02em}
 .mono{font-size:13px;letter-spacing:0}
 .label{display:block;margin:30px 0 10px;font-size:17px;font-weight:700;letter-spacing:0;color:var(--ink)}
 .label .muted{font-weight:400}
@@ -546,16 +542,7 @@ table.ut td:nth-child(n+2),table.ut th:nth-child(n+2){text-align:right;font-fami
 .curso .sig{width:40px;font-size:14px;font-weight:700}
 .curso b{font-size:16px;line-height:1.25}
 .curso .small{line-height:1.35;margin-top:2px}
-/* panel de alumnos */
-.al-fila{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--rule);border-radius:var(--r);background:var(--surface);margin-bottom:8px}
-.al-fila.off{opacity:.72}
-.al-quien{display:flex;flex-direction:column;gap:1px;min-width:0;overflow-wrap:anywhere}
-.al-datos{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
-.al-datos .sig{font-weight:700;color:var(--magenta)}
-.al-btns .btn,.al-ed .btn{min-height:40px;padding:8px 14px;font-size:15px}
-.al-ed{display:grid;gap:8px}
 label.small{display:grid;gap:4px;color:var(--ink-2)}
-.al-in{min-height:44px;padding:0 12px;border-radius:var(--r);border:1px solid var(--rule);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;max-width:220px}
 .curso .fin{display:block;margin-top:3px}
 /* pago por transferencia */
 .mono{font-family:var(--f-mono);font-weight:600;letter-spacing:.02em}
@@ -568,17 +555,6 @@ label.small{display:grid;gap:4px;color:var(--ink-2)}
 .casilla input{flex:none;width:20px!important;height:20px;min-height:0!important;margin:1px 0 0;accent-color:var(--magenta)}
 .auth-legal{text-align:center;font-size:13.5px;color:var(--ink-2);margin:16px 0 28px}
 .auth-legal a{color:var(--ink-2)}
-/* panel: correo visible, buscador y cobros */
-.al-mail{font-size:15px;color:var(--ink);overflow-wrap:anywhere}
-.al-quien .tag{align-self:flex-start;margin:2px 0}
-.al-buscar{max-width:none!important;width:100%;margin:14px 0 4px}
-.al-cifras{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.al-cifras div{display:flex;flex-direction:column}
-.al-cifras b{font-size:26px;line-height:1.2}
-.al-tabla{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:12px}
-.al-tabla th,.al-tabla td{text-align:left;padding:6px 6px 6px 0;border-bottom:1px solid var(--rule)}
-.al-tabla th{color:var(--ink-2);font-weight:600}
-.al-tabla td:last-child,.al-tabla th:last-child{text-align:right}
 /* prueba gratis */
 .prueba-aviso{display:grid;gap:6px;margin:14px 0 4px;padding:14px;border:1px solid var(--magenta);border-radius:var(--r);background:var(--magenta-soft)}
 .prueba-aviso b{color:var(--magenta)}
@@ -903,15 +879,6 @@ main:has(> .guia):has(> .hoy)>.guia,main:has(> .guia):has(> .hoy)>.hoy{grid-colu
 .tarj:hover{border-color:var(--magenta)}
 .tarj b{font-size:17px;line-height:1.2}
 .enlaces-ini{text-align:center;margin:16px 0 4px}
-/* panel de administración: todos los cursos de un vistazo */
-.al-vista{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
-.al-cur{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);padding:12px;color:var(--ink);font:inherit;cursor:pointer}
-.al-cur.on{border-color:var(--magenta);box-shadow:0 0 0 2px var(--magenta) inset}
-.al-cur .sig{font-weight:800;font-size:18px}
-.al-cur .cif{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--ink-2)}
-.al-cur .cif b{color:var(--ink);font-size:15px}
-.al-cur .pend{color:#C8102E}
-.tabbadge{position:absolute;top:4px;right:calc(50% - 22px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#C8102E;color:#fff;font-size:11px;font-weight:800;line-height:18px}
 #tabs button{position:relative}
 .vz-esf .es-hit{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .vz-def{position:relative;margin-top:10px;padding:10px 34px 10px 12px;border-left:4px solid var(--magenta);border-radius:6px;background:var(--magenta-soft);font-size:14.5px;line-height:1.45}
@@ -1448,9 +1415,9 @@ function render(scrollTop) {
   document.getElementById('view').innerHTML = html;
   const due = dueIds().length;
   const on = tabOf(c.v, c.p);
-  const tabs = TABS.concat(typeof AUTH !== 'undefined' && AUTH && AUTH.admin ? [['alumnos', 'Panel', 'log']] : []);
+  const tabs = TABS; // el panel de administración está fuera de la app (observatorio-rumbo)
   document.getElementById('tabs').innerHTML = tabs.map(([v, label, ic]) =>
-    `<button data-act="tab" data-v="${v}" class="${on === v ? 'on' : ''}" ${on === v ? 'aria-current="page"' : ''}>${ICONS[ic]}<span>${label}</span>${v === 'alumnos' && window.AL_PEND ? `<span class="tabbadge">${window.AL_PEND}</span>` : ''}</button>`).join('');
+    `<button data-act="tab" data-v="${v}" class="${on === v ? 'on' : ''}" ${on === v ? 'aria-current="page"' : ''}>${ICONS[ic]}<span>${label}</span></button>`).join('');
   if (V.after) V.after(c.p);
   if (scrollTop) window.scrollTo(0, 0);
 }
@@ -7846,7 +7813,7 @@ VIEWS.cursos = {
     if (typeof AUTH !== 'undefined' && AUTH.sb && !S.pedido) { S.pedido = true; AUTH.misCursos(); }
     const mios = (typeof AUTH !== 'undefined' && AUTH.cursos) || [CURSO.id];
     return `<p class="small muted" style="margin:16px 0 8px">Cada titulación es un curso con su temario, sus exámenes oficiales y tu progreso. Con la misma cuenta puedes pedir acceso a otro curso: te avisamos por correo cuando esté activado.</p>
-${catalogoHtml(mios)}${amigoHtml()}${facturasHtml()}${typeof AUTH !== 'undefined' && AUTH.admin ? `<div class="label">Administración</div><div class="curso"><span class="sig">✓</span><span class="grow"><b>Alumnos</b><span class="small muted">Aprobar solicitudes y ver hasta cuándo tiene acceso cada alumno</span></span><button class="btn" data-act="go" data-v="alumnos">Abrir</button></div>` : ''}
+${catalogoHtml(mios)}${amigoHtml()}${facturasHtml()}
 <p class="small muted" style="margin:22px 0;text-align:center"><a href="/legal.html#aviso" target="_blank">Aviso legal</a> · <a href="/legal.html#privacidad" target="_blank">Privacidad</a> · <a href="/legal.html#cookies" target="_blank">Cookies</a> · <a href="/legal.html#condiciones" target="_blank">Condiciones de compra</a></p>
 ${typeof AUTH !== 'undefined' && AUTH.sb ? '<p class="small" style="margin:-8px 0 26px;text-align:center"><button class="link small" data-act="borrarCuenta" style="color:var(--bad)">Borrar mi cuenta</button></p>' : ''}`;
   },
@@ -8161,472 +8128,6 @@ function repcIds(t) {
 // en los cursos por comunidades, «Claves» es esta hoja
 if (CCAAS.length) { const r0 = VIEWS.claves.render; VIEWS.claves.render = function () { return CCAAS.length ? clavesHoja() : r0.apply(this, arguments); }; VIEWS.claves.title = 'Claves de tu examen'; }
 
-/* ===== Panel de alumnos (solo administrador): aprobar solicitudes y controlar hasta cuándo tiene acceso cada uno ===== */
-const AL_DIA = 864e5;
-const alHoy = () => dayKey();
-const alSuma = dias => dayKey(new Date(Date.now() + dias * AL_DIA));
-const alFecha = k => (k ? fmtDate(k, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
-const alQuedan = k => (k ? keyToNum(k) - today() : null);
-const alSiglas = ids => String(ids || '').split(',').filter(Boolean).map(id => (CURSOS_WEB.find(c => c.id === id) || { siglas: id.toUpperCase() }).siglas).join(' · ');
-function alUso(ts) {
-  if (!ts) return 'Aún no ha entrado';
-  const d = Math.floor((Date.now() - new Date(ts).getTime()) / AL_DIA);
-  return d < 1 ? 'Ha entrado hoy' : d === 1 ? 'Entró ayer' : `Entró hace ${d} días`;
-}
-async function alCargar() {
-  S.al = Object.assign(S.al || {}, { cargando: true });
-  try {
-    const [a, d, c, rs, fe, fl] = await Promise.all([AUTH.sb.rpc('admin_alumnos'), AUTH.sb.rpc('admin_duracion', {}), AUTH.sb.rpc('admin_cobros'), AUTH.sb.rpc('admin_resultados'), AUTH.sb.rpc('admin_facturas_estado'), AUTH.sb.rpc('admin_facturas')]);
-    if (a.error) throw a.error;
-    window.AL_PEND = (a.data || []).filter(r => r.tipo === 'pendiente').length;
-    S.al = { c: S.al && S.al.c, filas: a.data || [], dur: d.error ? 180 : d.data, cobros: c.error ? null : (c.data || []), res: rs.error ? null : (rs.data || []),
-      fac: fe.error ? null : Object.assign({ lista: fl.error ? [] : (fl.data || []) }, (fe.data || [])[0] || {}), ed: null, q: (S.al && S.al.q) || '' };
-  } catch (e) {
-    S.al = { filas: [], dur: 180, err: (e && e.code === '42501') ? 'Este panel es solo para el administrador.' : 'No se han podido cargar los alumnos. Comprueba la conexión.' };
-  }
-  if (cur().v === 'alumnos') rerender();
-}
-function alFila(r, i) {
-  const q = alQuedan(r.hasta);
-  const fin = !r.hasta ? '<span class="tag off">Sin fecha de fin</span>'
-    : q < 0 ? `<span class="tag off">Terminó el ${alFecha(r.hasta)}</span>`
-    : q <= 14 ? `<span class="tag warn">Hasta el ${alFecha(r.hasta)} · ${q === 0 ? 'último día' : q === 1 ? 'queda 1 día' : `quedan ${q} días`}</span>`
-    : `<span class="tag ok">Hasta el ${alFecha(r.hasta)}</span>`;
-  const ed = S.al.ed === i;
-  const caducado = q !== null && q < 0;
-  return `<div class="al-fila${caducado ? ' off' : ''}">
-${alQuien(r)}
-<div class="al-datos"><span class="sig">${esc(alSiglas(r.curso))}</span>${fin}<span class="small muted">${alUso(r.ultimo)}${r.tipo === 'lista' ? ' · lista de alumnos' : ''}</span></div>
-${ed ? `<div class="al-ed"><label class="small">Acceso hasta<input type="date" class="al-in" id="al-h" value="${esc(r.hasta || alSuma(S.al.dur))}" min="${alHoy()}"></label>
-<div class="row wrap"><button class="btn ghost" data-act="alSinFin" data-i="${i}">Sin fecha de fin</button><button class="btn ghost" data-act="alCancelar">Cancelar</button><button class="btn" data-act="alGuardar" data-i="${i}">Guardar</button></div></div>`
-    : `<div class="row wrap al-btns"><button class="btn ghost" data-act="alEditar" data-i="${i}">${caducado ? 'Renovar' : 'Cambiar fecha'}</button><button class="btn ghost" data-act="alQuitar" data-i="${i}">Quitar acceso</button></div>`}
-</div>`;
-}
-/* nombre + correo bien visible; aviso si otra cuenta se llama igual */
-function alQuien(r) {
-  const n = (r.nombre || '').trim().toLowerCase();
-  const dup = n && S.al.dup && S.al.dup.has(n);
-  return `<div class="al-quien"><b>${esc(r.nombre || r.email || '')}</b>${dup ? ' <span class="tag warn">Mismo nombre que otra cuenta</span>' : ''}<span class="al-mail">${esc(r.email || '')}</span></div>`;
-}
-/* cobros: este mes, desde el principio y por mes y curso */
-function alCobros() {
-  const C = S.al.cobros;
-  if (!C) return '';
-  const mes = dayKey().slice(0, 7);
-  const eur = v => Number(v).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
-  const sum = rows => rows.reduce((t, r) => t + Number(r.total), 0);
-  const cnt = rows => rows.reduce((t, r) => t + r.n, 0);
-  const al = k => `${k} ${k === 1 ? 'alumno' : 'alumnos'}`;
-  const deMes = C.filter(r => r.mes === mes);
-  const nombreMes = m => new Date(m + '-15T12:00:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-  return `<div class="label">Cobrado</div>
-<div class="panel"><div class="al-cifras"><div><span class="small muted">Este mes</span><b>${eur(sum(deMes))}</b><span class="small muted">${al(cnt(deMes))}</span></div><div><span class="small muted">Desde el principio</span><b>${eur(sum(C))}</b><span class="small muted">${al(cnt(C))}</span></div></div>
-${C.length ? `<table class="al-tabla"><thead><tr><th>Mes</th><th>Curso</th><th>Alumnos</th><th>Importe</th></tr></thead><tbody>${C.map(r => `<tr><td>${esc(nombreMes(r.mes))}</td><td>${esc(alSiglas(r.curso))}</td><td>${r.n}</td><td>${eur(r.total)}</td></tr>`).join('')}</tbody></table>` : '<p class="small muted" style="margin:8px 0 0">Aún no hay cobros. Cada solicitud que apruebes (salvo las marcadas como gratis) se apunta aquí con el precio de ese momento.</p>'}</div>`;
-}
-/* facturas: estado, lista y CSV para el gestor */
-function alFacturas() {
-  const F = S.al.fac;
-  if (!F) return '';
-  const eur = n => Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-  return `<div class="label">Facturas</div>
-<div class="panel">${F.encendidas ? `<p class="small" style="margin:0 0 8px"><span class="tag ok">Encendidas</span> Serie ${esc(F.serie)} · IVA ${esc(F.iva)} %. Cada cobro genera su factura al aprobar.</p>` : '<p class="small" style="margin:0 0 8px"><span class="tag off">Apagadas</span> Se encienden cuando estés dado de alta (pídemelo y lo hago).</p>'}
-${F.lista.length ? `<table class="al-tabla"><thead><tr><th>Número</th><th>Fecha</th><th>Cliente</th><th>Total</th></tr></thead><tbody>${F.lista.slice(0, 30).map(f => `<tr><td><a href="/factura.html?t=${esc(f.token)}" target="_blank" rel="noopener">${esc(f.numero)}</a></td><td>${esc(alFecha(f.fecha))}</td><td>${esc(f.cliente)}</td><td>${eur(f.total)}</td></tr>`).join('')}</tbody></table>
-<button class="btn ghost" data-act="alFacCsv" style="margin-top:10px">Descargar todas (CSV para el gestor)</button>` : '<p class="small muted" style="margin:0">Todavía no hay facturas.</p>'}</div>`;
-}
-ACT.alFacCsv = () => {
-  const L = (S.al.fac && S.al.fac.lista) || [];
-  const n = v => String(Number(v).toFixed(2)).replace('.', ',');
-  const q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-  const filas = [['Número', 'Fecha', 'Tipo', 'Cliente', 'NIF', 'Base', 'IVA %', 'Cuota IVA', 'Total']]
-    .concat(L.slice().reverse().map(f => [f.numero, f.fecha, f.tipo, f.cliente, f.nif || '', n(f.base), n(f.iva_tipo), n(f.cuota_iva), n(f.total)]));
-  const csv = '﻿' + filas.map(r => r.map(q).join(';')).join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  a.download = 'facturas-rumbo-al-examen.csv';
-  document.body.appendChild(a); a.click(); a.remove();
-};
-/* resultados de examen que cuentan los alumnos («¿Cómo te fue?») y sus opiniones */
-function alResultados() {
-  const R = S.al.res;
-  if (!R || !R.length) return '';
-  const pct = (a, b) => (b ? Math.round(100 * a / b) + ' %' : '—');
-  return `<div class="label">Resultados de examen</div>${R.map(r => {
-    const resp = r.aptos + r.no_aptos, op = r.opiniones || [];
-    return `<div class="panel" style="margin-bottom:8px"><b>${esc(r.conv)}</b><span class="small muted"> · ${esc(alFecha(r.fecha))}</span>
-<div class="al-cifras" style="margin-top:8px"><div><span class="small muted">Aprobados</span><b>${r.aptos} <span class="small muted">de ${resp}</span></b><span class="small muted">${pct(r.aptos, resp)} de los que se presentaron</span></div><div><span class="small muted">Han contestado</span><b>${r.aptos + r.no_aptos + r.no_presentados} <span class="small muted">de ${r.enviados}</span></b><span class="small muted">${r.no_presentados} no se presentaron</span></div></div>
-${op.length ? `<details style="margin-top:10px"><summary class="small">Opiniones (${op.length})</summary>${op.map(o => `<p class="small" style="margin:8px 0 0"><b>${esc(o.nombre || '')}</b> ${o.permiso ? '<span class="tag ok">Se puede publicar</span>' : '<span class="tag off">Solo para ti</span>'}<br>${esc(o.texto || '')}</p>`).join('')}</details>` : ''}</div>`;
-  }).join('')}`;
-}
-function alPendiente(r, i) {
-  return `<div class="al-fila">
-${alQuien(r)}
-<div class="al-datos"><span class="sig">${esc(alSiglas(r.curso))}</span>${r.ref ? `<span class="small">Concepto <b class="mono ref">${esc(r.ref)}</b></span>` : ''}${r.importe != null ? `<span class="small">Importe <b>${Number(r.importe).toLocaleString('es-ES', { maximumFractionDigits: 2 })} €</b></span>` : ''}<span class="small muted">Lo pidió el ${alFecha(dayKey(new Date(r.desde)))}</span></div>
-${r.hasta ? `<span class="small"><span class="tag">Renovación</span> Ahora tiene acceso hasta el ${alFecha(r.hasta)}</span>` : ''}
-<label class="small al-ed">Acceso hasta<input type="date" class="al-in" id="al-p-${i}" value="${r.hasta && r.hasta > alHoy() ? dayKey(new Date(keyToNum(r.hasta) * AL_DIA + S.al.dur * AL_DIA + AL_DIA / 2)) : alSuma(S.al.dur)}" min="${alHoy()}"></label>
-<label class="casilla small" style="margin:0"><input type="checkbox" id="al-g-${i}"><span>Sin cobro (gratis): no cuenta en lo cobrado</span></label>
-<div class="row wrap al-btns"><button class="btn ghost" data-act="alRechazar" data-i="${i}">Rechazar</button><button class="btn" data-act="alAprobar" data-i="${i}">Aprobar</button></div>
-</div>`;
-}
-VIEWS.alumnos = {
-  title: 'Panel',
-  tab: 'alumnos',
-  render() {
-    if (!S.al) { S.al = { cargando: true }; alCargar(); }
-    if (S.al.cargando && !S.al.filas) return '<p class="muted" style="margin:20px 0">Cargando alumnos…</p>';
-    if (S.al.err) return `<div class="panel" style="margin-top:16px"><p>${esc(S.al.err)}</p><button class="btn" data-act="alRecargar">Reintentar</button></div>`;
-    const yo = ((AUTH.user && AUTH.user.email) || '').toLowerCase();
-    const todas = S.al.filas.map((r, i) => Object.assign({ i }, r)).filter(r => (r.email || '').toLowerCase() !== yo || r.tipo === 'pendiente'); // tu propia cuenta no sale
-    // nombres repetidos en cuentas distintas
-    const porNombre = {};
-    todas.forEach(r => { const n = (r.nombre || '').trim().toLowerCase(); if (n) (porNombre[n] = porNombre[n] || new Set()).add((r.email || '').toLowerCase()); });
-    S.al.dup = new Set(Object.keys(porNombre).filter(n => porNombre[n].size > 1));
-    // buscador: nombre, correo o concepto (RAE-XXXX, con o sin guion)
-    const q = (S.al.q || '').trim().toLowerCase(), qs = q.replace(/[^a-z0-9]/g, '');
-    const F = !q ? todas : todas.filter(r => (r.nombre || '').toLowerCase().includes(q) || (r.email || '').toLowerCase().includes(q)
-      || (qs.length >= 3 && (r.ref || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(qs)));
-    const enCurso = (r, id) => String(r.curso || '').split(',').includes(id);
-    const vista = alVista(todas, enCurso);
-    const Fc = S.al.c ? F.filter(r => enCurso(r, S.al.c)) : F;
-    const pend = Fc.filter(r => r.tipo === 'pendiente');
-    const orden = (a, b) => (a.hasta || '9999') < (b.hasta || '9999') ? -1 : (a.hasta || '9999') > (b.hasta || '9999') ? 1 : 0;
-    const acc = Fc.filter(r => r.tipo !== 'pendiente');
-    const activos = acc.filter(r => !r.hasta || alQuedan(r.hasta) >= 0).sort(orden);
-    const caducados = acc.filter(r => r.hasta && alQuedan(r.hasta) < 0).sort((a, b) => -orden(a, b));
-    return `<div class="btnrow" style="margin:16px 0 0"><button class="btn ghost" data-act="go" data-v="control">‹ Centro de control</button></div>${vista}${alInvitarHtml()}
-<p class="small muted" style="margin:16px 0 4px">Cuando veas en tu banco una transferencia con el concepto de una solicitud (RAE-…), apruébala aquí. Cada acceso dura hasta la fecha que pongas: ese día deja de poder entrar y, si quiere seguir, vuelve a pedirlo desde la app.</p>
-<input type="search" class="al-in al-buscar" id="al-q" placeholder="Buscar por nombre, correo o concepto (RAE-…)" value="${esc(S.al.q || '')}" autocomplete="off">
-${q && !F.length ? '<p class="small muted">Nadie coincide con la búsqueda.</p>' : ''}
-<div class="label">Pendientes de aprobar${S.al.c ? ' · ' + esc(alSiglas(S.al.c)) : ''} <span class="muted">(${pend.length})</span></div>
-${pend.length ? pend.map(r => alPendiente(r, r.i)).join('') : '<p class="small muted">No hay solicitudes pendientes.</p>'}
-<div class="label">Con acceso <span class="muted">(${activos.length})</span></div>
-${activos.length ? activos.map(r => alFila(r, r.i)).join('') : '<p class="small muted">Nadie todavía.</p>'}
-${caducados.length ? `<div class="label">Acceso terminado <span class="muted">(${caducados.length})</span></div>${caducados.map(r => alFila(r, r.i)).join('')}` : ''}
-${alCobros()}
-${alFacturas()}
-${alResultados()}
-<div class="label">Duración de un acceso nuevo</div>
-<div class="panel"><div class="row wrap"><label class="small grow">Días desde que lo apruebas<input type="number" class="al-in" id="al-dur" min="1" max="3650" value="${esc(S.al.dur)}"></label><button class="btn ghost" data-act="alDur">Guardar</button></div>
-<p class="small muted" style="margin:8px 0 0">Es la fecha que sale propuesta al aprobar. Puedes cambiarla en cada alumno.</p></div>
-<p class="auth-alt" style="margin:18px 0"><button class="link" data-act="alRecargar">Actualizar la lista</button></p>`;
-  },
-};
-const alR = d => S.al.filas[+d.i];
-const alOk = (msg) => { toast(msg); alCargar(); };
-ACT.alRecargar = () => { S.al = null; rerender(); };
-ACT.alEditar = d => { S.al.ed = +d.i; rerender(); const x = document.getElementById('al-h'); if (x) x.focus(); };
-ACT.alCancelar = () => { S.al.ed = null; rerender(); };
-async function alHasta(r, h) {
-  const { error } = await AUTH.sb.rpc('admin_hasta', { tipo: r.tipo, clave: r.clave, curso: r.curso, h });
-  if (error) { toast('No se ha podido guardar'); return; }
-  alOk(h ? 'Acceso hasta el ' + alFecha(h) : 'Acceso sin fecha de fin');
-}
-ACT.alGuardar = d => { const h = (document.getElementById('al-h') || {}).value; if (!h) { toast('Elige una fecha'); return; } alHasta(alR(d), h); };
-ACT.alSinFin = d => alHasta(alR(d), null);
-ACT.alQuitar = d => {
-  const r = alR(d);
-  confirmBox({ title: 'Quitar el acceso', text: `${r.nombre || r.email} dejará de poder entrar en ${alSiglas(r.curso)} desde ahora. Su progreso se conserva por si vuelve.`, ok: 'Quitar acceso', danger: true }, async () => {
-    const { error } = await AUTH.sb.rpc('admin_quitar', { tipo: r.tipo, clave: r.clave, curso: r.curso });
-    if (error) { toast('No se ha podido quitar'); return; }
-    alOk('Acceso quitado');
-  });
-};
-ACT.alAprobar = async d => {
-  const r = alR(d), h = (document.getElementById('al-p-' + d.i) || {}).value || null;
-  const gratis = !!(document.getElementById('al-g-' + d.i) || {}).checked;
-  const { ok, data } = await AUTH.call({ action: 'resolver', token: r.clave, aprobar: true, hasta: h, gratis });
-  if (!ok) { toast(data.error || 'No se ha podido aprobar'); return; }
-  alOk(`Aprobado${data.hasta ? ' hasta el ' + data.hasta : ''}: le hemos avisado por correo`);
-};
-ACT.alRechazar = d => {
-  const r = alR(d);
-  confirmBox({ title: 'Rechazar la solicitud', text: `${r.nombre || r.email} no tendrá acceso a ${alSiglas(r.curso)}. No se le envía ningún correo.`, ok: 'Rechazar', danger: true }, async () => {
-    const { ok, data } = await AUTH.call({ action: 'resolver', token: r.clave, aprobar: false });
-    if (!ok) { toast(data.error || 'No se ha podido rechazar'); return; }
-    alOk('Solicitud rechazada');
-  });
-};
-ACT.alDur = async () => {
-  const n = parseInt((document.getElementById('al-dur') || {}).value, 10);
-  if (!(n >= 1 && n <= 3650)) { toast('Pon entre 1 y 3650 días'); return; }
-  const { data, error } = await AUTH.sb.rpc('admin_duracion', { dias: n });
-  if (error) { toast('No se ha podido guardar'); return; }
-  S.al.dur = data; toast(`Los accesos nuevos durarán ${data} días`); rerender();
-};
-/* buscador del panel: filtra mientras escribes sin perder el foco */
-document.addEventListener('input', e => {
-  if (e.target.id !== 'al-q' || !S.al) return;
-  S.al.q = e.target.value;
-  const pos = e.target.selectionStart;
-  rerender();
-  const x = document.getElementById('al-q');
-  if (x) { x.focus(); try { x.setSelectionRange(pos, pos); } catch (er) { /* */ } }
-});
-
-/* de un vistazo: una tarjeta por curso con lo pendiente, lo activo y lo cobrado este mes; al tocarla, filtra las listas */
-function alVista(todas, enCurso) {
-  const mes = dayKey().slice(0, 7), C = S.al.cobros || [];
-  const eur = v => Number(v).toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-  const cursos = (window.CURSOS_WEB || []).filter(c => c.estado === 'activo' || todas.some(r => enCurso(r, c.id)));
-  const tarj = cursos.map(c => {
-    const rs = todas.filter(r => enCurso(r, c.id));
-    const pend = rs.filter(r => r.tipo === 'pendiente').length;
-    const act = rs.filter(r => r.tipo !== 'pendiente' && (!r.hasta || alQuedan(r.hasta) >= 0));
-    const pronto = act.filter(r => r.hasta && alQuedan(r.hasta) <= 14).length;
-    const cobro = C.filter(r => r.mes === mes && String(r.curso).split(',').includes(c.id)).reduce((t, r) => t + Number(r.total), 0);
-    return `<button class="al-cur ${S.al.c === c.id ? 'on' : ''}" data-act="alCurso" data-k="${c.id}" aria-pressed="${S.al.c === c.id}"><span class="sig">${esc(c.siglas)}</span>
-<span class="cif">${pend ? `<span class="pend"><b class="pend">${pend}</b> por aprobar</span>` : '<span>Nada pendiente</span>'}</span>
-<span class="cif"><span><b>${act.length}</b> con acceso</span>${pronto ? `<span><b>${pronto}</b> acaban pronto</span>` : ''}</span>
-${S.al.cobros ? `<span class="cif"><span>Este mes <b>${eur(cobro)}</b></span></span>` : ''}</button>`;
-  }).join('');
-  return `<div class="label">De un vistazo${S.al.c ? ` <button class="link small" data-act="alCurso" data-k="">ver todos</button>` : ''}</div><div class="al-vista">${tarj}</div>`;
-}
-ACT.alCurso = d => { S.al.c = d.k && S.al.c !== d.k ? d.k : null; rerender(); };
-/* invitar: da acceso a un correo en un curso sin que pague (entra al crear su cuenta con ese correo) */
-function alInvitarHtml() {
-  const cursos = (window.CURSOS_WEB || []).filter(c => c.estado === 'activo');
-  return `<details class="panel" style="margin-top:12px"${S.al.inv ? ' open' : ''}><summary><b>Invitar a un curso</b> <span class="small muted">· acceso sin pagar</span></summary>
-<div class="stack" style="margin-top:10px">
-<label class="small">Correo<input type="email" class="al-in" id="al-ie" autocomplete="off" placeholder="alumno@correo.com"></label>
-<label class="small">Nombre<input type="text" class="al-in" id="al-in" autocomplete="off"></label>
-<label class="small">Curso<select class="al-in" id="al-ic">${cursos.map(c => `<option value="${c.id}" ${S.al.c === c.id ? 'selected' : ''}>${esc(c.siglas)} · ${esc(c.nombre)}</option>`).join('')}</select></label>
-<label class="small">Acceso hasta<input type="date" class="al-in" id="al-ih" value="${alSuma(S.al.dur || 180)}" min="${alHoy()}"></label>
-<button class="btn" data-act="alInvitar">Invitar</button>
-<p class="small muted" style="margin:0">Pásale el enlace <b>rumboalexamen.es</b>: al crear su cuenta con ese correo entra directamente en el curso. Sale en «Con acceso» como lista de alumnos.</p>
-</div></details>`;
-}
-ACT.alInvitar = async () => {
-  const v = id => ((document.getElementById(id) || {}).value || '').trim();
-  const email = v('al-ie').toLowerCase(), nombre = v('al-in'), curso = v('al-ic'), hasta = v('al-ih') || null;
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Pon un correo válido'); return; }
-  const { error } = await AUTH.sb.rpc('admin_invitar', { p_email: email, p_nombre: nombre, p_curso: curso, p_hasta: hasta });
-  if (error) { toast(error.code === 'PGRST202' ? 'Falta activar la función de invitar en la base de datos' : error.code === '22023' ? 'Correo o curso no válido' : 'No se ha podido invitar'); return; }
-  S.al.inv = false;
-  alOk(`Invitado a ${alSiglas(curso)}: ${email}`);
-};
-
-/* ===== Panel · Redes: lo que traen las redes y la práctica pública, hasta el cobro (solo administrador) =====
-   Datos: admin_redes() en Supabase. Las cifras de las publicaciones las sube la tarea del ordenador (repo rumbo-redes);
-   las llegadas y altas, los contadores anónimos de la web (origen_eventos y demo_eventos). */
-const RD_REDES = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook' };
-const rdNum = (m, ks) => { for (const k of ks) { const v = Number(m && m[k]); if (isFinite(v) && m[k] !== '' && m[k] != null) return v; } return null; };
-const rdVistas = m => rdNum(m, ['views', 'plays', 'video_views', 'impressions', 'reach']);
-const rdF = n => (n == null ? '–' : Number(n).toLocaleString('es-ES'));
-const rdSemana = s => new Date(s + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
-// vistas a las 24 h de publicar (la foto más cercana por debajo de 24 h y la siguiente)
-function rdA24(p) {
-  const h = (p.h || []).filter(x => x && x.m).sort((a, b) => a.horas - b.horas);
-  const antes = h.filter(x => x.horas <= 24).pop(), despues = h.find(x => x.horas >= 24);
-  if (!antes && !despues) return null;
-  if (!despues) return p.publicado && (Date.now() - Date.parse(p.publicado)) / 36e5 >= 24 && antes.horas >= 20 ? rdVistas(antes.m) : null;
-  if (!antes || despues.horas === antes.horas) return rdVistas(despues.m);
-  const a = rdVistas(antes.m), b = rdVistas(despues.m);
-  return a == null || b == null ? null : Math.round(a + (b - a) * (24 - antes.horas) / (despues.horas - antes.horas));
-}
-async function rdCargar() {
-  const { data, error } = await AUTH.sb.rpc('admin_redes');
-  S.rd = error ? { err: 'No se han podido cargar los datos: ' + error.message } : { d: data };
-  rerender();
-}
-ACT.rdRecargar = () => { S.rd = null; rerender(); };
-VIEWS.redes = {
-  title: 'Redes',
-  tab: 'alumnos',
-  render() {
-    if (!S.rd) { S.rd = { cargando: true }; rdCargar(); }
-    if (S.rd.cargando) return '<p class="muted" style="margin:20px 0">Cargando…</p>';
-    if (S.rd.err) return `<div class="panel" style="margin-top:16px"><p>${esc(S.rd.err)}</p><button class="btn" data-act="rdRecargar">Reintentar</button></div>`;
-    const d = S.rd.d || {}, sem = (d.embudo || []).slice(-8).reverse(), pubs = d.publicaciones || [];
-    const llegan = w => Object.values(w.llegan || {}).reduce((a, b) => a + b, 0);
-    const tot = k => sem.reduce((a, w) => a + (typeof k === 'function' ? k(w) : Number(w[k]) || 0), 0);
-    // seguidores: el último dato de cada red
-    const ult = {};
-    (d.perfil || []).forEach(p => { ult[p.red] = p; });
-    const seg = Object.keys(RD_REDES).map(r => { const x = ult[r]; const n = x && rdNum(x.d, ['followers', 'followers_count', 'subscriberCount', 'subscribers', 'fan_count', 'follower_count']); return `<li><span class="grow">${RD_REDES[r]}</span><b class="mono">${x ? rdF(n) : '–'}</b></li>`; }).join('');
-    // llegadas por red en las últimas 4 semanas
-    const porRed = {};
-    sem.slice(0, 4).forEach(w => Object.entries(w.llegan || {}).forEach(([k, v]) => { porRed[k] = (porRed[k] || 0) + v; }));
-    const filaSem = w => `<tr><td>${rdSemana(w.semana)}</td><td>${llegan(w)}</td><td>${w.practica_vista}</td><td>${w.practica_hecha}</td><td>${w.cuentas}</td><td>${w.altas_redes}</td><td>${w.altas_practica}</td><td>${w.solicitudes}</td><td>${w.cobros}</td><td>${rdF(w.ingresos)} €</td></tr>`;
-    const filaPub = p => {
-      const m = p.m || {}, f = p.publicado ? new Date(p.publicado).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '–';
-      return `<tr><td>${f}</td><td style="text-align:left">${RD_REDES[p.red] || esc(p.red)}</td><td style="text-align:left;font-family:inherit;max-width:240px">${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc((p.texto || '').slice(0, 70) || 'ver')}</a>` : esc((p.texto || '').slice(0, 70))}</td><td>${rdF(rdVistas(m))}</td><td>${rdF(rdA24(p))}</td><td>${rdF(rdNum(m, ['likes', 'like_count', 'reactions']))}</td><td>${rdF(rdNum(m, ['comments', 'comments_count', 'comment_count']))}</td><td>${rdF(rdNum(m, ['shares', 'share_count']))}</td><td>${rdF(rdNum(m, ['saves', 'saved', 'save_count']))}</td></tr>`;
-    };
-    return `<div class="row" style="margin:16px 0 4px;align-items:center"><h2 class="ctitle grow" style="margin:0">Redes y alumnos que llegan</h2><button class="btn ghost" data-act="rdRecargar">Actualizar</button></div>
-<p class="small muted" style="margin:0 0 12px">Cifras anónimas: nadie queda identificado. «Llegan» = entran en la app desde el enlace del perfil de una red (rumboalexamen.es/?desde=red-…).</p>
-<div class="label">Embudo, semana a semana</div>
-<div class="panel" style="overflow-x:auto"><table class="ut"><thead><tr><th>Semana</th><th>Llegan de redes</th><th>Ven la práctica</th><th>La hacen</th><th>Cuentas nuevas</th><th>…de redes</th><th>…de la práctica</th><th>Solicitudes</th><th>Cobros</th><th>Ingresos</th></tr></thead>
-<tbody>${sem.map(filaSem).join('')}<tr style="font-weight:700"><td>8 semanas</td><td>${tot(llegan)}</td><td>${tot('practica_vista')}</td><td>${tot('practica_hecha')}</td><td>${tot('cuentas')}</td><td>${tot('altas_redes')}</td><td>${tot('altas_practica')}</td><td>${tot('solicitudes')}</td><td>${tot('cobros')}</td><td>${rdF(tot('ingresos'))} €</td></tr></tbody></table></div>
-<div class="row wrap" style="gap:12px;align-items:stretch">
-<div class="panel grow" style="min-width:220px"><b>Llegan en 4 semanas</b><ul class="list" style="margin:6px 0 0">${Object.keys(RD_REDES).map(r => `<li><span class="grow">${RD_REDES[r]}</span><b class="mono">${porRed['red-' + r] || 0}</b></li>`).join('')}</ul></div>
-<div class="panel grow" style="min-width:220px"><b>Seguidores</b><ul class="list" style="margin:6px 0 0">${seg}</ul></div>
-</div>
-<div class="label">Publicaciones (las 40 últimas)</div>
-${pubs.length ? `<div class="panel" style="overflow-x:auto"><table class="ut"><thead><tr><th>Fecha</th><th style="text-align:left">Red</th><th style="text-align:left">Publicación</th><th>Vistas</th><th>A las 24 h</th><th>Me gusta</th><th>Coment.</th><th>Compart.</th><th>Guard.</th></tr></thead><tbody>${pubs.slice(0, 40).map(filaPub).join('')}</tbody></table></div>`
-  : '<p class="small muted">Todavía no hay publicaciones medidas. Aparecen cuando la tarea del ordenador (rumbo-redes) recoja las primeras cifras.</p>'}`;
-  },
-};
-
-/* ===== Panel · Centro de control (solo administrador): alumnos, altas y bajas, dinero, web, SEO, redes y uso =====
-   Datos: admin_control() en Supabase (más admin_redes() en la pestaña Redes). Se abre con rumboalexamen.es/?panel. */
-const CT_TABS = [['resumen', 'Resumen'], ['alumnos', 'Alumnos'], ['dinero', 'Dinero'], ['web', 'Web y SEO'], ['redes', 'Redes']];
-const CT_CAT = ['suscripciones', 'publicidad', 'dominio y web', 'material', 'gestoría e impuestos', 'otros'];
-const ctEur = (v, dec) => Number(v || 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 });
-const ctN = v => Number(v || 0).toLocaleString('es-ES');
-const ctMes = m => new Date(m + '-15T12:00:00').toLocaleDateString('es-ES', { month: 'short', year: '2-digit' });
-const ctDia = d => new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
-const ctSuma = o => Object.values(o || {}).reduce((a, b) => a + Number(b || 0), 0);
-// barras verticales sencillas (un solo color); vals [{k, v, t}] con t = texto del aviso al pasar
-function ctBarras(vals, alto = 110) {
-  if (!vals.length) return '<p class="small muted">Sin datos todavía.</p>';
-  const max = Math.max(1, ...vals.map(x => Number(x.v) || 0)), W = 600, an = W / vals.length, g = Math.min(4, an * .2);
-  const barras = vals.map((x, i) => { const h = Math.round((Number(x.v) || 0) / max * (alto - 4)); return `<rect x="${(i * an + g / 2).toFixed(1)}" y="${alto - h}" width="${(an - g).toFixed(1)}" height="${h}" rx="2" fill="var(--magenta)"><title>${esc(x.t || (x.k + ': ' + ctN(x.v)))}</title></rect>`; }).join('');
-  return `<svg viewBox="0 0 ${W} ${alto}" preserveAspectRatio="none" style="width:100%;height:${alto}px;display:block" role="img" aria-label="Gráfico">${barras}</svg>
-<div class="row small muted" style="justify-content:space-between;margin-top:4px"><span>${esc(vals[0].k)}</span><span>máx. ${ctN(max)}</span><span>${esc(vals[vals.length - 1].k)}</span></div>`;
-}
-// lista con barra horizontal proporcional
-function ctReparto(obj, nombres = {}) {
-  const e = Object.entries(obj || {}).filter(([, v]) => Number(v) > 0).sort((a, b) => b[1] - a[1]);
-  if (!e.length) return '<p class="small muted">Sin datos todavía.</p>';
-  const tot = e.reduce((a, [, v]) => a + Number(v), 0);
-  return `<ul class="list" style="margin:0">${e.map(([k, v]) => `<li style="display:block"><div class="row"><span class="grow">${esc(nombres[k] || k)}</span><b class="mono">${ctN(v)}</b><span class="small muted" style="width:44px;text-align:right">${Math.round(v / tot * 100)} %</span></div>
-<div style="height:4px;background:var(--magenta-soft);border-radius:2px;margin-top:4px"><div style="height:4px;width:${(v / tot * 100).toFixed(1)}%;background:var(--magenta);border-radius:2px"></div></div></li>`).join('')}</ul>`;
-}
-const CT_ORIG = { directo: 'Directo (escriben la web, favoritos, WhatsApp…)', practica: 'Práctica de las guías', 'otras webs': 'Otras webs', google: 'Google', bing: 'Bing', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook', whatsapp: 'WhatsApp', x: 'X (Twitter)' };
-const ctKpi = (n, t, sub) => `<div><b>${n}</b><span>${t}${sub ? `<br><span class="muted">${sub}</span>` : ''}</span></div>`;
-
-async function ctCargar() {
-  const { data, error } = await AUTH.sb.rpc('admin_control');
-  S.ct = Object.assign(S.ct || {}, error ? { err: error.code === 'PGRST202' ? 'Falta activar el centro de control en la base de datos.' : 'No se han podido cargar los datos: ' + error.message, d: null } : { d: data, err: null });
-  S.ct.cargando = false;
-  if (cur().v === 'control') rerender();
-}
-ACT.ctTab = d => { S.ct.tab = d.k; rerender(); };
-ACT.ctRecargar = () => { S.ct = { tab: (S.ct && S.ct.tab) || 'resumen' }; S.rd = null; rerender(); };
-ACT.ctGasto = async () => {
-  const v = id => ((document.getElementById(id) || {}).value || '').trim();
-  const importe = Number(v('ct-gi').replace(',', '.')), concepto = v('ct-gc');
-  if (!concepto) { toast('Pon el concepto'); return; }
-  if (!(importe >= 0) || v('ct-gi') === '') { toast('Pon el importe'); return; }
-  const fila = { fecha: v('ct-gf') || dayKey(), concepto, categoria: v('ct-gk') || 'otros', importe, mensual: !!(document.getElementById('ct-gm') || {}).checked };
-  const { error } = await AUTH.sb.from('gastos').insert(fila);
-  if (error) { toast('No se ha podido guardar el gasto'); return; }
-  toast('Gasto apuntado'); S.ct.cargando = true; ctCargar();
-};
-ACT.ctBorrar = async d => {
-  const id = Number(d.id);
-  if (S.ct.borrar !== id) { S.ct.borrar = id; rerender(); return; } // segundo toque para confirmar
-  const { error } = await AUTH.sb.from('gastos').delete().eq('id', id);
-  S.ct.borrar = null;
-  if (error) { toast('No se ha podido borrar'); rerender(); return; }
-  toast('Gasto borrado'); ctCargar();
-};
-ACT.ctFin = async d => { // da por terminado un gasto mensual este mes
-  const { error } = await AUTH.sb.from('gastos').update({ hasta: dayKey() }).eq('id', Number(d.id));
-  if (error) { toast('No se ha podido cambiar'); return; }
-  toast('Dejará de contar desde el mes que viene'); ctCargar();
-};
-
-function ctResumen(d) {
-  const a = d.ahora || {}, m = (d.meses || []).slice(-1)[0] || {}, res = Number(m.ingresos) - Number(m.gastos) - Number(m.ia_eur);
-  const v30 = (d.visitas_dia || []).slice(-30), sem = (d.semanas || []).slice(-1)[0] || {};
-  const avisos = [];
-  if (a.pendientes) avisos.push(`<b>${a.pendientes}</b> ${a.pendientes === 1 ? 'solicitud espera' : 'solicitudes esperan'} tu aprobación. <button class="link" data-act="go" data-v="alumnos">Ir a aprobar ›</button>`);
-  if (a.caducan_14) avisos.push(`<b>${a.caducan_14}</b> ${a.caducan_14 === 1 ? 'acceso acaba' : 'accesos acaban'} en los próximos 14 días (les llega un recordatorio para renovar).`);
-  if (!(d.seo_dia || []).length) avisos.push('El SEO aún no se actualiza solo: falta el permiso de lectura de Google (te lo explica Claude).');
-  return `${avisos.length ? `<div class="panel" style="border-color:var(--gold)">${avisos.map(x => `<p class="small" style="margin:4px 0">${x}</p>`).join('')}</div>` : ''}
-<div class="kpis">${ctKpi(ctN(a.con_acceso), 'alumnos con acceso')}${ctKpi(ctN(a.cuentas), 'cuentas creadas')}${ctKpi(ctN(a.estudian_7), 'han estudiado esta semana')}
-${ctKpi(ctEur(m.ingresos), 'ingresos este mes')}${ctKpi(ctEur(res), 'resultado este mes', 'ingresos − gastos − IA')}${ctKpi(ctN(a.visitas_hoy), 'visitas hoy')}</div>
-<div class="label">Esta semana</div>
-<div class="kpis">${ctKpi(ctN(sem.cuentas), 'cuentas nuevas')}${ctKpi(ctN(sem.altas), 'altas (accesos nuevos)')}${ctKpi(ctN(sem.bajas), 'bajas (acaban sin renovar)')}</div>
-<div class="label">Visitas a la web, últimos 30 días</div>
-<div class="panel">${ctBarras(v30.map(x => ({ k: ctDia(x.dia), v: x.n, t: `${ctDia(x.dia)}: ${ctN(x.n)} visitas` })))}</div>
-<div class="row wrap" style="gap:12px;align-items:stretch">
-<div class="panel grow" style="min-width:220px"><b>De dónde vienen</b> <span class="small muted">· 28 días</span><div style="margin-top:8px">${ctReparto(Object.fromEntries(Object.entries(d.visitas_origen || {}).filter(([k]) => k !== 'interno')), CT_ORIG)}</div></div>
-<div class="panel grow" style="min-width:220px"><b>Alumnos con acceso por curso</b><div style="margin-top:8px">${ctReparto(a.por_curso, Object.fromEntries((window.CURSOS_WEB || []).map(c => [c.id, c.siglas + ' · ' + c.nombre])))}</div></div>
-</div>`;
-}
-
-function ctAlumnos(d) {
-  const a = d.ahora || {}, sem = (d.semanas || []).slice(-12).reverse();
-  const pct = a.respuestas ? Math.round(a.aciertos / a.respuestas * 100) : 0;
-  return `<div class="kpis">${ctKpi(ctN(a.con_acceso), 'con acceso')}${ctKpi(ctN(a.pendientes), 'por aprobar')}${ctKpi(ctN(a.caducan_14), 'acaban en 14 días')}</div>
-<div class="row" style="gap:8px"><button class="btn" data-act="go" data-v="alumnos">Alumnos y solicitudes ›</button></div>
-<div class="label">Semana a semana</div>
-<div class="panel" style="overflow-x:auto"><table class="ut"><thead><tr><th>Semana</th><th>Cuentas nuevas</th><th>Solicitudes</th><th>Rechazadas</th><th>Altas</th><th>Bajas</th><th>Con acceso</th></tr></thead>
-<tbody>${sem.map(w => `<tr><td>${ctDia(w.semana)}</td><td>${w.cuentas}</td><td>${w.solicitudes}</td><td>${w.rechazadas}</td><td>${w.altas}</td><td>${w.bajas}</td><td>${w.activos}</td></tr>`).join('')}</tbody></table>
-<p class="small muted" style="margin:8px 0 0">Altas = accesos nuevos a un curso (pagados, gratis o invitados). Bajas = accesos que terminaron esa semana sin renovar.</p></div>
-<div class="label">Cómo estudian</div>
-<div class="kpis">${ctKpi(ctN(a.estudian_7), 'estudiaron en 7 días')}${ctKpi(ctN(a.estudian_30), 'estudiaron en 30 días')}${ctKpi(pct + ' %', 'de aciertos', ctN(a.respuestas) + ' respuestas')}</div>
-<div class="kpis">${ctKpi(ctN(a.simulacros), 'simulacros hechos')}${ctKpi(ctN(sem[0] && sem[0].preguntas_ia), 'preguntas al asistente', 'esta semana')}${ctKpi(ctN(ctSuma(Object.fromEntries((d.semanas || []).map(w => [w.semana, w.preguntas_ia])))), 'preguntas al asistente', '16 semanas')}</div>`;
-}
-
-function ctDinero(d) {
-  const meses = (d.meses || []).slice().reverse(), anio = String(d.hoy || '').slice(0, 4);
-  const delAnio = (d.meses || []).filter(m => m.mes.startsWith(anio));
-  const t = k => delAnio.reduce((s, m) => s + Number(m[k] || 0), 0), resA = t('ingresos') - t('gastos') - t('ia_eur');
-  const fila = m => { const r = Number(m.ingresos) - Number(m.gastos) - Number(m.ia_eur); return `<tr><td>${ctMes(m.mes)}</td><td>${ctEur(m.ingresos)}</td><td>${m.cobros}</td><td>${ctEur(m.gastos)}</td><td>${ctEur(m.ia_eur, 1)}</td><td style="color:${r < 0 ? 'var(--bad)' : 'var(--ok)'};font-weight:700">${ctEur(r)}</td></tr>`; };
-  const gastos = d.gastos || [];
-  return `<div class="kpis">${ctKpi(ctEur(t('ingresos')), 'ingresos ' + anio)}${ctKpi(ctEur(t('gastos') + t('ia_eur')), 'gastos ' + anio, 'con la IA')}${ctKpi(ctEur(resA), 'resultado ' + anio)}</div>
-<div class="label">Mes a mes</div>
-<div class="panel" style="overflow-x:auto"><table class="ut"><thead><tr><th>Mes</th><th>Ingresos</th><th>Cobros</th><th>Gastos</th><th>IA (aprox.)</th><th>Resultado</th></tr></thead><tbody>${meses.map(fila).join('')}</tbody></table>
-<p class="small muted" style="margin:8px 0 0">Ingresos = cobros apuntados al aprobar solicitudes. IA = coste aproximado del asistente (en dólares, pasado a euros a ${String(d.cambio_usd_eur).replace('.', ',')}). Es un control interno: no sustituye a la contabilidad oficial ni a los libros de Hacienda.</p></div>
-<div class="label">Apuntar un gasto</div>
-<div class="panel"><div class="row wrap" style="gap:8px;align-items:flex-end">
-<label class="small grow" style="min-width:180px">Concepto<input class="al-in" style="width:100%;max-width:none;box-sizing:border-box;display:block" id="ct-gc" maxlength="120" placeholder="Upload-Post, dominio, anuncio…"></label>
-<label class="small" style="width:110px">Importe (€)<input class="al-in" style="width:100%;max-width:none;box-sizing:border-box;display:block" id="ct-gi" inputmode="decimal" placeholder="0,00"></label>
-<label class="small" style="width:150px">Fecha<input type="date" class="al-in" style="width:100%;max-width:none;box-sizing:border-box;display:block" id="ct-gf" value="${dayKey()}"></label>
-<label class="small" style="width:170px">Tipo<select class="al-in" style="width:100%;max-width:none;box-sizing:border-box;display:block" id="ct-gk">${CT_CAT.map(c => `<option>${c}</option>`).join('')}</select></label></div>
-<label class="casilla small" style="margin:8px 0"><input type="checkbox" id="ct-gm"><span>Se repite cada mes (suscripción)</span></label>
-<button class="btn" data-act="ctGasto">Apuntar gasto</button></div>
-<div class="label">Gastos apuntados</div>
-${gastos.length ? `<div class="panel" style="overflow-x:auto"><table class="ut"><thead><tr><th>Fecha</th><th style="text-align:left">Concepto</th><th style="text-align:left">Tipo</th><th>Importe</th><th></th></tr></thead><tbody>
-${gastos.map(g => `<tr><td>${ctDia(g.fecha)}</td><td style="text-align:left;font-family:inherit">${esc(g.concepto)}${g.mensual ? ` <span class="tag">${g.hasta ? 'mensual hasta ' + ctMes(g.hasta.slice(0, 7)) : 'cada mes'}</span>` : ''}</td><td style="text-align:left;font-family:inherit">${esc(g.categoria)}</td><td>${ctEur(g.importe, 1)}</td>
-<td style="white-space:nowrap">${g.mensual && !g.hasta ? `<button class="link small" data-act="ctFin" data-id="${g.id}">Terminar</button> ` : ''}<button class="link small" data-act="ctBorrar" data-id="${g.id}" style="color:var(--bad)">${S.ct.borrar === g.id ? '¿Seguro? Toca otra vez' : 'Borrar'}</button></td></tr>`).join('')}</tbody></table></div>`
-  : '<p class="small muted">Aún no has apuntado gastos. Empieza por las suscripciones (Upload-Post, dominio…) marcando «Se repite cada mes».</p>'}`;
-}
-
-function ctWeb(d) {
-  const v = d.visitas_dia || [], v28 = v.filter(x => x.dia > new Date(Date.now() - 28 * 864e5).toISOString().slice(0, 10));
-  const tot28 = v28.reduce((s, x) => s + Number(x.n), 0);
-  const seo = d.seo_dia || [], s28 = seo.slice(-28), top = d.seo_top || [];
-  const cl = s28.reduce((s, x) => s + x.clics, 0), im = s28.reduce((s, x) => s + x.impresiones, 0);
-  const pos = im ? s28.reduce((s, x) => s + Number(x.posicion || 0) * x.impresiones, 0) / im : 0;
-  const PAG = Object.assign({ app: 'La app (rumboalexamen.es)' }, Object.fromEntries((window.CURSOS_WEB || []).map(c => [c.id, 'Guía ' + c.siglas])));
-  const tabla = (tipo, titulo) => { const f = top.filter(x => x.tipo === tipo).slice(0, 25); return f.length ? `<div class="panel" style="overflow-x:auto"><table class="ut"><thead><tr><th style="text-align:left">${titulo}</th><th>Clics</th><th>Apariciones</th><th>Posición</th></tr></thead><tbody>
-${f.map(x => `<tr><td style="text-align:left;font-family:inherit">${esc(x.clave)}</td><td>${x.clics}</td><td>${x.impresiones}</td><td>${Number(x.posicion).toFixed(1).replace('.', ',')}</td></tr>`).join('')}</tbody></table></div>` : ''; };
-  return `<div class="kpis">${ctKpi(ctN(tot28), 'visitas en 28 días')}${ctKpi(ctN(Math.round(tot28 / 28)), 'visitas al día', 'de media')}${ctKpi(ctN((d.ahora || {}).visitas_hoy), 'visitas hoy')}</div>
-<div class="label">Visitas por día (90 días)</div>
-<div class="panel">${ctBarras(v.map(x => ({ k: ctDia(x.dia), v: x.n, t: `${ctDia(x.dia)}: ${ctN(x.n)} visitas` })))}
-<p class="small muted" style="margin:8px 0 0">Contador propio, anónimo y sin cookies: cada vez que alguien abre la app o una guía. No cuenta los saltos de una página a otra de la propia web.</p></div>
-<div class="row wrap" style="gap:12px;align-items:stretch">
-<div class="panel grow" style="min-width:220px"><b>De dónde vienen</b> <span class="small muted">· 28 días</span><div style="margin-top:8px">${ctReparto(Object.fromEntries(Object.entries(d.visitas_origen || {}).filter(([k]) => k !== 'interno')), CT_ORIG)}</div></div>
-<div class="panel grow" style="min-width:220px"><b>Qué abren</b><div style="margin-top:8px">${ctReparto(Object.fromEntries(Object.entries(d.visitas_pagina || {}).filter(([k]) => !k.startsWith('prueba'))), PAG)}</div>
-<b style="display:block;margin-top:14px">Con qué</b><div style="margin-top:8px">${ctReparto(d.visitas_disp, { movil: 'Móvil', tableta: 'Tableta', ordenador: 'Ordenador' })}</div></div>
-</div>
-<div class="label">Google (Search Console)</div>
-${seo.length ? `<div class="kpis">${ctKpi(ctN(cl), 'clics desde Google', '28 días')}${ctKpi(ctN(im), 'veces que apareció', '28 días')}${ctKpi(pos ? pos.toFixed(1).replace('.', ',') : '–', 'posición media', '1 = el primero')}</div>
-<div class="panel"><b class="small">Veces que apareció en Google por día</b>${ctBarras(seo.map(x => ({ k: ctDia(x.dia), v: x.impresiones, t: `${ctDia(x.dia)}: ${x.impresiones} apariciones, ${x.clics} clics, posición ${Number(x.posicion || 0).toFixed(0)}` })))}
-<p class="small muted" style="margin:8px 0 0">Google da los datos con 2 o 3 días de retraso. ${top[0] && top[0].hasta ? `Búsquedas y páginas: del ${ctDia(top[0].desde)} al ${ctDia(top[0].hasta)}.` : ''}</p></div>
-${tabla('consulta', 'Qué buscaban')}${tabla('pagina', 'Página')}`
-  : '<p class="small muted">Sin datos de Google todavía.</p>'}`;
-}
-
-VIEWS.control = {
-  title: 'Centro de control',
-  tab: 'alumnos',
-  render() {
-    if (!S.ct) S.ct = { tab: 'resumen' };
-    if (!S.ct.d && !S.ct.err && !S.ct.cargando) { S.ct.cargando = true; ctCargar(); }
-    const tabs = `<div class="row wrap" role="tablist" style="gap:6px;margin:16px 0 4px">${CT_TABS.map(([k, t]) => `<button class="btn ${S.ct.tab === k ? '' : 'ghost'}" role="tab" aria-selected="${S.ct.tab === k}" data-act="ctTab" data-k="${k}" style="padding:6px 12px">${t}</button>`).join('')}
-<button class="btn ghost" data-act="ctRecargar" style="padding:6px 12px;margin-left:auto" aria-label="Actualizar">↻</button></div>`;
-    const pend = window.AL_PEND ? `<button class="btn" data-act="go" data-v="alumnos" style="margin-top:12px">${window.AL_PEND} por aprobar ›</button>` : `<button class="btn ghost" data-act="go" data-v="alumnos" style="margin-top:12px">Alumnos y solicitudes ›</button>`;
-    if (S.ct.tab === 'redes') return pend + tabs + VIEWS.redes.render();
-    if (S.ct.err) return pend + tabs + `<div class="panel" style="margin-top:16px"><p>${esc(S.ct.err)}</p><button class="btn" data-act="ctRecargar">Reintentar</button></div>`;
-    if (!S.ct.d) return pend + tabs + '<p class="muted" style="margin:20px 0">Cargando…</p>';
-    const d = S.ct.d;
-    return pend + tabs + ({ resumen: ctResumen, alumnos: ctAlumnos, dinero: ctDinero, web: ctWeb }[S.ct.tab] || ctResumen)(d);
-  },
-};
-
 /* ===== Cuentas (solo versión web): registro con verificación del correo y progreso en la nube ===== */
 const plazoTxt = d => (d % 365 === 0 ? (d === 365 ? '1 año' : `${d / 365} años`) : d % 30 === 0 ? `${d / 30} meses` : `${d} días`);
 function borrarLocal() { try { Object.keys(localStorage).filter(k => /^rumbo-[a-z]+-v1$/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* sin almacenamiento */ } }
@@ -8712,24 +8213,15 @@ const AUTH = {
     this.esAdmin();
     return true;
   },
-  /* administrador: botón «Alumnos» en Tus cursos; rumboalexamen.es/?panel abre el centro de control */
+  /* administrador (solo para «Ver como»): el panel de administración está fuera de la app, en observatorio-rumbo */
   admin: false,
   async esAdmin() {
     try {
       const { data, error } = await this.sb.rpc('es_admin');
       this.admin = !error && data === true;
     } catch (e) { this.admin = false; }
-    const q = new URLSearchParams(location.search);
-    if (q.has('panel')) {
-      try { history.replaceState(null, '', location.pathname); } catch (e) { /* sin historial */ }
-      if (this.admin) go('control');
-    } else if (this.admin && ['cursos', 'home', 'temario', 'claves', 'tests', 'info'].includes(cur().v)) rerender();
-    // pestaña «Panel»: cuántas solicitudes esperan
-    if (this.admin) this.sb.rpc('admin_alumnos').then(({ data }) => {
-      window.AL_PEND = (data || []).filter(r => r.tipo === 'pendiente').length;
-      const b = document.querySelector('#tabs [data-v="alumnos"]');
-      if (b && window.AL_PEND && !b.querySelector('.tabbadge')) b.insertAdjacentHTML('beforeend', `<span class="tabbadge">${window.AL_PEND}</span>`);
-    }, () => {});
+    if (new URLSearchParams(location.search).has('panel')) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* sin historial */ } }
+    if (this.admin && ['cursos', 'home', 'temario', 'tests'].includes(cur().v)) rerender();
   },
   /* fechas de fin de los accesos de la cuenta: {curso: 'AAAA-MM-DD'} (solo los que tienen fecha) */
   fines: {},
@@ -8909,7 +8401,7 @@ ${aPagar.map(s => `<dt>Concepto${una ? '' : ' ' + esc(sig(s.curso))}</dt><dd><sp
     const est = { pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada' }[s.estado] || s.estado;
     const btns = s.estado === 'pendiente'
       ? '<div class="btnrow"><button class="btn ghost" data-auth-do="rechazar">Rechazar</button><button class="btn" data-auth-do="aprobar">Aprobar</button></div>'
-      : s.estado === 'aprobada' ? `<p class="small muted">Ya tiene acceso${s.hasta ? ' hasta el <b>' + esc(s.hasta) + '</b>' : ''}: le hemos enviado un correo para avisarle. La fecha se cambia en el <a href="/?panel">panel de alumnos</a>.</p>`
+      : s.estado === 'aprobada' ? `<p class="small muted">Ya tiene acceso${s.hasta ? ' hasta el <b>' + esc(s.hasta) + '</b>' : ''}: le hemos enviado un correo para avisarle.</p>`
       + '<div class="btnrow"><button class="btn ghost" data-auth-do="rechazar">Quitarle el acceso</button></div>'
       : '<div class="btnrow"><button class="btn" data-auth-do="aprobar">Aprobar</button></div>';
     this.paint('Solicitud de curso', `<dl class="dl"><dt>Nombre</dt><dd>${esc(s.nombre || '')}</dd><dt>Correo</dt><dd>${esc(s.email || '')}</dd><dt>Curso</dt><dd>${esc(s.siglas)}</dd>${s.ref ? `<dt>Concepto</dt><dd class="mono">${esc(s.ref)}</dd>` : ''}<dt>Pedido el</dt><dd>${esc(new Date(s.creada).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' }))}</dd><dt>Estado</dt><dd>${est}</dd></dl>${btns}`);
