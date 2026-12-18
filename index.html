@@ -4893,7 +4893,7 @@ const boeUrl = (id, kind) => (/^https:/.test(id) ? id : `https://www.boe.es/busc
 const ext = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
 
 VIEWS.home = {
-  title: () => CURSO.app,
+  title: () => (window.CURSOS_WEB ? 'Rumbo al examen' : CURSO.app), // en la web, un solo nombre; el curso va en la etiqueta de al lado
   render() {
     const passed = TOPICS.filter(t => topicPassed(t.id)).length;
     const nt = nextTopic(), st = streak(), ne = notaEstimada();
