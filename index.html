@@ -952,6 +952,17 @@ html,body{touch-action:manipulation}
 @media (max-width:899px){
   input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}
 }
+/* figuras con barras: las barras y los botones justo debajo del dibujo, y las explicaciones después,
+   para que en el móvil se vea el dibujo mientras se mueven las barras */
+.viz:has(.vz-sl){display:flex;flex-direction:column}
+.viz:has(.vz-sl)>*{order:3}
+.viz:has(.vz-sl)>.vz-tit,.viz:has(.vz-sl)>.vzsel{order:0}
+.viz:has(.vz-sl)>svg,.viz:has(.vz-sl)>.vz-buque{order:1}
+.viz:has(.vz-sl)>.vz-sl{order:2}
+.viz:has(.vz-sl)>.vzbar{order:3}
+.viz:has(.vz-sl)>.vz-def,.viz:has(.vz-sl)>.vz-lee,.viz:has(.vz-sl)>figcaption,.viz:has(.vz-sl)>p{order:4}
+.viz:has(.vz-sl)>.vz-sl{margin-top:8px}
+@media (max-width:760px){.vz-sl input{min-height:36px}}
 
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
@@ -4464,7 +4475,8 @@ VIZ.esfera = {
       g += pt(gam, '#FF5D73', '♈ Aries', 6, -4, 'aries') + pt(ES.mul(gam, -1), '#FF5D73', '♎ Libra', 6, -4, 'libra') + pt(P, '#FFFFFF', 'Pn', 6, -4, 'pn') + card();
       lee = `En amarillo, la <b>eclíptica</b>: el camino aparente del Sol en el año, inclinado unos <b>23° 27′</b> respecto al ecuador (azul). Se cortan en el <b>punto de Aries</b> (equinoccio de primavera, el Sol pasa al hemisferio N) y en el de <b>Libra</b> (equinoccio de otoño). El máximo alejamiento, 23° 27′ N y S, son los solsticios.`;
     }
-    g += `<text x="10" y="18" font-size="10" font-weight="800" fill="#9FB3C8">l = ${st.lat}° N · d = ${st.dec}° · h = ${k === 'meridiana' ? 0 : st.H}°</text><text x="10" y="32" font-size="10" fill="#9FB3C8">a = ${g1(alt)}° · Z = ${Math.round(Az)}°</text>`;
+    if (k === 'puntos' || k === 'polar' || k === 'ecliptica') g += `<text x="10" y="18" font-size="10" font-weight="800" fill="#9FB3C8">l = ${st.lat}° N</text>`; // sin astro: solo la latitud
+    else g += `<text x="10" y="18" font-size="10" font-weight="800" fill="#9FB3C8">l = ${st.lat}° N · d = ${st.dec}°${k === 'diurno' ? '' : ` · h = ${k === 'meridiana' ? 0 : st.H}°`}</text>${k === 'diurno' ? '' : `<text x="10" y="32" font-size="10" fill="#9FB3C8">a = ${g1(alt)}° · Z = ${Math.round(Az)}°</text>`}`;
     // zonas para tocar, encima de todo: primero lo de detrás, luego lo de delante y los puntos
     // las líneas largas debajo y las cortas encima, para que un arco corto sobre otro largo se pueda tocar
     const hz = a => a.sort((x, y) => y.l - x.l).map(x => x.h).join('');
@@ -4477,7 +4489,7 @@ VIZ.esfera = {
     const sl = (n, lab, min, max, v) => `<label class="vz-sl">${lab} <input type="range" min="${min}" max="${max}" step="1" value="${v}" data-vzi="${n}"> ${v}°</label>`;
     return `<svg viewBox="0 0 360 250" class="vz-scene vz-esf" role="img" aria-label="Esfera celeste">${g}</svg>${ficha}<div class="vz-lee">${lee}</div>
 ${modos.length > 1 ? `<div class="vzbar">${modos.map(m => vzBtn('k', ES_MODOS[m], m === k, `data-k="${m}"`)).join('')}</div>` : ''}
-${sl('lat', 'Latitud', 0, 70, st.lat)}${k !== 'polar' ? sl('dec', 'Declinación', -60, 60, st.dec) : ''}${k !== 'meridiana' && k !== 'polar' && k !== 'diurno' ? sl('H', k === 'ecliptica' ? 'Girar' : 'Horario', 0, 359, st.H) : ''}`;
+${sl('lat', 'Latitud', 0, 70, st.lat)}${k !== 'polar' && k !== 'puntos' && k !== 'ecliptica' ? sl('dec', 'Declinación', -60, 60, st.dec) : ''}${k !== 'meridiana' && k !== 'polar' && k !== 'diurno' && k !== 'puntos' ? sl('H', k === 'ecliptica' ? 'Girar' : 'Horario', 0, 359, st.H) : ''}`;
   },
   act(st, d) {
     if (d.vz === 'k') st.k = d.k;
