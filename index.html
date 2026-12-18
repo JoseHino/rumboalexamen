@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Rumbo al examen · App para estudiar exámenes náuticos</title>
 <meta name="description" content="App de estudio no oficial de los exámenes náuticos de recreo: PNB, PER, Patrón de Yate, Capitán de Yate y PPER. Temario, preguntas oficiales de examen de cada comunidad con su plantilla y simulacros.">
 <link rel="canonical" href="https://rumboalexamen.es/">
@@ -946,6 +946,12 @@ main:has(> .guia):has(> .hoy)>.guia,main:has(> .guia):has(> .hoy)>.hoy{grid-colu
 .ini-card .logbook .v{font-size:22px;white-space:nowrap}
 .tsec button{white-space:nowrap;font-size:13.5px;padding:8px 4px}
 .stage .s+b,.stage .grow>.s:first-child{display:block}
+/* como una app (18/12/2026): la página no se amplía con dos dedos ni con doble toque; los campos con letra de 16 px
+   para que el iPhone no haga zoom solo al escribir en ellos */
+html,body{touch-action:manipulation}
+@media (max-width:899px){
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}
+}
 
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
@@ -8763,6 +8769,9 @@ ACT.logout = () => confirmBox({ title: 'Cerrar sesión', text: 'Tu progreso qued
 })();
 
 /* ===== Arranque ===== */
+// como una app: sin zoom de la página con dos dedos. Android lo respeta con user-scalable=no; Safari del iPhone no,
+// así que se frenan sus gestos. El doble toque lo quita touch-action en style.css. La carta tiene su propio zoom.
+['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 document.addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector('.modal')) return;
   if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
