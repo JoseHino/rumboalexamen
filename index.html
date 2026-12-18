@@ -1668,9 +1668,12 @@ function buqueEscena(B, a, dia, arr, solo) {
   const s = Math.sin(vzRad(a)), c = Math.cos(vzRad(a));
   const sx = (xf, lat) => cx + (0.5 - xf) * L * s - (lat || 0) * Wd * c;
   const deck = sea - 13, ys = h => sea - h * u;
-  const cielo = dia ? '#CFE5F5' : '#07131F', mar = dia ? '#5D9FD0' : '#0A2236';
   const fc = dia ? '#F1F3F6' : '#12263A', sc = dia ? '#39424C' : '#25425E';
-  let g = `<rect width="${W}" height="${sea}" fill="${cielo}"/><rect y="${sea}" width="${W}" height="${H - sea}" fill="${mar}"/>`;
+  const HC = { motor: '#1F3B57', grande: '#2A3440', lancha: '#F4F6F8', remolcador: '#A8261D', pesca: '#1E5BC6', vela: '#F4F6F8' };
+  const hc = dia ? HC[B.casco] || fc : '#0E2032', oscuro = ['motor', 'grande', 'remolcador', 'pesca'].includes(B.casco);
+  const sid = 'bq' + (++vzId);
+  let g = dia ? cielo(W, sea, sid) + aguaFondo(W, H, sea, sid) + brillos(W, sea) : `<defs><linearGradient id="${sid}n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#030A12"/><stop offset="1" stop-color="#0B1E30"/></linearGradient></defs><rect width="${W}" height="${sea}" fill="url(#${sid}n)"/><rect y="${sea}" width="${W}" height="${H - sea}" fill="#081A2A"/>`;
+  if (dia) g += `<defs><linearGradient id="${sid}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D6DEE6"/></linearGradient><linearGradient id="${sid}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs>`;
   if (!dia) g += `<circle cx="300" cy="30" r="1" fill="#fff" opacity=".6"/><circle cx="40" cy="22" r="1" fill="#fff" opacity=".5"/><circle cx="250" cy="58" r=".8" fill="#fff" opacity=".4"/><circle cx="90" cy="48" r=".8" fill="#fff" opacity=".5"/>`;
   // casco
   const lado = Math.abs(s) > 0.28, bx = sx(0, 0), stx = sx(1, 0);
@@ -1690,18 +1693,37 @@ function buqueEscena(B, a, dia, arr, solo) {
     const dir = Math.sign(stx - bx), ax = Math.abs(s);
     const largo = B.casco === 'lancha' ? .75 : B.casco === 'grande' ? 1.08 : 1;
     const bx2 = cx + (bx - cx) * largo, st2 = cx + (stx - cx) * largo;
-    g += `<path d="M${vzR(bx2)} ${deck - 3}L${vzR(st2)} ${deck}L${vzR(st2 - dir * 3)} ${sea + 3}L${vzR(bx2 + dir * 26 * ax)} ${sea + 3}Z" fill="${fc}" stroke="${sc}" stroke-width="1.2"/>`;
+    // casco con arrufo (la proa más alta), roda lanzada y popa de espejo
+    const casco = `M${vzR(bx2)} ${deck - 6}Q${vzR((bx2 + st2) / 2)} ${deck + 1} ${vzR(st2)} ${deck - 1}L${vzR(st2 - dir * 2)} ${sea + 3}L${vzR(bx2 + dir * 26 * ax)} ${sea + 3}Z`;
+    g += `<path d="${casco}" fill="${hc}" stroke="${sc}" stroke-width="1.1"/>`;
+    if (dia) {
+      g += `<path d="${casco}" fill="url(#${sid}h)"/>`;
+      g += `<path d="M${vzR(bx2 + dir * 24 * ax)} ${sea - 1.5}L${vzR(st2 - dir * 2)} ${sea - 1.5}" stroke="${oscuro ? '#C0392B' : '#1E3A5F'}" stroke-width="2"/>`; // franja de flotación
+      g += `<path d="M${vzR(bx2)} ${deck - 6}Q${vzR((bx2 + st2) / 2)} ${deck + 1} ${vzR(st2)} ${deck - 1}" stroke="${oscuro ? '#E9EEF2' : '#9AA5B1'}" stroke-width="1" fill="none" opacity=".8"/>`; // regala
+      if (B.casco === 'remolcador') for (let i = 0; i < 5; i++) { const fx = bx2 + (st2 - bx2) * (.15 + i * .17); g += `<ellipse cx="${vzR(fx)}" cy="${deck + 3}" rx="${vzR(3 * ax + 1.2)}" ry="3" fill="#1E2328"/>`; } // neumáticos de defensa
+    }
     const sup = { motor: [.28, .6, 3.6], grande: [.68, .9, 4.4], lancha: [.4, .7, 2.6], remolcador: [.2, .55, 3.8], pesca: [.15, .45, 3.4] }[B.casco];
-    if (sup) { const x1 = cx + (sx(sup[0], 0) - cx) * largo, x2 = cx + (sx(sup[1], 0) - cx) * largo; g += `<rect x="${vzR(Math.min(x1, x2))}" y="${vzR(ys(sup[2]))}" width="${vzR(Math.abs(x2 - x1))}" height="${vzR(deck - ys(sup[2]))}" fill="${fc}" stroke="${sc}" stroke-width="1.2"/>`; }
+    if (sup) {
+      const x1 = cx + (sx(sup[0], 0) - cx) * largo, x2 = cx + (sx(sup[1], 0) - cx) * largo, xa = Math.min(x1, x2), wa = Math.abs(x2 - x1), yt = ys(sup[2]);
+      g += `<rect x="${vzR(xa)}" y="${vzR(yt)}" width="${vzR(wa)}" height="${vzR(deck - yt)}" rx="1.5" fill="${dia ? `url(#${sid}s)` : fc}" stroke="${sc}" stroke-width="1.1"/>`;
+      if (dia) {
+        const nv = Math.max(2, Math.round(wa / 9)); for (let i = 0; i < nv; i++) g += `<rect x="${vzR(xa + 2 + i * (wa - 4) / nv)}" y="${vzR(yt + 2.2)}" width="${vzR((wa - 4) / nv - 1.6)}" height="3.4" rx=".6" fill="#2D4A68"/>`; // ventanas del puente
+        if (B.casco === 'grande' || B.casco === 'motor') { const fxw = Math.max(5, wa * .22), fxx = xa + wa * (dir > 0 ? .62 : .16); g += `<path d="M${vzR(fxx)} ${vzR(yt)}L${vzR(fxx + 1.5)} ${vzR(yt - 9)}H${vzR(fxx + fxw + 1.5)}L${vzR(fxx + fxw)} ${vzR(yt)}Z" fill="#E9EEF2" stroke="${sc}" stroke-width=".9"/><rect x="${vzR(fxx + 1.4)}" y="${vzR(yt - 9)}" width="${vzR(fxw)}" height="2.6" fill="#1E2328"/><rect x="${vzR(fxx + .9)}" y="${vzR(yt - 5)}" width="${vzR(fxw)}" height="2" fill="#C0392B"/>`; } // chimenea
+        if (B.casco === 'lancha') g += `<path d="M${vzR(xa + (dir > 0 ? wa : 0))} ${vzR(yt)}L${vzR(xa + (dir > 0 ? wa + 6 * ax : -6 * ax))} ${deck}" stroke="#8FB0CC" stroke-width="2"/>`; // parabrisas
+      }
+    }
     if (B.casco === 'vela') { // palo y velas
       const mx = sx(.42, 0), top = ys(10.6);
       const fx = sx(.04, 0), px = sx(.85, 0);
-      g += dia || 1 ? `<path d="M${vzR(mx)} ${top + 4}L${vzR(mx)} ${deck - 4}L${vzR(px)} ${deck - 6}Z" fill="${dia ? '#fff' : '#152b40'}" stroke="${sc}" stroke-width="1"/><path d="M${vzR(mx - Math.sign(mx - fx) * 2)} ${top + 8}L${vzR(fx)} ${deck - 3}L${vzR(mx - Math.sign(mx - fx) * 3)} ${deck - 4}Z" fill="${dia ? '#fff' : '#152b40'}" stroke="${sc}" stroke-width="1"/>` : '';
+      const vf = dia ? `url(#${sid}v)` : '#152b40';
+      if (dia) g += `<defs><linearGradient id="${sid}v" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#F1F3F5"/><stop offset="1" stop-color="#D3DAE1"/></linearGradient></defs>`;
+      g += `<path d="M${vzR(mx)} ${top + 4}Q${vzR(mx + (px - mx) * .45)} ${vzR((top + deck) / 2)} ${vzR(px)} ${deck - 6}L${vzR(mx)} ${deck - 4}Z" fill="${vf}" stroke="${sc}" stroke-width="1"/><path d="M${vzR(mx - Math.sign(mx - fx) * 2)} ${top + 8}Q${vzR(mx + (fx - mx) * .4)} ${vzR((top + deck) / 2 + 4)} ${vzR(fx)} ${deck - 3}L${vzR(mx - Math.sign(mx - fx) * 3)} ${deck - 4}Z" fill="${vf}" stroke="${sc}" stroke-width="1"/>`;
+      if (dia) g += `<path d="M${vzR(mx)} ${deck - 4}L${vzR(px)} ${deck - 6}" stroke="#6E7A86" stroke-width="2.4"/>`; // botavara
     }
   } else {
     const hw = 30 + Math.abs(s) * 40;
-    g += `<path d="M${cx - hw} ${deck - 2}H${cx + hw}Q${cx + hw - 4} ${sea + 6} ${cx} ${sea + 6}Q${cx - hw + 4} ${sea + 6} ${cx - hw} ${deck - 2}Z" fill="${fc}" stroke="${sc}" stroke-width="1.2"/>`;
-    if (B.casco !== 'vela') g += `<rect x="${cx - hw * .6}" y="${vzR(ys(B.casco === 'lancha' ? 2.6 : 3.8))}" width="${vzR(hw * 1.2)}" height="${vzR(deck - ys(B.casco === 'lancha' ? 2.6 : 3.8))}" fill="${fc}" stroke="${sc}" stroke-width="1.2"/>`;
+    g += `<path d="M${cx - hw} ${deck - 2}H${cx + hw}Q${cx + hw - 4} ${sea + 6} ${cx} ${sea + 6}Q${cx - hw + 4} ${sea + 6} ${cx - hw} ${deck - 2}Z" fill="${hc}" stroke="${sc}" stroke-width="1.2"/>${dia ? `<path d="M${cx - hw} ${deck - 2}H${cx + hw}Q${cx + hw - 4} ${sea + 6} ${cx} ${sea + 6}Q${cx - hw + 4} ${sea + 6} ${cx - hw} ${deck - 2}Z" fill="url(#${sid}h)"/><path d="M${cx - hw + 6} ${sea - 1.5}H${cx + hw - 6}" stroke="${oscuro ? '#C0392B' : '#1E3A5F'}" stroke-width="2"/>` : ''}`;
+    if (B.casco !== 'vela') { const yt = ys(B.casco === 'lancha' ? 2.6 : 3.8); g += `<rect x="${cx - hw * .6}" y="${vzR(yt)}" width="${vzR(hw * 1.2)}" height="${vzR(deck - yt)}" rx="1.5" fill="${dia ? `url(#${sid}s)` : fc}" stroke="${sc}" stroke-width="1.2"/>${dia ? `<rect x="${vzR(cx - hw * .5)}" y="${vzR(yt + 2.2)}" width="${vzR(hw)}" height="3.6" rx=".6" fill="#2D4A68"/>` : ''}`; }
     else g += `<path d="M${cx} ${ys(10.2)}L${cx} ${deck - 2}L${cx + 22} ${deck - 4}Z" fill="${dia ? '#fff' : '#152b40'}" stroke="${sc}"/>`;
   }
   // palos: uno por cada posición con luces o marcas en crujía
@@ -1836,6 +1858,21 @@ function ritmoAnim(r, attr, on, off) { // <animate> discreto con la secuencia de
   return `<animate attributeName="${attr}" values="${v.join(';')}" keyTimes="${kt.join(';')}" dur="${T.toFixed(2)}s" repeatCount="indefinite" calcMode="discrete"/>`;
 }
 function topeSvg(t, x, y) { // marca de tope, centrada en x, con base en y
+  return topeSvg0(t, x, y) + topeBrillo(t, x, y);
+}
+function topeBrillo(t, x, y) { // brillo en el lado iluminado: da volumen sin cambiar la forma
+  const b = (d) => `<path d="${d}" stroke="#fff" stroke-width="1.4" opacity=".35" fill="none" stroke-linecap="round"/>`;
+  switch (t) {
+    case 'N': return b(`M${x - 3} ${y - 4}L${x - 1} ${y - 11}M${x - 3} ${y - 20}L${x - 1} ${y - 27}`);
+    case 'S': return b(`M${x - 5} ${y - 28}L${x - 2} ${y - 21}M${x - 5} ${y - 12}L${x - 2} ${y - 5}`);
+    case 'esf2': return b(`M${x - 4} ${y - 9}Q${x - 4} ${y - 12} ${x - 1} ${y - 12}M${x - 4} ${y - 24}Q${x - 4} ${y - 27} ${x - 1} ${y - 27}`);
+    case 'esfR': return b(`M${x - 5} ${y - 9}Q${x - 5} ${y - 13} ${x - 1} ${y - 13}`);
+    case 'cil': return b(`M${x - 4} ${y - 15}V${y - 2}`);
+    case 'cono': return b(`M${x - 3} ${y - 3}L${x - 1} ${y - 10}`);
+  }
+  return '';
+}
+function topeSvg0(t, x, y) {
   const k = BZ_C.k, s = 9;
   const cono = (yy, arriba, col) => arriba ? `<path d="M${x - s} ${yy}H${x + s}L${x} ${yy - s * 1.5}Z" fill="${col}"/>` : `<path d="M${x - s} ${yy - s * 1.5}H${x + s}L${x} ${yy}Z" fill="${col}"/>`;
   switch (t) {
@@ -1865,18 +1902,27 @@ function balizaSvg(B, dia, cx, base, esc, ritmo, id) { // dibujo de una boya de 
     for (let i = -4; i < 4; i++) relleno += `<rect x="${cx + i * 10}" y="${top}" width="10" height="${hb}" fill="${i % 2 ? c1 : c2}"/>`;
   } else bd.forEach((c, i) => { relleno += `<rect x="${cx - w2}" y="${top + i * hb / bd.length}" width="${w2 * 2}" height="${hb / bd.length + .5}" fill="${BZ_C[c]}"/>`; });
   g += `<clipPath id="${clip}"><path d="${cuerpo}"/></clipPath>`;
-  g += `<ellipse cx="${cx}" cy="${base + 4}" rx="${w2 + 12}" ry="8" fill="${dia ? '#3a3f45' : '#0d1a26'}"/>`;
-  g += `<g clip-path="url(#${clip})" opacity="${dia ? 1 : .22}">${relleno}</g><path d="${cuerpo}" fill="none" stroke="${dia ? '#2b3036' : '#29435c'}" stroke-width="1.2"/>`;
-  g += `<path d="M${cx - w1 + 4} ${top}V${base}M${cx + w1 - 4} ${top}V${base}M${cx - w1 + 2} ${top + hb * .5}H${cx + w1 - 2}" stroke="${dia ? 'rgba(0,0,0,.25)' : 'rgba(255,255,255,.05)'}" stroke-width="1"/>`;
+  g += `<defs><linearGradient id="${clip}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".38"/><stop offset=".32" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient></defs>`;
+  // flotador (a flote) con su sombra en el agua
+  g += `<ellipse cx="${cx}" cy="${base + 5}" rx="${w2 + 14}" ry="7" fill="${dia ? '#123A5E' : '#06121d'}" opacity="${dia ? .45 : .8}"/>`;
+  g += `<path d="M${cx - w2 - 6} ${base - 2}Q${cx - w2 - 8} ${base + 8} ${cx - w2 + 2} ${base + 9}H${cx + w2 - 2}Q${cx + w2 + 8} ${base + 8} ${cx + w2 + 6} ${base - 2}Z" fill="${dia ? '#2B3036' : '#0f1c28'}"/>`;
+  // castillete: chapas de color, patas y crucetas
+  g += `<g clip-path="url(#${clip})" opacity="${dia ? 1 : .22}">${relleno}<rect x="${cx - w2}" y="${top}" width="${w2 * 2}" height="${hb}" fill="url(#${clip}s)"/></g>`;
+  const pata = (f) => `M${vzR(cx - w1 + (2 * w1) * f)} ${top}L${vzR(cx - w2 + (2 * w2) * f)} ${base}`;
+  g += `<path d="${pata(0)}${pata(.5)}${pata(1)}" stroke="${dia ? '#23272c' : '#29435c'}" stroke-width="2.2" fill="none"/>`;
+  g += `<path d="M${cx - w1 - 2} ${top + hb * .5}L${cx} ${base - 2}L${cx + w1 + 2} ${top + hb * .5}M${cx - w1 - 6} ${top + hb * .5}H${cx + w1 + 6}" stroke="${dia ? 'rgba(20,22,26,.55)' : 'rgba(255,255,255,.08)'}" stroke-width="1.1" fill="none"/>`;
+  g += `<path d="${cuerpo}" fill="none" stroke="${dia ? '#23272c' : '#29435c'}" stroke-width="1.1"/>`;
+  // plataforma con barandilla
+  g += `<rect x="${cx - w1 - 4}" y="${top - 3}" width="${(w1 + 4) * 2}" height="4" rx="1" fill="${dia ? '#3A4047' : '#1d3349'}"/><path d="M${cx - w1 - 3} ${top - 3}V${top - 13}H${cx + w1 + 3}V${top - 3}M${cx - w1 - 3} ${top - 8}H${cx + w1 + 3}" stroke="${dia ? '#4A5058' : '#22394f'}" stroke-width="1" fill="none"/>`;
   // poste, luz y marca de tope
   const ly = top - 12;
-  g += `<rect x="${cx - 2}" y="${top - 30}" width="4" height="30" fill="${dia ? '#2b3036' : '#29435c'}"/>`;
+  g += `<rect x="${cx - 2}" y="${top - 30}" width="4" height="28" fill="${dia ? '#3A4047' : '#29435c'}"/><rect x="${cx - 1}" y="${top - 30}" width="1.2" height="28" fill="#fff" opacity="${dia ? .35 : .05}"/>`;
   const R = RITMOS[ritmo || B.ritmo];
   if (!dia) {
     if (R.alt) {
       g += `<g>${luzSvgC(cx, ly, BZ_C.b, 6)}${ritmoAnim(ritmo || B.ritmo, 'opacity', '1', '0').replace(/values="([^"]+)"/, (m, v) => `values="${v.split(';').map((x, i) => i === 0 ? 1 : 0).join(';')}"`)}</g><g>${luzSvgC(cx, ly, BZ_C.y, 6)}${ritmoAnim(ritmo || B.ritmo, 'opacity', '1', '0').replace(/values="([^"]+)"/, (m, v) => `values="${v.split(';').map((x, i) => i === 2 ? 1 : 0).join(';')}"`)}</g>`;
     } else g += `<g>${luzSvgC(cx, ly, B.luz === 'w' ? '#FFF6D6' : B.luz === 'y' ? '#FFD21E' : LUZ_C[B.luz], 6)}${ritmoAnim(ritmo || B.ritmo, 'opacity', '1', '0')}</g>`;
-  } else g += `<rect x="${cx - 5}" y="${ly - 6}" width="10" height="11" rx="2" fill="#d9dde2" stroke="#2b3036"/>`;
+  } else g += `<rect x="${cx - 5.5}" y="${ly - 7}" width="11" height="12" rx="2" fill="#E8ECEF" stroke="#2b3036"/><rect x="${cx - 3.6}" y="${ly - 5}" width="7.2" height="7" rx="1.4" fill="${{ r: '#E88A8A', g: '#8FD3A6', w: '#F3F1E6', y: '#F5DE7A' }[B.luz] || '#F3F1E6'}" stroke="#56616C" stroke-width=".5"/><rect x="${cx - 6}" y="${ly - 8.5}" width="12" height="2.4" rx="1" fill="#2b3036"/>`;
   g += topeSvg(B.tope, cx, top - 32);
   return esc === 1 ? g : `<g transform="translate(${cx} ${base}) scale(${esc}) translate(${-cx} ${-base})">${g}</g>`;
 }
@@ -1886,7 +1932,7 @@ VIZ.baliza = {
   init: o => ({ tipo: o.tipo || 'babor', dia: o.dia !== false, sel: o.sel || null, ritmo: o.ritmo || '' }),
   draw(st) {
     const B = BALIZAS[st.tipo], ritmo = st.ritmo || B.ritmo, R = RITMOS[ritmo], dia = st.dia, id = ++vzId;
-    const fondo = dia ? `<rect width="200" height="176" fill="#CFE5F5"/><rect y="144" width="200" height="32" fill="#5D9FD0"/>` : `<rect width="200" height="176" fill="#07131F"/><rect y="144" width="200" height="32" fill="#0A2236"/>`;
+    const fondo = dia ? cielo(200, 144, 'bz' + id) + aguaFondo(200, 176, 144, 'bz' + id) + brillos(200, 144) : `<defs><linearGradient id="bn${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#030A12"/><stop offset="1" stop-color="#0B1E30"/></linearGradient></defs><rect width="200" height="176" fill="url(#bn${id})"/><rect y="144" width="200" height="32" fill="#081A2A"/>${[[22, 20], [60, 42], [150, 16], [176, 52], [120, 30]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".8" fill="#fff" opacity=".6"/>`).join('')}`;
     const sel = st.sel ? `<select class="vzsel" data-vzc="tipo" aria-label="Marca">${st.sel.map(k => `<option value="${k}" ${k === st.tipo ? 'selected' : ''}>${esc(BALIZAS[k].n)}</option>`).join('')}</select>` : `<div class="vz-tit">${esc(B.n)}</div>`;
     const otros = B.otros ? `<div class="vzbar">${B.otros.map(k => vzBtn('ritmo', RITMOS[k].txt, k === ritmo, `data-k="${k}"`)).join('')}</div>` : '';
     return `${sel}<svg viewBox="0 0 200 176" class="vz-scene vz-baliza" role="img" aria-label="${esc(B.n)}">${fondo}${balizaSvg(B, dia, 100, 146, 1, ritmo, id)}</svg>
@@ -1904,23 +1950,26 @@ VIZ.cardinales = {
   init: o => ({ k: o.k || 'N', dia: true }),
   draw(st) {
     const C = 100, pos = { N: [0, -62], E: [62, 0], S: [0, 62], W: [-62, 0] }, nom = { N: 'Norte', E: 'Este', S: 'Sur', W: 'Oeste' };
-    let g = `<rect width="200" height="200" rx="12" fill="#D6EAF6"/>`;
+    let g = `<defs><radialGradient id="cm${st.k}" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#9FD0EE"/><stop offset="1" stop-color="#5FA2D2"/></radialGradient></defs><rect width="200" height="200" rx="12" fill="url(#cm${st.k})"/>` + brillos(200, 0);
     // sector navegable de la marca elegida
     const ang = { N: 0, E: 90, S: 180, W: 270 }[st.k];
     g += `<path d="${vzArco(C, C, 140, ang - 45, ang + 45)}" fill="#7CC4A0" opacity=".35"/>`;
     g += `<path d="M${C - 140} ${C - 140}L${C + 140} ${C + 140}M${C + 140} ${C - 140}L${C - 140} ${C + 140}" stroke="#7aa6c4" stroke-dasharray="3 3"/>`;
-    g += `<path d="M${C - 16} ${C + 6}Q${C - 10} ${C - 14} ${C + 4} ${C - 12}Q${C + 20} ${C - 6} ${C + 14} ${C + 10}Q${C} ${C + 18} ${C - 16} ${C + 6}Z" fill="#C9A86A" stroke="#7d6232"/><text x="${C}" y="${C + 30}" text-anchor="middle" font-size="9" fill="#5a4a2a">peligro</text>`;
+    g += `<path d="M${C - 22} ${C + 8}Q${C - 16} ${C - 20} ${C + 6} ${C - 17}Q${C + 26} ${C - 10} ${C + 19} ${C + 13}Q${C} ${C + 24} ${C - 22} ${C + 8}Z" fill="#fff" opacity=".55"/>`
+      + `<path d="M${C - 16} ${C + 6}Q${C - 10} ${C - 14} ${C + 4} ${C - 12}Q${C + 20} ${C - 6} ${C + 14} ${C + 10}Q${C} ${C + 18} ${C - 16} ${C + 6}Z" fill="#8FC1C9" stroke="#5E8C94" stroke-width=".8"/>`
+      + `<g fill="#6B5B45" stroke="#3F352A" stroke-width=".6"><path d="M${C - 9} ${C + 4}L${C - 6} ${C - 4}L${C + 1} ${C - 5}L${C + 3} ${C + 3}Z"/><path d="M${C + 3} ${C - 6}L${C + 6} ${C - 11}L${C + 11} ${C - 8}L${C + 10} ${C - 3}Z"/><path d="M${C + 4} ${C + 7}L${C + 8} ${C + 2}L${C + 12} ${C + 6}Z"/></g>`
+      + `<text x="${C}" y="${C + 32}" text-anchor="middle" font-size="9" font-weight="700" fill="#1E3A5F" stroke="#E6F2FA" stroke-width="2.4" paint-order="stroke">bajo (peligro)</text>`;
     Object.keys(pos).forEach(k => {
       const [dx, dy] = pos[k], on = k === st.k;
       g += `<g data-vz="k" data-k="${k}" style="cursor:pointer"><circle cx="${C + dx}" cy="${C + dy}" r="20" fill="${on ? 'rgba(11,78,162,.18)' : 'transparent'}" stroke="${on ? '#0B4EA2' : 'none'}" stroke-width="1.5"/>${balizaSvg(BALIZAS[k], true, C + dx, C + dy + 14, .3, null, 'c' + k)}</g>`;
     });
     // barco pasando por el lado bueno
-    const [bx, by] = pos[st.k].map(v => v * 1.38);
-    g += `<g transform="translate(${C + bx} ${C + by}) rotate(${ang + 90})"><path d="M0 -9C5 -4 5 4 4 9H-4C-5 4 -5 -4 0 -9Z" fill="#0B4EA2"/></g>`;
+    const [bx, by] = pos[st.k].map(v => v * 1.5);
+    g += `<g transform="translate(${C + bx} ${C + by}) rotate(${ang})">${barcoCenit(22, 8, '#fff')}</g>`;
     g += `<path d="M14 22L18 8L22 22L18 19Z" fill="#24435e"/><text x="18" y="33" text-anchor="middle" font-size="9" font-weight="700" fill="#24435e">N</text>`;
     const B = BALIZAS[st.k];
     return `<div class="vz-buque vz-card"><svg viewBox="0 0 200 200" class="vz-scene" role="img" aria-label="Marcas cardinales alrededor de un peligro">${g}</svg>
-<svg viewBox="0 0 120 150" class="vz-scene"><rect width="120" height="150" rx="10" fill="#CFE5F5"/><rect y="122" width="120" height="28" fill="#5D9FD0"/>${balizaSvg(B, true, 60, 124, .95, null, 'cg')}</svg></div>
+<svg viewBox="0 0 120 150" class="vz-scene">${cielo(120, 122, 'cgc')}${aguaFondo(120, 150, 122, 'cgc')}${brillos(120, 122)}${balizaSvg(B, true, 60, 124, .95, null, 'cg')}</svg></div>
 <div class="vz-lee"><b>${esc(B.n)}</b>: ${B.idea}</div>
 <div class="vzbar">${['N', 'E', 'S', 'W'].map(k => vzBtn('k', nom[k], k === st.k, `data-k="${k}"`)).join('')}</div>
 <figcaption>Toca una marca: la zona verde es por donde hay que pasar.</figcaption>`;
@@ -1931,13 +1980,14 @@ VIZ.cardinales = {
 VIZ.entrada = {
   init: o => ({ sale: false, t: 0 }),
   draw(st) {
-    let g = `<rect width="320" height="170" rx="12" fill="#D6EAF6"/><path d="M0 0H320V16H0Z" fill="#F3E3B3"/><path d="M0 38H132V48H0ZM188 38H320V48H188Z" fill="#B9B2A4" stroke="#8d8574"/><text x="160" y="29" text-anchor="middle" font-size="9" font-weight="700" fill="#24435e">PUERTO</text><text x="14" y="162" font-size="9" font-weight="700" fill="#24435e">MAR</text>`;
+    const roca = (x1, x2) => { let r = ''; for (let x = x1; x < x2; x += 7) r += `<ellipse cx="${x + 3}" cy="${49 + (x % 3)}" rx="4.6" ry="3" fill="${x % 2 ? '#8A8F95' : '#6E747B'}" stroke="#4F5862" stroke-width=".4"/>`; return r; };
+    let g = `<defs><linearGradient id="ep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CC4E8"/><stop offset="1" stop-color="#3F86C0"/></linearGradient></defs><rect width="320" height="170" rx="12" fill="url(#ep)"/>${brillos(320, 30)}<path d="M0 0H320V16H0Z" fill="#E9D7A8"/><path d="M0 16H320" stroke="#fff" stroke-width="2" opacity=".6"/>${roca(0, 132)}${roca(188, 320)}<path d="M0 38H132V46H0ZM188 38H320V46H188Z" fill="#C9C3B5" stroke="#8d8574"/><text x="160" y="29" text-anchor="middle" font-size="9" font-weight="700" fill="#24435e">PUERTO</text><text x="14" y="162" font-size="9" font-weight="700" fill="#24435e">MAR</text>`;
     const pares = [[150, 72], [150, 108], [150, 144]];
     pares.forEach(([x, y], i) => {
       g += balizaSvg(BALIZAS.babor, true, x - 38 - i * 10, y + 8, .22, null, 'eb' + i) + balizaSvg(BALIZAS.estribor, true, x + 58 + i * 10, y + 8, .22, null, 'ee' + i);
     });
     const anim = st.sale ? `<animateTransform attributeName="transform" type="translate" values="160 40;160 168" dur="5s" repeatCount="indefinite"/>` : `<animateTransform attributeName="transform" type="translate" values="160 168;160 40" dur="5s" repeatCount="indefinite"/>`;
-    g += `<g>${anim}<g transform="rotate(${st.sale ? 180 : 0})"><path d="M0 -12C6 -5 6 5 5 12H-5C-6 5 -6 -5 0 -12Z" fill="#0B4EA2"/><circle cx="-7" cy="2" r="2.2" fill="#E0262F"/><circle cx="7" cy="2" r="2.2" fill="#16A34A"/></g></g>`;
+    g += `<g>${anim}<g transform="rotate(${st.sale ? 180 : 0})"><g transform="rotate(-90)">${barcoCenit(28, 10, '#fff')}</g><circle cx="-5.6" cy="-8" r="1.8" fill="#E0262F" stroke="#fff" stroke-width=".5"/><circle cx="5.6" cy="-8" r="1.8" fill="#16A34A" stroke="#fff" stroke-width=".5"/></g></g>`;
     return `<svg viewBox="0 0 320 170" class="vz-scene" role="img" aria-label="Entrada a puerto con marcas laterales">${g}</svg>
 <div class="vz-lee">${st.sale ? '<b>Saliendo</b> del puerto, las <b>rojas</b> quedan a tu <b>estribor</b> y las <b>verdes</b> a tu <b>babor</b>: el sentido convencional es el de entrada.' : '<b>Entrando</b> desde la mar, <b>roja a babor</b> y <b>verde a estribor</b>: cada boya queda por el mismo costado que la luz de ese color de tu barco.'}</div>
 <div class="vzbar">${vzBtn('sale', 'Entrando', !st.sale, 'data-s="0"')}${vzBtn('sale', 'Saliendo', st.sale, 'data-s="1"')}</div>`;
