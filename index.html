@@ -2067,6 +2067,8 @@ function cielo(w, wl, id) {
     + `<path d="M0 ${wl}V${wl - 7}Q30 ${wl - 13} 60 ${wl - 9}T130 ${wl - 6}L170 ${wl - 4}V${wl}ZM250 ${wl}V${wl - 3}Q290 ${wl - 10} 330 ${wl - 6}T${w} ${wl - 8}V${wl}Z" fill="#9FB6C6" opacity=".55"/>`;
 }
 function brillos(w, wl) { let g = ''; for (let i = 0; i < 11; i++) { const x = (i * 83) % w, y = wl + 8 + (i * 29) % 64; g += `<path d="M${x} ${y}q${8 + (i % 3) * 4} -2 ${18 + (i % 3) * 8} 0" stroke="#fff" stroke-width="1.1" fill="none" stroke-linecap="round" opacity="${i % 2 ? .3 : .45}"/>`; } return g; }
+// agua por delante solo fuera del casco en sección (girado «a» grados alrededor de cx, cy): el interior se ve seco
+function aguaFueraSec(id, wl, a, cx, cy) { return `<clipPath id="aw${id}"><path clip-rule="evenodd" transform="rotate(${a} ${cx} ${cy})" d="M-300 -300H660V520H-300Z${SEC_EXT}"/></clipPath><g clip-path="url(#aw${id})">${aguaDelante(360, 215, wl)}</g>`; }
 function aguaDelante(w, h, wl) { return `<rect x="0" y="${wl}" width="${w}" height="${h - wl}" fill="#2F7FBF" opacity=".22" pointer-events="none"/><line x1="0" y1="${wl}" x2="${w}" y2="${wl}" stroke="#fff" stroke-width="1" opacity=".8" pointer-events="none"/>`; }
 // trazo de acero inoxidable: oscuro con un brillo encima
 const inox = (d, w) => `<path d="${d}" fill="none" stroke="#6E7A86" stroke-width="${w || 1.7}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#EEF2F5" stroke-width="${(w || 1.7) * .4}" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>`;
@@ -2091,10 +2093,10 @@ function perfilArte(id, opc) {
   // jarcia y palo (detrás del casco)
   if (!opc.sinPalo) {
     // palo de unos 13 m sobre cubierta: sale por arriba del encuadre, con el estay de proa y el de popa en su ángulo real
-    g += `<g stroke="#56616C" stroke-width=".85" fill="none"><path d="M330 85L304 0M44 95L89 0M222 98L220 0M236 96L236 0"/></g>`;
-    g += `<path d="M323 79L306 6" stroke="#CFD6DD" stroke-width="5.4" stroke-linecap="round"/><path d="M323 79L306 6" stroke="#F7F9FB" stroke-width="2.4" stroke-linecap="round"/><path d="M324.6 78.6L307.6 5.6" stroke="#2F5D8A" stroke-width="1.4" stroke-linecap="round"/>`; // génova enrollado con su banda UV
-    g += `<g stroke="#B9C2CB" stroke-width=".5">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => { const t = .06 + i * .11, x = 323 - 17 * t, y = 79 - 73 * t; return `<path d="M${vzR(x - 2.2)} ${vzR(y + .6)}L${vzR(x + 2.2)} ${vzR(y - .6)}"/>`; }).join('')}</g><ellipse cx="324" cy="82" rx="3.2" ry="2.2" fill="#56616C"/>`;
-    g += `<rect x="225.4" y="-2" width="5.4" height="86" rx="1.2" fill="url(#mt${id})" stroke="#4A5560" stroke-width=".6"/><rect x="224.4" y="80" width="7.4" height="4" rx="1" fill="#4A5560"/>`;
+    g += `<g stroke="#56616C" stroke-width=".85" fill="none"><path d="M330 85L228 -290M44 95L228 -290M222 98L226 -280M236 96L230 -280"/></g>`;
+    g += `<path d="M323 79L234 -262" stroke="#CFD6DD" stroke-width="5.4" stroke-linecap="round"/><path d="M323 79L234 -262" stroke="#F7F9FB" stroke-width="2.4" stroke-linecap="round"/><path d="M324.6 78.6L235.6 -262.4" stroke="#2F5D8A" stroke-width="1.4" stroke-linecap="round"/>`; // génova enrollado con su banda UV
+    g += `<g stroke="#B9C2CB" stroke-width=".5">${Array.from({ length: 30 }, (_, i) => i).map(i => { const t = .01 + i * .033, x = 323 - 89 * t, y = 79 - 341 * t; return `<path d="M${vzR(x - 2.2)} ${vzR(y + .6)}L${vzR(x + 2.2)} ${vzR(y - .6)}"/>`; }).join('')}</g><ellipse cx="324" cy="82" rx="3.2" ry="2.2" fill="#56616C"/>`;
+    g += `<rect x="225.4" y="-292" width="5.4" height="376" rx="1.2" fill="url(#mt${id})" stroke="#4A5560" stroke-width=".6"/><rect x="224.4" y="80" width="7.4" height="4" rx="1" fill="#4A5560"/>`;
     g += `<path d="M228 22L170 64M228 22L200 63" stroke="#8A95A0" stroke-width=".55"/>`; // lazy jacks
     if (!opc.sinBotavara) g += `<path d="M228 56L112 60" stroke="#6E7A86" stroke-width="3.8" stroke-linecap="round"/><path d="M228 55.3L112 59.3" stroke="#E7ECF0" stroke-width="1" stroke-linecap="round"/><path d="M224 56Q172 44 116 57.5L116 60.5Q172 55 224 58Z" fill="url(#lb${id})" stroke="#16304C" stroke-width=".7"/><path d="M126 56Q172 47 220 52.5" stroke="#6E9CC8" stroke-width=".7" fill="none" opacity=".8"/><path d="M150 58.6V50M190 57.4V48.4" stroke="#16304C" stroke-width=".5" opacity=".6"/><path d="M226 57L222 66L230 84" stroke="#56616C" stroke-width="1" fill="none"/>`; // botavara con la mayor recogida y el contra
   }
@@ -2154,7 +2156,7 @@ function detallesPerfil(id, opc) {
   if (!opc.sinPalo) {
     // luz de tope en la cara de proa del palo y drizas por el palo
     g += `<rect x="230.8" y="28" width="3.4" height="3" rx=".8" fill="#1E2B38"/><rect x="231.4" y="28.5" width="2.2" height="2" rx=".5" fill="#F4F6F8"/>`;
-    g += `<path d="M226.3 0V80M227.2 0V80" stroke="#3E4852" stroke-width=".35" opacity=".7"/>`;
+    g += `<path d="M226.3 -288V80M227.2 -288V80" stroke="#3E4852" stroke-width=".35" opacity=".7"/>`;
     // escota de la mayor: de la botavara al carro de la bañera
     if (!opc.sinBotavara) g += `<path d="M120 60L118 89M122 60L121 89" stroke="#3E4852" stroke-width=".6"/><rect x="117" y="59.4" width="6" height="2.6" rx="1" fill="#3E4852"/><path d="M106 90H134" stroke="#56616C" stroke-width="1.6"/>`;
   }
@@ -2210,50 +2212,80 @@ function seccionArte(id, sinAgua) {
   g += `<path d="${SEC_EXT}" fill="url(#sg${id})" stroke="${BC.linea}" stroke-width="1.3"/><g clip-path="url(#sv${id})"><path d="${SEC_EXT}" fill="url(#sa${id})"/></g><path d="${SEC_EXT}" fill="none" stroke="${BC.linea}" stroke-width="1.3"/>`;
   g += `<path d="M100 60C100 110 120 146 150 160" stroke="#fff" stroke-width="2" fill="none" opacity=".55"/>`;
   g += `<path d="${SEC_INT}" fill="url(#si${id})" stroke="${BC.linea}" stroke-width="1"/>`;
-  g += `<path d="M104 74C104 120 134 152 172 158M256 74C256 120 226 152 188 158" stroke="${BC.madera}" stroke-width="6" fill="none"/>`;
-  g += `<path d="M102 68Q180 60 258 68L258 74Q180 66 102 74Z" fill="${BC.teca}" stroke="${BC.linea}" stroke-width="1"/>`;
-  g += `<path d="M106 74Q180 66 254 74L254 80Q180 72 106 80Z" fill="${BC.maderaO}" stroke="${BC.linea}" stroke-width=".8"/>`;
-  g += `<path d="M146 144H214L201 158H159Z" fill="${BC.madera}" stroke="${BC.linea}" stroke-width=".9"/>`;
-  g += `<rect x="170" y="158" width="20" height="28" fill="${BC.maderaO}" stroke="${BC.linea}" stroke-width="1"/>`;
-  g += `<path d="M156 150Q180 155 204 150L199 156Q180 160 161 156Z" fill="#5AA7DB" opacity=".9"/>`;
-  g += `<path d="M124 138H236" stroke="${BC.madera}" stroke-width="4"/>`;
-  g += `<rect x="92" y="52" width="13" height="5" rx="1.5" fill="${BC.teca}" stroke="${BC.linea}" stroke-width=".8"/><rect x="255" y="52" width="13" height="5" rx="1.5" fill="${BC.teca}" stroke="${BC.linea}" stroke-width=".8"/>`;
+  g += `<defs><linearGradient id="sw${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C99A62"/><stop offset="1" stop-color="#8C6235"/></linearGradient><linearGradient id="sq${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6E4A26"/><stop offset=".5" stop-color="#A8794A"/><stop offset="1" stop-color="#6E4A26"/></linearGradient><linearGradient id="sc${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A7CAB"/><stop offset="1" stop-color="#284E74"/></linearGradient></defs>`;
+  // cuadernas de madera con su brillo
+  g += `<path d="M104 74C104 120 134 152 172 158M256 74C256 120 226 152 188 158" stroke="#8C6235" stroke-width="6.4" fill="none"/><path d="M106 76C106 120 135 150 172 156M254 76C254 120 225 150 188 156" stroke="#D2A46C" stroke-width="1.6" fill="none" opacity=".8"/>`;
+  // cubierta de teca con sus juntas y bao
+  g += `<path d="M102 68Q180 60 258 68L258 74Q180 66 102 74Z" fill="#D7B985" stroke="${BC.linea}" stroke-width="1"/><g stroke="#5E4526" stroke-width=".5" opacity=".7">${[112, 124, 136, 148, 160, 172, 184, 196, 208, 220, 232, 244].map(x => `<path d="M${x} ${vzR(66 + Math.pow((x - 180) / 78, 2) * 2)}v5"/>`).join('')}</g>`;
+  g += `<path d="M106 74Q180 66 254 74L254 80Q180 72 106 80Z" fill="url(#sw${id})" stroke="${BC.linea}" stroke-width=".8"/>`;
+  // varenga, quilla, sentina con agua y plan (suelo) de tablas
+  g += `<path d="M146 144H214L201 158H159Z" fill="url(#sw${id})" stroke="${BC.linea}" stroke-width=".9"/>`;
+  g += `<rect x="170" y="158" width="20" height="28" fill="url(#sq${id})" stroke="${BC.linea}" stroke-width="1"/><path d="M175 160V184M185 160V184" stroke="#5A3C1E" stroke-width=".5" opacity=".6"/>`;
+  if (!sinAgua) g += `<path d="M156 150Q180 155 204 150L199 156Q180 160 161 156Z" fill="#5AA7DB" opacity=".9"/><path d="M162 151.6Q180 154.6 198 151.6" stroke="#CFE8F8" stroke-width=".8" fill="none"/>`; // agua en la sentina: solo con el barco adrizado (escorado se quedaría inclinada con él)
+  g += `<rect x="122" y="135" width="116" height="5" rx="1" fill="#C9A26B" stroke="#6E4A26" stroke-width=".7"/><path d="M151 135V140M180 135V140M209 135V140" stroke="#6E4A26" stroke-width=".6"/>`;
+  // sofás de la cámara con sus cojines, contra los costados
+  g += `<path d="M110 110H142V135H126Q116 126 110 110Z" fill="#E7DCC6" stroke="#6E4A26" stroke-width=".8"/><rect x="110" y="103" width="33" height="8" rx="3" fill="url(#sc${id})" stroke="#1E3A5F" stroke-width=".6"/><rect x="106.6" y="82" width="8" height="22" rx="3" fill="url(#sc${id})" stroke="#1E3A5F" stroke-width=".6"/>`;
+  g += `<path d="M250 110H218V135H234Q244 126 250 110Z" fill="#E7DCC6" stroke="#6E4A26" stroke-width=".8"/><rect x="217" y="103" width="33" height="8" rx="3" fill="url(#sc${id})" stroke="#1E3A5F" stroke-width=".6"/><rect x="245.4" y="82" width="8" height="22" rx="3" fill="url(#sc${id})" stroke="#1E3A5F" stroke-width=".6"/>`;
+  g += `<path d="M170 135V114M190 135V114" stroke="#8C6235" stroke-width="2.4"/><rect x="156" y="109" width="48" height="5" rx="1.5" fill="url(#sw${id})" stroke="#5A3C1E" stroke-width=".7"/>`; // mesa
+  g += `<rect x="92" y="52" width="13" height="5" rx="1.5" fill="#D7B985" stroke="${BC.linea}" stroke-width=".8"/><rect x="255" y="52" width="13" height="5" rx="1.5" fill="#D7B985" stroke="${BC.linea}" stroke-width=".8"/>`;
+  g += `<path d="M92 50V40M268 50V40" stroke="#6E7A86" stroke-width="1.8"/><path d="M92 42H80M268 42H280" stroke="#8B96A2" stroke-width=".8"/>`; // candeleros y guardamancebos en sección
   // grifo de fondo y bomba de achique
   g += `<path d="M226 146L240 142" stroke="#56606B" stroke-width="4"/><rect x="221" y="139" width="9" height="9" rx="1.5" fill="${BC.bronce}" stroke="#6E5530" stroke-width=".8"/><path d="M225 139V132H232" stroke="#C0392B" stroke-width="2.4" stroke-linecap="round" fill="none"/>`;
   g += `<rect x="163" y="146" width="10" height="9" rx="2" fill="#E2B33C" stroke="#7a5d10" stroke-width=".8"/><path d="M173 151C200 149 220 133 236 116S252 98 262 95" stroke="#2C3E50" stroke-width="2" fill="none"/>`;
   g += `<path d="M264 94L272 96" stroke="#5AA7DB" stroke-width="2.4" stroke-linecap="round"/>`;
-  if (!sinAgua) g += aguaDelante(360, 215, 120);
+  if (!sinAgua) g += `<clipPath id="so${id}"><path clip-rule="evenodd" d="M0 118H360V215H0Z${SEC_EXT}"/></clipPath><g clip-path="url(#so${id})">${aguaDelante(360, 215, 120)}</g>`; // el agua por fuera: el interior queda seco
   return g;
 }
 // --- estructura (esqueleto, de perfil) ---
+const QUILLA_E = 'M64 150Q80 147 110 148Q200 152 296 138L298 145L290 151Q200 161 110 158Q84 157 70 159L64 156Z';
 function estructuraArte(id) {
   let g = aguaFondo(360, 215, WL, id);
-  g += `<path d="${CASCO_P}" fill="#fff" fill-opacity=".55" stroke="${BC.linea}" stroke-width="1" stroke-dasharray="4 3"/>`;
-  for (let x = 74; x <= 300; x += 19) { if (x === 150 || x === 245) continue; g += `<path d="M${x} ${vzR(fondoY(x))}Q${x - 3} ${vzR((fondoY(x) + sheerY(x)) / 2)} ${x} ${vzR(sheerY(x))}" stroke="${BC.madera}" stroke-width="3.4" fill="none"/><rect x="${x - 3}" y="${vzR(sheerY(x) - 1)}" width="6" height="4" fill="${BC.maderaO}"/>`; }
+  g += `<defs><linearGradient id="ew${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8C6235"/><stop offset=".5" stop-color="#D2A46C"/><stop offset="1" stop-color="#8C6235"/></linearGradient><linearGradient id="ef${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9B27A"/><stop offset="1" stop-color="#B0834E"/></linearGradient><pattern id="mh${id}" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#E8DCC4"/><line x1="0" y1="0" x2="0" y2="4" stroke="${BC.maderaO}" stroke-width="1.2"/></pattern><clipPath id="ec${id}"><path d="${CASCO_P}"/></clipPath></defs>`;
+  g += `<path d="${CASCO_P}" fill="#fff" fill-opacity=".5" stroke="${BC.linea}" stroke-width="1" stroke-dasharray="4 3"/>`;
+  // cuadernas (con su varenga al pie) y cabezas de los baos
+  for (let x = 74; x <= 300; x += 19) {
+    if (x === 150 || x === 245) continue;
+    const yf = vzR(fondoY(x)), ys = vzR(sheerY(x)), ym = vzR((fondoY(x) + sheerY(x)) / 2);
+    g += `<path d="M${x} ${yf}Q${x - 3} ${ym} ${x} ${ys}" stroke="#7A5530" stroke-width="4.2" fill="none"/><path d="M${x - .8} ${yf - 2}Q${x - 3.8} ${ym} ${x - .8} ${ys + 2}" stroke="#E0B47E" stroke-width="1.1" fill="none"/>`;
+    g += `<path d="M${x - 6} ${yf - 1}L${x + 6} ${yf - 1}L${x + 3} ${yf - 6}H${x - 3}Z" fill="url(#ef${id})" stroke="#5A3C1E" stroke-width=".5"/>`;
+    g += `<rect x="${x - 3}" y="${vzR(sheerY(x) - 1)}" width="6" height="4" fill="${BC.maderaO}" stroke="#5A3C1E" stroke-width=".4"/>`;
+  }
   [148, 247].forEach(x => { g += `<path d="M${x - 3} ${vzR(fondoY(x))}V${vzR(sheerY(x))}H${x + 3}V${vzR(fondoY(x))}Z" fill="url(#mh${id})" stroke="${BC.linea}" stroke-width=".8"/>`; });
-  g += `<defs><pattern id="mh${id}" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#E8DCC4"/><line x1="0" y1="0" x2="0" y2="4" stroke="${BC.maderaO}" stroke-width="1.2"/></pattern></defs>`;
-  g += `<path d="M296 138Q200 152 110 148Q78 146 60 134" stroke="${BC.maderaO}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
-  g += `<path d="M334 84C330 106 318 127 296 138" stroke="${BC.maderaO}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
-  g += `<path d="M60 134L40 98" stroke="${BC.maderaO}" stroke-width="7" stroke-linecap="round"/>`;
-  g += `<path d="${sheerTramo(38, 334)}" stroke="${BC.madera}" stroke-width="2.2" fill="none"/>`;
+  // durmiente bajo la cubierta, por dentro de las cuadernas
+  g += `<path d="${sheerTramo(44, 328)}" transform="translate(0 5)" stroke="#9C7040" stroke-width="2.6" fill="none"/>`;
+  // forro de tablas a proa, como en un barco a medio construir
+  let forro = '';
+  for (let k = 0; k < 7; k++) { const f1 = k / 7, f2 = (k + 1) / 7, pts = []; for (let x = 262; x <= 336; x += 4) pts.push([x, sheerY(x) + (fondoY(Math.min(x, 296)) - sheerY(x)) * f1]); const pts2 = []; for (let x = 336; x >= 262; x -= 4) pts2.push([x, sheerY(x) + (fondoY(Math.min(x, 296)) - sheerY(x)) * f2]); forro += `<path d="M${pts.concat(pts2).map(p => `${vzR(p[0])} ${vzR(p[1])}`).join('L')}Z" fill="${k % 2 ? '#C79A62' : '#D3A86E'}" stroke="#7A5530" stroke-width=".5"/>`; }
+  g += `<g clip-path="url(#ec${id})">${forro}<path d="M262 80V160" stroke="#5A3C1E" stroke-width=".8"/>${[270, 290, 310].map(x => [0, 1, 2, 3, 4, 5, 6].map(k => `<circle cx="${x}" cy="${vzR(sheerY(x) + (fondoY(Math.min(x, 296)) - sheerY(x)) * (k + .5) / 7)}" r=".7" fill="#4A3220"/>`).join('')).join('')}</g>`;
+  // quilla: pieza maciza que sobresale bajo el casco, recta por abajo; la roda y el codaste arrancan de sus extremos
+  g += `<path d="${QUILLA_E}" fill="url(#ew${id})" stroke="#3A2614" stroke-width="1"/><path d="M74 152.6Q200 156.6 288 146" stroke="#E0B47E" stroke-width="1" fill="none" opacity=".7"/>`;
+  g += `${[100, 140, 180, 220, 260].map(x => `<circle cx="${x}" cy="${vzR(fondoY(x) + 3)}" r="1.1" fill="#2C2C2C"/>`).join('')}<path d="M150 ${vzR(fondoY(150) - 1)}L155 159.6M244 ${vzR(fondoY(244) - 1)}L249 156.4" stroke="#3A2614" stroke-width="1"/>`;
+  g += `<path d="M334 84C330 106 318 127 298 146L290 152L284 146L294 138C312 124 324 106 328 84Z" fill="url(#ew${id})" stroke="#3A2614" stroke-width="1"/><path d="M331 86C327 106 316 125 296 141" stroke="#E0B47E" stroke-width="1" fill="none" opacity=".8"/>`;
+  g += `<path d="M40 96L46 94L72 150L70 159L62 157Z" fill="url(#ew${id})" stroke="#3A2614" stroke-width="1"/><path d="M44 97L68 152" stroke="#E0B47E" stroke-width="1" opacity=".8"/>`;
+  g += `<path d="${sheerTramo(38, 334)}" stroke="#B07D4A" stroke-width="2.4" fill="none"/>`;
   g += aguaDelante(360, 215, WL);
   return g;
 }
+// cadena de eslabones reales: uno de cara (anillo) y el siguiente de canto (barra), a lo largo de un tramo recto
+function cadenaTramo(x1, y1, x2, y2, L) {
+  L = L || 10; const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy), n = Math.max(1, Math.round(d / (L * .78))), a = Math.atan2(dy, dx) * 180 / Math.PI;
+  let g = '';
+  for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = x1 + dx * t, y = y1 + dy * t; g += `<g transform="translate(${vzR(x)} ${vzR(y)}) rotate(${vzR(a)})">${i % 2 ? `<rect x="${-L / 2}" y="-1.3" width="${L}" height="2.6" rx="1.3" fill="#4E5964"/><rect x="${-L / 2 + 1}" y="-.7" width="${L - 2}" height=".8" rx=".4" fill="#C3CBD3" opacity=".8"/>` : `<rect x="${-L / 2}" y="${-L * .3}" width="${L}" height="${L * .6}" rx="${L * .3}" fill="none" stroke="#3E4852" stroke-width="${L * .22}"/><rect x="${-L / 2}" y="${-L * .3}" width="${L}" height="${L * .6}" rx="${L * .3}" fill="none" stroke="#AEB8C2" stroke-width="${L * .07}" transform="translate(-.4 -.5)"/>`}</g>`; }
+  return g;
+}
+const ACERO = `<defs><linearGradient id="vzAc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5E6A76"/><stop offset=".5" stop-color="#C3CDD6"/><stop offset="1" stop-color="#4E5964"/></linearGradient><linearGradient id="vzAcV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8C3CD"/><stop offset="1" stop-color="#56626E"/></linearGradient><linearGradient id="vzBr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E7C68E"/><stop offset=".5" stop-color="#B8915A"/><stop offset="1" stop-color="#7E5E30"/></linearGradient></defs>`;
 // --- molinete ---
 function molineteArte(id) {
-  let g = `<rect width="360" height="200" fill="#EAF2F8"/><rect x="0" y="128" width="360" height="72" fill="#C9D3DC"/><rect x="0" y="128" width="360" height="8" fill="${BC.teca}" stroke="${BC.tecaO}"/>`;
+  let g = ACERO + `<defs><linearGradient id="mf${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9F2F9"/><stop offset="1" stop-color="#D3E2EE"/></linearGradient><linearGradient id="mb${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2F5F8"/><stop offset="1" stop-color="#B9C4CE"/></linearGradient></defs><rect width="360" height="200" fill="url(#mf${id})"/><rect x="0" y="128" width="360" height="72" fill="#C2CDD7"/><rect x="0" y="128" width="360" height="8" fill="#D7B985" stroke="#8C6235"/>${[20, 60, 100, 140, 180, 220, 260, 300, 340].map(x => `<path d="M${x} 128v8" stroke="#5E4526" stroke-width=".6"/>`).join('')}`;
   g += `<rect x="208" y="142" width="56" height="48" rx="3" fill="#B7C2CC" stroke="${BC.linea}" stroke-dasharray="4 3"/><text x="236" y="186" text-anchor="middle" font-size="8" fill="#4F5862">caja de cadenas</text><rect x="232" y="126" width="12" height="12" fill="#3E4852"/>`;
-  let ch = '';
-  for (let i = 0; i < 8; i++) { const x = 334 - i * 9.6; ch += `<rect x="${vzR(x - 5)}" y="73.4" width="10" height="5.2" rx="2.6" fill="none" stroke="#3E4852" stroke-width="1.8"/>`; }
-  for (let i = 0; i < 6; i++) { const y = 100 + i * 10; ch += `<rect x="235.4" y="${y}" width="5.2" height="10" rx="2.6" fill="none" stroke="#3E4852" stroke-width="1.8"/>`; }
-  ch += `<path d="M262 76Q240 78 238 100" fill="none" stroke="#3E4852" stroke-width="4" stroke-dasharray="7 3"/>`;
+  let ch = cadenaTramo(340, 76, 262, 76, 9.6) + cadenaTramo(238, 102, 238, 162, 9.6) + `<path d="M262 76Q240 78 238 100" fill="none" stroke="#3E4852" stroke-width="3.6" stroke-dasharray="6 3"/>`;
   g += `<path d="M340 72Q354 74 356 92" fill="none" stroke="${BC.metal}" stroke-width="4"/><circle cx="344" cy="78" r="6" fill="#9AA5B1" stroke="${BC.linea}"/>`;
-  g += `<rect x="140" y="88" width="88" height="40" rx="8" fill="#D5DBE1" stroke="${BC.linea}" stroke-width="1.2"/><rect x="150" y="96" width="40" height="24" rx="4" fill="#C4CCD4" stroke="#7D8995"/><text x="170" y="111" text-anchor="middle" font-size="8" fill="#4F5862">motor</text>`;
+  g += `<rect x="140" y="88" width="88" height="40" rx="8" fill="url(#mb${id})" stroke="${BC.linea}" stroke-width="1.2"/><path d="M146 91H222" stroke="#fff" stroke-width="1.4" opacity=".8"/><rect x="150" y="96" width="40" height="24" rx="4" fill="#C4CCD4" stroke="#7D8995"/><text x="170" y="111" text-anchor="middle" font-size="8" fill="#4F5862">motor</text>`;
   g += `<rect x="96" y="90" width="44" height="22" rx="4" fill="#AEB8C2" stroke="${BC.linea}"/><path d="M100 90V112M108 90V112M116 90V112M124 90V112M132 90V112" stroke="#8F9AA5" stroke-width="1"/>`;
   // barbotén con sus alvéolos
   let dientes = '';
   for (let a = 0; a < 360; a += 45) dientes += `<rect x="256" y="72" width="8" height="8" rx="1.5" fill="#6B7682" transform="rotate(${a} 260 100)"/>`;
-  g += `<g>${dientes}<circle cx="260" cy="100" r="22" fill="#8E99A4" stroke="${BC.linea}" stroke-width="1.2"/><circle cx="260" cy="100" r="13" fill="#B7C1CA" stroke="${BC.linea}"/><animateTransform attributeName="transform" type="rotate" from="0 260 100" to="-360 260 100" dur="9s" repeatCount="indefinite"/></g>`;
+  g += `<g>${dientes}<circle cx="260" cy="100" r="22" fill="url(#vzAcV)" stroke="${BC.linea}" stroke-width="1.2"/><circle cx="260" cy="100" r="13" fill="url(#vzAc)" stroke="${BC.linea}"/><circle cx="260" cy="100" r="4" fill="#3E4852"/><animateTransform attributeName="transform" type="rotate" from="0 260 100" to="-360 260 100" dur="9s" repeatCount="indefinite"/></g>`;
   g += ch;
   g += `<path d="M260 100L288 100" stroke="${BC.linea}" stroke-width="3"/><circle cx="292" cy="100" r="7" fill="#E2B33C" stroke="#7a5d10"/><path d="M292 93V84" stroke="#7a5d10" stroke-width="3" stroke-linecap="round"/>`;
   g += `<path d="M244 120Q260 132 276 120" fill="none" stroke="#C0392B" stroke-width="3"/><path d="M270 126L292 120L300 112" stroke="#2C3E50" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="301" cy="110" r="4" fill="#2C3E50"/>`;
@@ -2261,18 +2293,14 @@ function molineteArte(id) {
 }
 // --- ancla sin cepo ---
 function anclaArte(id) {
-  let g = `<rect width="360" height="210" fill="#EAF2F8"/>`;
-  let ch = '';
-  for (let i = 0; i < 7; i++) { const x = 160 - i * 12, y = 20 - i * 1.5; ch += `<rect x="${vzR(x - 6)}" y="${vzR(y - 3)}" width="12" height="6" rx="3" fill="none" stroke="#3E4852" stroke-width="2"/>`; }
-  g += ch;
-  g += `<path d="M164 14Q172 6 180 14L180 26" fill="none" stroke="#4A5560" stroke-width="3.4"/><circle cx="172" cy="16" r="2" fill="#4A5560"/>`;
-  g += `<circle cx="180" cy="32" r="9" fill="none" stroke="#3E4852" stroke-width="4"/>`;
-  const acero = 'url(#ac' + id + ')';
-  g += `<defs><linearGradient id="ac${id}" x1="0" x2="1"><stop offset="0" stop-color="#5E6A76"/><stop offset=".5" stop-color="#9AA6B2"/><stop offset="1" stop-color="#4E5964"/></linearGradient></defs>`;
-  g += `<rect x="175" y="40" width="10" height="122" rx="2" fill="${acero}" stroke="${BC.linea}" stroke-width="1"/>`;
-  g += `<path d="M180 168Q128 172 110 128" stroke="#56626E" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M180 168Q232 172 250 128" stroke="#56626E" stroke-width="10" fill="none" stroke-linecap="round"/>`;
-  g += `<path d="M96 138L108 104L126 132Q114 128 96 138Z" fill="#4A5560" stroke="${BC.linea}"/><path d="M264 138L252 104L234 132Q246 128 264 138Z" fill="#4A5560" stroke="${BC.linea}"/>`;
-  g += `<circle cx="180" cy="166" r="9" fill="#66727E" stroke="${BC.linea}"/>`;
+  let g = ACERO + `<defs><linearGradient id="af${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3F8FC"/><stop offset="1" stop-color="#DCE8F2"/></linearGradient></defs><rect width="360" height="210" fill="url(#af${id})"/>`;
+  g += cadenaTramo(86, 30.5, 158, 20.5, 11);
+  g += `<path d="M164 14Q172 4 180 14L180 26" fill="none" stroke="#3E4852" stroke-width="4"/><path d="M164 14Q172 4.6 179.4 13.6" fill="none" stroke="#C3CDD6" stroke-width="1.2"/><rect x="160" y="11" width="8" height="6" rx="2" fill="#4E5964" stroke="#1E2B38" stroke-width=".6"/><circle cx="172" cy="16" r="2.2" fill="#2C3540"/>`;
+  g += `<circle cx="180" cy="32" r="9" fill="none" stroke="#3E4852" stroke-width="4.6"/><circle cx="180" cy="32" r="9" fill="none" stroke="#C3CDD6" stroke-width="1.2" transform="translate(-.8 -.8)"/>`;
+  g += `<rect x="174.5" y="40" width="11" height="122" rx="2.5" fill="url(#vzAc)" stroke="#1E2B38" stroke-width="1"/><path d="M178 44V158" stroke="#EEF3F7" stroke-width="1.2" opacity=".8"/>`;
+  g += `<path d="M180 168Q128 172 110 128" stroke="#3E4852" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M180 168Q232 172 250 128" stroke="#3E4852" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M180 165Q130 168 113 128M180 165Q230 168 247 128" stroke="url(#vzAcV)" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M178 163Q132 165 116 130M182 163Q228 165 244 130" stroke="#E6ECF1" stroke-width="1.2" fill="none" opacity=".8"/>`;
+  g += `<path d="M96 138L108 104L126 132Q114 128 96 138Z" fill="url(#vzAcV)" stroke="#1E2B38"/><path d="M264 138L252 104L234 132Q246 128 264 138Z" fill="url(#vzAcV)" stroke="#1E2B38"/><path d="M108 108L104 132M252 108L256 132" stroke="#EEF3F7" stroke-width="1.1"/>`;
+  g += `<circle cx="180" cy="166" r="10" fill="url(#vzAcV)" stroke="#1E2B38"/><circle cx="177" cy="163" r="3" fill="#EEF3F7" opacity=".7"/>`;
   return g;
 }
 // --- timón (codaste, machos y hembras, mecha, limera y caña) ---
@@ -2297,16 +2325,29 @@ function timonArte(id) {
 }
 // --- hélice, eje y bocina ---
 function heliceArte(id) {
-  let g = aguaFondo(360, 200, 70, id);
-  g += `<path d="M0 40H360V120Q250 128 120 140Q60 146 0 150Z" fill="${BC.antif}" stroke="${BC.linea}" stroke-width="1.3"/>`;
-  g += `<path d="M0 40H360V70H0Z" fill="${BC.casco}"/><path d="M0 40H360" stroke="${BC.linea}" stroke-width="1.3"/>`;
-  g += `<path d="M0 46H360V114Q250 122 120 133Q60 139 0 143Z" fill="#E9E1D0" opacity=".85"/>`;
-  g += `<rect x="18" y="62" width="70" height="42" rx="5" fill="#5E6B78" stroke="${BC.linea}"/><rect x="26" y="54" width="46" height="10" rx="2" fill="#707D8A" stroke="${BC.linea}"/><text x="53" y="88" text-anchor="middle" font-size="9" fill="#fff">motor</text>`;
-  g += `<path d="M88 84L262 150" stroke="#8C97A3" stroke-width="5"/><path d="M88 84L262 150" stroke="#C3CBD3" stroke-width="1.6"/>`;
-  g += `<path d="M186 117L218 129L214 140L182 128Z" fill="#9C7A47" stroke="#6E5530" stroke-width=".9"/>`;
-  g += `<path d="M252 146L272 154L270 160L250 152Z" fill="${BC.bronce}" stroke="#6E5530"/>`;
-  g += `<path d="M262 151Q240 112 262 104Q276 118 268 150Z" fill="${BC.bronce}" stroke="#6E5530"/><path d="M262 155Q246 196 268 202Q282 186 268 156Z" fill="#A9844F" stroke="#6E5530"/><ellipse cx="266" cy="153" rx="5" ry="9" fill="#C8A36A" stroke="#6E5530"/>`;
-  g += `<path d="M271 146Q286 152 271 160Z" fill="#D9B77D" stroke="#6E5530"/>`;
+  let g = ACERO + aguaFondo(360, 200, 70, id) + brillos(360, 70);
+  g += `<defs><linearGradient id="ha${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A63B33"/><stop offset="1" stop-color="#5E1A16"/></linearGradient><linearGradient id="hi${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4EEE2"/><stop offset="1" stop-color="#DCCFB6"/></linearGradient><linearGradient id="hm${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7C8C9C"/><stop offset="1" stop-color="#46525E"/></linearGradient></defs>`;
+  g += `<path d="M0 40H360V120Q250 128 120 140Q60 146 0 150Z" fill="url(#ha${id})" stroke="${BC.linea}" stroke-width="1.3"/>`;
+  g += `<path d="M0 40H360V70H0Z" fill="#F7F9FB"/><path d="M0 40H360" stroke="${BC.linea}" stroke-width="1.3"/><path d="M0 67.5H360" stroke="#16324F" stroke-width="2.2"/>`;
+  g += `<path d="M0 46H360V114Q250 122 120 133Q60 139 0 143Z" fill="url(#hi${id})"/><path d="M0 143Q60 139 120 133Q250 122 360 114" stroke="#8C7A5A" stroke-width="1" fill="none"/>`;
+  // bancada y motor: bloque, culata con su tapa, colector de escape, alternador con su correa
+  g += `<rect x="12" y="104" width="86" height="6" rx="1.5" fill="#8C6235" stroke="#5A3C1E" stroke-width=".7"/>`;
+  g += `<rect x="18" y="62" width="70" height="42" rx="5" fill="url(#hm${id})" stroke="${BC.linea}"/>${[30, 42, 54, 66, 78].map(x => `<path d="M${x} 70V98" stroke="#3A4550" stroke-width="1"/>`).join('')}`;
+  g += `<rect x="24" y="52" width="52" height="11" rx="2.5" fill="#C0392B" stroke="#7A1F16"/><path d="M28 54.5H72" stroke="#F08A7E" stroke-width="1" opacity=".8"/><rect x="34" y="48" width="8" height="4" rx="1" fill="#2C3540"/>`;
+  g += `<circle cx="22" cy="74" r="7" fill="#D5DBE1" stroke="#3E4852"/><circle cx="22" cy="74" r="2.4" fill="#56616C"/><circle cx="24" cy="94" r="5" fill="#8E99A4" stroke="#3E4852"/><path d="M16 74Q14 90 20 96M28 76Q30 88 28 94" stroke="#1E2B38" stroke-width="1.6" fill="none"/>`;
+  g += `<path d="M72 62Q80 52 96 52H110" stroke="#56616C" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  g += `<rect x="86" y="70" width="14" height="26" rx="3" fill="#56616C" stroke="${BC.linea}"/><text x="53" y="88" text-anchor="middle" font-size="8.5" font-weight="700" fill="#E9EEF2">motor</text>`; // inversora
+  // eje con su acoplamiento, bocina con prensaestopas y ánodo
+  g += `<path d="M98 84L262 150" stroke="#3E4852" stroke-width="5.6"/><path d="M98 83L262 149" stroke="url(#vzAcV)" stroke-width="4"/><path d="M98 82.4L262 148.4" stroke="#EEF3F7" stroke-width=".9"/>`;
+  g += `<g transform="translate(104 86.4) rotate(21.9)"><rect x="-3" y="-7" width="6" height="14" rx="1.5" fill="#6B7783" stroke="#1E2B38" stroke-width=".7"/></g>`;
+  g += `<path d="M186 117L218 129L214 140L182 128Z" fill="url(#vzBr)" stroke="#6E5530" stroke-width=".9"/><g transform="translate(180 114.6) rotate(21.9)"><rect x="-6" y="-5.4" width="10" height="10.8" rx="1.5" fill="url(#vzBr)" stroke="#6E5530" stroke-width=".8"/><path d="M-4 -3.6V3.6M0 -3.6V3.6" stroke="#6E5530" stroke-width=".6"/></g>`;
+  g += `<g transform="translate(240 141.3) rotate(21.9)"><rect x="-5" y="-4.6" width="10" height="9.2" rx="3" fill="#B9C1C8" stroke="#56616C" stroke-width=".7"/><path d="M-3 -3V3M0 -3V3M3 -3V3" stroke="#8E99A4" stroke-width=".5"/></g>`;
+  // hélice de bronce de tres palas
+  g += `<path d="M252 146L272 154L270 160L250 152Z" fill="url(#vzBr)" stroke="#6E5530"/>`;
+  g += `<path d="M262 151Q240 112 262 104Q276 118 268 150Z" fill="url(#vzBr)" stroke="#6E5530"/><path d="M262 106Q248 124 263 148" stroke="#F3DDAF" stroke-width="1" fill="none" opacity=".8"/>`;
+  g += `<path d="M262 155Q246 196 268 202Q282 186 268 156Z" fill="url(#vzBr)" stroke="#6E5530"/><path d="M266 160Q256 180 266 198" stroke="#F3DDAF" stroke-width="1" fill="none" opacity=".7"/>`;
+  g += `<path d="M268 150Q286 146 292 152Q284 158 268 156Z" fill="#9C7A47" stroke="#6E5530" stroke-width=".8"/>`;
+  g += `<ellipse cx="266" cy="153" rx="5" ry="9" fill="#C8A36A" stroke="#6E5530"/><path d="M271 146Q286 152 271 160Z" fill="#D9B77D" stroke="#6E5530"/>`;
   return g;
 }
 const VISTAS = {
@@ -2358,9 +2399,9 @@ const VISTAS = {
     flotacion: { n: 'Línea de flotación', d: 'Donde el agua corta el casco.', h: `<path class="l" d="M60 120H300"/>`, lab: [4, 132, 100, 120, 'start'] },
   } },
   estructura: { n: 'Estructura', vb: [360, 215], art: id => cielo(360, WL, id) + estructuraArte(id), parts: {
-    quilla: { n: 'Quilla', d: 'La pieza longitudinal más baja, de proa a popa: la espina dorsal.', h: `<path class="l" d="M296 138Q200 152 110 148Q78 146 60 134"/>`, lab: [196, 196, 196, 150, 'middle'] },
-    roda: { n: 'Roda', d: 'Continúa la quilla hacia arriba por la proa.', h: `<path class="l" d="M334 84C330 106 318 127 296 138"/>`, lab: [352, 150, 322, 118, 'end'] },
-    codaste: { n: 'Codaste', d: 'Continúa la quilla hacia arriba por la popa.', h: `<path class="l" d="M60 134L40 98"/>`, lab: [10, 150, 48, 116, 'start'] },
+    quilla: { n: 'Quilla', d: 'La pieza longitudinal más baja, de proa a popa: la espina dorsal.', h: `<path d="${QUILLA_E}"/>`, lab: [196, 196, 196, 157, 'middle'] },
+    roda: { n: 'Roda', d: 'Continúa la quilla hacia arriba por la proa.', h: `<path d="M334 84C330 106 318 127 298 146L290 152L284 146L294 138C312 124 324 106 328 84Z"/>`, lab: [352, 150, 322, 118, 'end'] },
+    codaste: { n: 'Codaste', d: 'Continúa la quilla hacia arriba por la popa.', h: `<path d="M40 96L46 94L72 150L70 159L62 157Z"/>`, lab: [10, 150, 48, 116, 'start'] },
     cuadernas: { n: 'Cuadernas', d: 'Las «costillas» transversales que dan forma al casco.', h: `<path class="l" d="M93 ${vzR(fondoY(93))}V${vzR(sheerY(93))}M112 ${vzR(fondoY(112))}V${vzR(sheerY(112))}M188 ${vzR(fondoY(188))}V${vzR(sheerY(188))}M207 ${vzR(fondoY(207))}V${vzR(sheerY(207))}"/>`, lab: [112, 70, 112, 104, 'middle'] },
     baos: { n: 'Baos', d: 'Vigas transversales que sostienen la cubierta (aquí, sus cabezas).', h: `<path d="${[74, 93, 112, 131, 169, 188, 207, 226, 264, 283].map(x => `M${x - 4} ${vzR(sheerY(x) - 2)}h8v6h-8Z`).join('')}"/>`, lab: [208, 74, 207, 100, 'middle'] },
     mamparos: { n: 'Mamparos', d: 'Tabiques que dividen el interior en compartimentos; algunos son estancos.', h: `<path d="M145 ${vzR(fondoY(148))}V${vzR(sheerY(148))}H151V${vzR(fondoY(148))}ZM244 ${vzR(fondoY(247))}V${vzR(sheerY(247))}H250V${vzR(fondoY(247))}Z"/>`, lab: [270, 70, 248, 110, 'middle'] },
@@ -2517,11 +2558,17 @@ VIZ.rotulo = {
 /* --- tipos de ancla --- */
 const ANCLAS = {
   arado: { n: 'Arado (CQR y similares)', d: 'Forma de reja de arado. Agarra bien en <b>arena y fango</b>.', fondos: { arena: 1, fango: 1, roca: 0, algas: 0 },
-    svg: `<path d="M34 26L84 104" stroke="#56626E" stroke-width="8" stroke-linecap="round"/><circle cx="30" cy="21" r="7" fill="none" stroke="#3E4852" stroke-width="3.6"/><circle cx="84" cy="104" r="5" fill="#3E4852"/><path d="M84 104L58 132Q90 142 118 140Q104 120 84 104Z" fill="#6B7783" stroke="#1E2B38" stroke-width="1.2"/><path d="M84 104L100 138" stroke="#9AA6B2" stroke-width="2"/><path d="M84 104L58 132Q72 124 100 138" fill="#8794A0" stroke="#1E2B38" stroke-width="1"/>` },
+    svg: `${ACERO}<path d="M30 21L83 101" stroke="#3E4852" stroke-width="9" stroke-linecap="round"/><path d="M30 21L83 101" stroke="url(#vzAc)" stroke-width="7" stroke-linecap="round"/><circle cx="27" cy="16" r="7" fill="none" stroke="#3E4852" stroke-width="3.8"/><circle cx="27" cy="16" r="7" fill="none" stroke="#C3CDD6" stroke-width="1" transform="translate(-.6 -.6)"/>
+<path d="M84 102L40 135Q64 146 92 142Z" fill="#6B7783" stroke="#1E2B38" stroke-width="1.1"/><path d="M84 102L92 142Q108 142 118 138Q106 116 84 102Z" fill="#A9B5C0" stroke="#1E2B38" stroke-width="1.1"/><path d="M84 102L92 142" stroke="#E6ECF1" stroke-width="1.6"/><path d="M48 134Q66 140 88 139" stroke="#9AA6B2" stroke-width=".8" fill="none"/><circle cx="84" cy="102" r="5.4" fill="#4E5964" stroke="#1E2B38"/><circle cx="83" cy="101" r="1.6" fill="#C3CDD6"/>` },
   danforth: { n: 'Danforth', d: 'Dos uñas planas y anchas que giran. Muy buena en <b>arena y fango</b> y fácil de estibar.', fondos: { arena: 1, fango: 1, roca: 0, algas: 0 },
-    svg: `<rect x="56" y="22" width="8" height="112" rx="2" fill="#56626E" stroke="#1E2B38"/><circle cx="60" cy="16" r="7" fill="none" stroke="#3E4852" stroke-width="3.6"/><path d="M14 136H106" stroke="#3E4852" stroke-width="6" stroke-linecap="round"/><path d="M26 134L46 54L56 134Z" fill="#7D8995" stroke="#1E2B38" stroke-width="1.2"/><path d="M94 134L74 54L64 134Z" fill="#7D8995" stroke="#1E2B38" stroke-width="1.2"/>` },
+    svg: `${ACERO}<rect x="55.5" y="22" width="9" height="110" rx="2" fill="url(#vzAc)" stroke="#1E2B38"/><circle cx="60" cy="15" r="7" fill="none" stroke="#3E4852" stroke-width="3.8"/><circle cx="60" cy="15" r="7" fill="none" stroke="#C3CDD6" stroke-width="1" transform="translate(-.6 -.6)"/>
+<path d="M26 134L46 52L57 134Z" fill="url(#vzAcV)" stroke="#1E2B38" stroke-width="1.1"/><path d="M94 134L74 52L63 134Z" fill="url(#vzAcV)" stroke="#1E2B38" stroke-width="1.1"/><path d="M46 56L42 130M74 56L78 130" stroke="#E6ECF1" stroke-width="1.2"/><path d="M34 120L54 118M86 120L66 118" stroke="#56626E" stroke-width="1"/>
+<rect x="10" y="132" width="100" height="7" rx="3.5" fill="url(#vzAcV)" stroke="#1E2B38"/><circle cx="10" cy="135.5" r="4" fill="#4E5964" stroke="#1E2B38"/><circle cx="110" cy="135.5" r="4" fill="#4E5964" stroke="#1E2B38"/>` },
   rezon: { n: 'Rezón', d: 'Varias uñas. Para <b>botes</b> y fondos de <b>roca o algas</b>; se pliega para guardarlo.', fondos: { arena: 0, fango: 0, roca: 1, algas: 1 },
-    svg: `<rect x="56" y="22" width="8" height="104" rx="2" fill="#56626E" stroke="#1E2B38"/><circle cx="60" cy="16" r="7" fill="none" stroke="#3E4852" stroke-width="3.6"/><path d="M60 126Q24 130 22 96M60 126Q96 130 98 96" stroke="#56626E" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M60 126Q48 120 46 104M60 126Q72 120 74 104" stroke="#7D8995" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M16 100L22 88L28 100ZM92 100L98 88L104 100Z" fill="#3E4852"/><circle cx="60" cy="126" r="6" fill="#3E4852"/>` },
+    svg: `${ACERO}<rect x="55.5" y="22" width="9" height="102" rx="2" fill="url(#vzAc)" stroke="#1E2B38"/><circle cx="60" cy="15" r="7" fill="none" stroke="#3E4852" stroke-width="3.8"/><circle cx="60" cy="15" r="7" fill="none" stroke="#C3CDD6" stroke-width="1" transform="translate(-.6 -.6)"/>
+<path d="M60 124Q24 130 22 94" stroke="#3E4852" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M60 124Q96 130 98 94" stroke="#3E4852" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M60 123Q26 128 23.6 95M60 123Q94 128 96.4 95" stroke="#AEB8C2" stroke-width="1.6" fill="none"/>
+<path d="M60 124Q50 116 48 102M60 124Q70 116 72 102" stroke="#6B7783" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M14 98L22 82L30 98Q22 94 14 98ZM90 98L98 82L106 98Q98 94 90 98Z" fill="url(#vzAcV)" stroke="#1E2B38"/><path d="M42 104L48 92L54 104ZM66 104L72 92L78 104Z" fill="#7D8995" stroke="#1E2B38" stroke-width=".8"/><rect x="51" y="118" width="18" height="12" rx="3" fill="#4E5964" stroke="#1E2B38"/><path d="M54 121H66" stroke="#C3CDD6" stroke-width="1"/>` },
 };
 VIZ.anclas = {
   init: o => ({ k: o.k || 'arado' }),
@@ -2536,9 +2583,10 @@ VIZ.anclas = {
 };
 
 /* --- voces del fondeo: la maniobra paso a paso --- */
-function barcoLat(bowX, sea, s) { // perfil pequeño del barco, proa a la derecha, flotación en «sea»
+function barcoLat(bowX, sea, s) { // perfil pequeño del barco, proa a la derecha, flotación en «sea»: el mismo barco detallado, a escala
   s = s || .34;
-  return `<g transform="translate(${vzR(bowX - 334 * s)} ${vzR(sea - WL * s)}) scale(${s})"><path d="${CASCO_P}" fill="${BC.casco}" stroke="${BC.linea}" stroke-width="3"/><path d="M47 ${WL}H322" stroke="#1E3A5F" stroke-width="5"/><path d="${ORZA_P}" fill="${BC.antif}" stroke="${BC.linea}" stroke-width="2.4"/><path d="${TIMON_P}" fill="${BC.antif}" stroke="${BC.linea}" stroke-width="2.4"/><path d="M132 99L147 82H246L259 93" fill="${BC.cab}" stroke="${BC.linea}" stroke-width="2.4"/><rect x="226" y="8" width="5" height="76" fill="#C9D1D9" stroke="${BC.linea}" stroke-width="1.6"/></g>`;
+  const id = 'bl' + (++vzId), art = perfilArte(id).replace(aguaFondo(360, 215, WL, id) + brillos(360, WL), '');
+  return `<g transform="translate(${vzR(bowX - 334 * s)} ${vzR(sea - WL * s)}) scale(${s})">${art}</g>`;
 }
 function miniAncla(x, y, rot, col) {
   return `<g transform="translate(${vzR(x)} ${vzR(y)}) rotate(${rot})"><path d="M0 -14V8" stroke="${col || '#3E4852'}" stroke-width="3.2" stroke-linecap="round"/><circle cx="0" cy="-16" r="2.6" fill="none" stroke="${col || '#3E4852'}" stroke-width="1.8"/><path d="M-10 2Q-8 10 0 10Q8 10 10 2" stroke="${col || '#3E4852'}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-13 4L-10 -2L-7 4ZM13 4L10 -2L7 4Z" fill="${col || '#3E4852'}"/></g>`;
@@ -2577,8 +2625,8 @@ VIZ.voces = {
 /* --- hélice dextrógira y levógira, vista desde popa --- */
 function heliceFrente(cx, cy, r, sentido, dur) {
   let palas = '';
-  [0, 120, 240].forEach(a => { palas += `<path d="M0 -4C${r * .45} ${-r * .35} ${r * .5} ${-r * .95} ${r * .08} ${-r}C${-r * .3} ${-r * .9} ${-r * .3} ${-r * .3} 0 -4Z" fill="#C49A5A" stroke="#6E5530" stroke-width="1.2" transform="rotate(${a})"/>`; });
-  return `<g transform="translate(${cx} ${cy})"><g>${palas}<circle r="${r * .2}" fill="#D9B77D" stroke="#6E5530" stroke-width="1.2"/><circle r="${r * .07}" fill="#6E5530"/><animateTransform attributeName="transform" type="rotate" from="0" to="${sentido * 360}" dur="${dur}s" repeatCount="indefinite"/></g></g>`;
+  [0, 120, 240].forEach(a => { palas += `<g transform="rotate(${a})"><path d="M0 -4C${r * .45} ${-r * .35} ${r * .5} ${-r * .95} ${r * .08} ${-r}C${-r * .3} ${-r * .9} ${-r * .3} ${-r * .3} 0 -4Z" fill="url(#vzBr)" stroke="#6E5530" stroke-width="1.1"/><path d="M${r * .05} ${-r * .3}C${r * .3} ${-r * .45} ${r * .32} ${-r * .8} ${r * .08} ${-r * .92}" stroke="#F3DDAF" stroke-width="1" fill="none" opacity=".8"/></g>`; });
+  return `<g transform="translate(${cx} ${cy})"><g>${palas}<circle r="${r * .2}" fill="url(#vzBr)" stroke="#6E5530" stroke-width="1.2"/><circle r="${r * .07}" fill="#6E5530"/><animateTransform attributeName="transform" type="rotate" from="0" to="${sentido * 360}" dur="${dur}s" repeatCount="indefinite"/></g></g>`;
 }
 function flechaGiro(cx, cy, r, sentido) {
   const a1 = -60, a2 = 30, p = a => [cx + r * Math.sin(vzRad(a)), cy - r * Math.cos(vzRad(a))];
@@ -2589,9 +2637,11 @@ VIZ.helicegiro = {
   init: o => ({ tipo: o.tipo || 'dextro', atras: false, dos: false }),
   draw(st) {
     let g = `<defs><marker id="fl" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#FF7A00"/></marker></defs><rect width="360" height="200" fill="#5D9FD0"/><rect width="360" height="54" fill="#CFE5F5"/>`;
-    g += `<path d="M90 30H270L262 70Q240 128 180 134Q120 128 98 70Z" fill="${BC.casco}" stroke="${BC.linea}" stroke-width="1.4"/><path d="M96 58H264L262 70Q240 128 180 134Q120 128 98 70Z" fill="${BC.antif}" stroke="${BC.linea}" stroke-width="1.2"/><text x="180" y="46" text-anchor="middle" font-size="9" font-weight="700" fill="#1E2B38">vista desde popa</text><text x="104" y="24" font-size="9" fill="#1E2B38">Babor</text><text x="256" y="24" font-size="9" fill="#1E2B38" text-anchor="end">Estribor</text>`;
+    g = ACERO + `<defs><linearGradient id="hgc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9D3DC"/><stop offset=".25" stop-color="#FBFCFD"/><stop offset=".75" stop-color="#FBFCFD"/><stop offset="1" stop-color="#C9D3DC"/></linearGradient><linearGradient id="hga" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5E1A16"/><stop offset=".35" stop-color="#A63B33"/><stop offset=".65" stop-color="#A63B33"/><stop offset="1" stop-color="#5E1A16"/></linearGradient><linearGradient id="hgw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FB0DD"/><stop offset="1" stop-color="#2E6EA6"/></linearGradient><linearGradient id="hgs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9D2F0"/><stop offset="1" stop-color="#EAF4FB"/></linearGradient></defs>` + g.replace('<rect width="360" height="200" fill="#5D9FD0"/><rect width="360" height="54" fill="#CFE5F5"/>', '<rect width="360" height="200" fill="url(#hgw)"/><rect width="360" height="54" fill="url(#hgs)"/>') + brillos(360, 54);
+    g += `<path d="M90 30H270L262 70Q240 128 180 134Q120 128 98 70Z" fill="url(#hgc)" stroke="${BC.linea}" stroke-width="1.3"/><path d="M96 58H264L262 70Q240 128 180 134Q120 128 98 70Z" fill="url(#hga)" stroke="${BC.linea}" stroke-width="1.1"/><path d="M95.6 55.6H264.4" stroke="#16324F" stroke-width="2.4"/><path d="M92 36H268" stroke="#16324F" stroke-width="2"/>`;
+    g += `<path d="M88 28H272" stroke="#9C7A48" stroke-width="3" stroke-linecap="round"/>` + inox('M96 28V12H130M264 28V12H230', 1.6) + inox('M150 30V42M156 30V42', 1.2) + `<path d="M150 36H156M150 40H156" stroke="#6E7A86" stroke-width="1"/><text x="180" y="48" text-anchor="middle" font-size="9" font-weight="700" fill="#1E2B38">vista desde popa</text><text x="104" y="8" font-size="9" fill="#1E2B38">Babor</text><text x="256" y="8" font-size="9" fill="#1E2B38" text-anchor="end">Estribor</text>`;
     const giro = (tipo) => (tipo === 'dextro' ? 1 : -1) * (st.atras ? -1 : 1);
-    if (!st.dos) { const sg = giro(st.tipo); g += `<path d="M180 120V150" stroke="#6B7682" stroke-width="5"/>${heliceFrente(180, 160, 34, sg, 1.1)}${flechaGiro(180, 160, 46, sg)}`; }
+    if (!st.dos) { const sg = giro(st.tipo); g += `<path d="M180 120V150" stroke="#3E4852" stroke-width="5.6"/><path d="M179 120V150" stroke="#C3CDD6" stroke-width="1.2"/>${heliceFrente(180, 160, 34, sg, 1.1)}${flechaGiro(180, 160, 46, sg)}`; }
     else { const sb = (st.atras ? 1 : -1), se = (st.atras ? -1 : 1); g += `<path d="M140 110V146M220 110V146" stroke="#6B7682" stroke-width="5"/>${heliceFrente(140, 156, 26, sb, 1.1)}${heliceFrente(220, 156, 26, se, 1.1)}${flechaGiro(140, 156, 36, sb)}${flechaGiro(220, 156, 36, se)}`; }
     let txt;
     if (st.dos) txt = `Dos hélices <b>de giro al exterior</b>: la de estribor dextrógira y la de babor levógira, girando en sentidos contrarios para que sus efectos se compensen.${st.atras ? ' Dando atrás, las dos invierten el giro.' : ''}`;
@@ -2669,7 +2719,7 @@ VIZ.escora = {
     let g = aguaFondo(360, 215, 120, id);
     if (st.a) { const x = st.lado === 'br' ? 16 : 344, dx = st.lado === 'br' ? 1 : -1; for (let i = 0; i < 3; i++) g += `<path d="M${x} ${40 + i * 18}h${dx * 40}m${-dx * 8} -6l${dx * 8} 6l${-dx * 8} 6" stroke="#24435e" stroke-width="2" fill="none"/>`; g += `<text x="${st.lado === 'br' ? 16 : 344}" y="28" font-size="9" font-weight="700" fill="#24435e" text-anchor="${st.lado === 'br' ? 'start' : 'end'}">VIENTO</text>`; }
     g += `<g transform="rotate(${a} 180 120)">${seccionArte(id, true)}<animateTransform attributeName="transform" type="rotate" from="${p} 180 120" to="${a} 180 120" dur=".7s" fill="freeze"/></g>`;
-    g += aguaDelante(360, 215, 120);
+    g += aguaFueraSec(id, 120, a, 180, 120);
     if (st.a) { const bl = st.lado === 'br' ? [14, 'start'] : [346, 'end'], sl = st.lado === 'br' ? [346, 'end'] : [14, 'start']; g += `<text x="${bl[0]}" y="200" font-size="11" font-weight="700" fill="#0B4EA2" text-anchor="${bl[1]}">Barlovento</text><text x="${sl[0]}" y="200" font-size="11" font-weight="700" fill="#C2410C" text-anchor="${sl[1]}">Sotavento</text>`; }
     const banda = st.lado === 'br' ? 'estribor' : 'babor';
     const txt = st.a ? `El viento entra por <b>${st.lado === 'br' ? 'babor' : 'estribor'}</b> (barlovento) y el barco <b>escora a ${banda}</b>, hacia sotavento: ${st.a}°.` : 'El barco está <b>adrizado</b>: derecho, sin escora.';
@@ -2693,25 +2743,44 @@ function cadenaPath(d, id) { return `<path d="${d}" stroke="#3E4852" stroke-widt
 // muelle: popa al noray y proa a la boya del muerto
 function muelleArte(id) {
   const sea = 118;
-  let g = `<rect width="360" height="210" fill="#EAF4FB"/><rect y="${sea}" width="360" height="92" fill="#7DB6DD"/><path d="M0 198Q120 192 240 198T360 196V210H0Z" fill="#E3CF9E" stroke="#BFA66A"/>`;
-  g += `<rect x="0" y="80" width="70" height="130" fill="#C9CDD1" stroke="#7D858E"/><path d="M0 80H70" stroke="#9AA1A8" stroke-width="4"/>${[96, 120, 144, 168].map(y => `<path d="M0 ${y}H70" stroke="#B5BAC0"/>`).join('')}`;
-  g += `<path d="M48 80V70Q48 64 54 64H58Q64 64 64 70V80Z" fill="#3E4852"/><ellipse cx="56" cy="64" rx="9" ry="3" fill="#56606B"/>`;
+  let g = ACERO + `<defs><linearGradient id="mq${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#AEB4BA"/><stop offset="1" stop-color="#CDD2D6"/></linearGradient><linearGradient id="mn${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1F262D"/><stop offset=".42" stop-color="#6B7682"/><stop offset=".6" stop-color="#3A434C"/><stop offset="1" stop-color="#14191E"/></linearGradient><radialGradient id="mb${id}" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C9D1D9"/></radialGradient></defs>`;
+  g += cielo(360, sea, id) + aguaFondo(360, 210, sea, id) + brillos(360, sea);
+  g += `<path d="M0 198Q120 192 240 198T360 196V210H0Z" fill="#E3CF9E" stroke="#BFA66A"/>`;
+  // muelle: paramento de hormigón, cantil de piedra, algas en la flotación, defensa de goma y escala
+  g += `<rect x="0" y="84" width="70" height="126" fill="url(#mq${id})" stroke="#6E767E"/>${[110, 140, 170].map(y => `<path d="M0 ${y}H70" stroke="#9AA1A8" stroke-width=".8"/>`).join('')}<path d="M24 84V110M48 110V140M18 140V170M52 170V198" stroke="#9AA1A8" stroke-width=".8"/>`;
+  g += `<rect x="0" y="${sea - 2}" width="70" height="14" fill="#3E5A3A" opacity=".55"/><rect x="0" y="${sea + 12}" width="70" height="70" fill="#2D4A63" opacity=".25"/>`;
+  g += `<rect x="-2" y="78" width="74" height="8" rx="1.5" fill="#D9D4C8" stroke="#8E8778"/><path d="M22 78V86M48 78V86" stroke="#8E8778" stroke-width=".8"/>`;
+  g += `<rect x="62" y="90" width="8" height="40" rx="2" fill="#24292E"/><path d="M63.5 92V128" stroke="#4E565E" stroke-width="1"/>`;
+  g += `${[96, 108, 120, 132, 144].map(y => `<path d="M6 ${y}H16" stroke="#7D858E" stroke-width="2"/>`).join('')}<path d="M6 92V150M16 92V150" stroke="#6E767E" stroke-width="1.4"/>`;
+  // noray de hierro fundido: placa con pernos, cuello estrangulado y cabeza con pestaña
+  g += `<path d="M40 78H72L70 75H42Z" fill="#2A3138"/><circle cx="45" cy="76.6" r="1.1" fill="#9AA5B1"/><circle cx="67" cy="76.6" r="1.1" fill="#9AA5B1"/>`;
+  g += `<path d="M46 75Q49 68 50 64Q49 60 46 58Q44 56 46 54H66Q68 56 66 58Q63 60 62 64Q63 68 66 75Z" fill="url(#mn${id})" stroke="#0E1216" stroke-width=".8"/>`;
+  g += `<path d="M44 54Q56 47 68 54Q56 51.4 44 54Z" fill="#3A434C" stroke="#0E1216" stroke-width=".7"/><path d="M48 56.4H55" stroke="#C3CBD3" stroke-width=".9" opacity=".8"/><path d="M52 62V72" stroke="#9AA5B1" stroke-width=".8" opacity=".7"/>`;
   g += barcoLat(300, sea, .72);
-  g += cabo('M96 100Q76 92 58 70', '#E9D7A8', 3);
-  g += `<path d="M330 ${sea}Q332 160 330 178" stroke="#3E4852" stroke-width="2.4" stroke-dasharray="5 2" fill="none"/><rect x="314" y="178" width="32" height="20" rx="2" fill="#8A8F95" stroke="#4F5862"/>`;
-  g += `<circle cx="330" cy="${sea - 2}" r="8" fill="#F2F2F2" stroke="#4F5862" stroke-width="1.2"/><path d="M322 ${sea - 2}H338" stroke="#4F5862"/>`;
-  g += cabo(`M298 ${sea - 34}Q318 ${sea - 18} 328 ${sea - 6}`, '#E9D7A8', 2.6);
-  g += `<path d="M270 70L322 ${sea - 6}" stroke="#7A5A2E" stroke-width="3" stroke-linecap="round"/><path d="M322 ${sea - 6}q4 4 0 8" stroke="#3E4852" stroke-width="2" fill="none"/>`;
-  [140, 196, 248].forEach(x => { g += `<path d="M${x} 78V88" stroke="#8B96A2"/><rect x="${x - 5}" y="88" width="10" height="20" rx="5" fill="#1E4E8C" stroke="#123158"/>`; });
+  // cabo de amarre: gaza encapillada en el cuello del noray
+  g += cabo('M96 100Q78 90 62 66', '#E9D7A8', 3);
+  g += `<ellipse cx="56" cy="65" rx="7.4" ry="2.6" fill="none" stroke="#4A3B1F" stroke-width="4.4"/><ellipse cx="56" cy="65" rx="7.4" ry="2.6" fill="none" stroke="#E9D7A8" stroke-width="2.4"/>`;
+  // muerto de hormigón, cadena y boya de amarre con su argolla
+  g += `<path d="M330 ${sea + 6}Q332 160 330 178" stroke="#3E4852" stroke-width="2.4" stroke-dasharray="5 2" fill="none"/><path d="M314 182L318 176H342L346 182V198H314Z" fill="#8A8F95" stroke="#4F5862"/><path d="M318 176H342L346 182H314Z" fill="#A9AEB3"/><path d="M326 176Q330 170 334 176" stroke="#3E4852" stroke-width="2" fill="none"/>`;
+  g += `<circle cx="330" cy="${sea - 2}" r="8.4" fill="url(#mb${id})" stroke="#4F5862" stroke-width="1.1"/><path d="M322 ${sea}H338" stroke="#C0392B" stroke-width="2.2"/><circle cx="330" cy="${sea - 11.6}" r="2.6" fill="none" stroke="#56616C" stroke-width="1.4"/>`;
+  g += cabo(`M298 ${sea - 34}Q318 ${sea - 18} 328 ${sea - 13}`, '#E9D7A8', 2.6);
+  // bichero: tubo telescópico de aluminio, puño y cabeza con gancho y punta
+  const bx = 266, by = 66, ang = Math.atan2(sea - 13 - by, 326 - bx) * 180 / Math.PI, L = Math.hypot(326 - bx, sea - 13 - by);
+  g += `<g transform="translate(${bx} ${by}) rotate(${vzR(ang)})"><path d="M0 0H${vzR(L - 10)}" stroke="#56616C" stroke-width="3.6" stroke-linecap="round"/><path d="M0 -.6H${vzR(L - 10)}" stroke="url(#vzAcV)" stroke-width="2.4"/><path d="M0 -1H${vzR(L - 10)}" stroke="#F1F4F6" stroke-width=".7"/>`
+    + `<rect x="-2" y="-2.6" width="14" height="5.2" rx="2.4" fill="#1E2B38"/>${[1, 4, 7, 10].map(x => `<path d="M${x} -2.4V2.4" stroke="#3E4852" stroke-width=".7"/>`).join('')}<rect x="${vzR(L * .45)}" y="-2.6" width="4" height="5.2" rx="1" fill="#2C3540"/>`
+    + `<rect x="${vzR(L - 12)}" y="-2.8" width="7" height="5.6" rx="1.2" fill="#E2B33C" stroke="#7a5d10" stroke-width=".6"/><path d="M${vzR(L - 5)} 0H${vzR(L + 5)}" stroke="#E2B33C" stroke-width="2.2" stroke-linecap="round"/><circle cx="${vzR(L + 5.4)}" cy="0" r="1.8" fill="#E2B33C" stroke="#7a5d10" stroke-width=".5"/>`
+    + `<path d="M${vzR(L - 5)} -1.4C${vzR(L + 2)} -3 ${vzR(L + 5)} -9 ${vzR(L)} -11.4C${vzR(L - 3)} -12.6 ${vzR(L - 5.6)} -10.6 ${vzR(L - 4.4)} -8.4" stroke="#E2B33C" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M${vzR(L - 4)} -1.8C${vzR(L + 1)} -3.4 ${vzR(L + 3.4)} -8 ${vzR(L)} -10" stroke="#FFF1C7" stroke-width=".6" fill="none"/></g>`;
+  // defensas cilíndricas colgadas del candelero
+  [140, 196, 248].forEach(x => { g += `<path d="M${x} 78V88" stroke="#8B96A2"/><rect x="${x - 5}" y="88" width="10" height="20" rx="5" fill="#1E4E8C" stroke="#123158"/><rect x="${x - 3.4}" y="90" width="2.4" height="16" rx="1.2" fill="#6E9CD6" opacity=".7"/>`; });
   return g;
 }
 VISTAS.muelle = { n: 'Amarre a muerto', vb: [360, 210], art: muelleArte, parts: {
-  noray: { n: 'Noray', d: 'Poste corto y robusto del muelle donde se hacen firmes los cabos.', h: `<path d="M46 81V70Q46 62 54 62H58Q66 62 66 70V81Z"/>`, lab: [30, 50, 52, 64, 'middle'] },
+  noray: { n: 'Noray', d: 'Poste corto y robusto del muelle donde se hacen firmes los cabos.', h: `<path d="M40 78H72L66 75Q63 68 62 64Q63 60 66 58Q68 56 68 54Q56 47 44 54Q44 56 46 58Q49 60 50 64Q49 68 46 75Z"/>`, lab: [34, 36, 52, 56, 'middle'] },
   muerto: { n: 'Muerto', d: 'Bloque pesado en el fondo al que se amarra una boya o una cadena.', h: `<rect x="314" y="178" width="32" height="20" rx="2"/>`, lab: [282, 186, 314, 188, 'end'] },
   boya: { n: 'Boya', d: 'Flotador amarrado a un muerto donde se puede coger amarre.', h: `<circle cx="330" cy="116" r="10"/>`, lab: [346, 140, 334, 122, 'end'] },
   defensas: { n: 'Defensas', d: 'Protecciones que se cuelgan del costado para que no roce con el muelle u otro barco.', h: `<rect x="135" y="88" width="10" height="20" rx="5"/><rect x="191" y="88" width="10" height="20" rx="5"/><rect x="243" y="88" width="10" height="20" rx="5"/>`, lab: [196, 150, 196, 108, 'middle'] },
-  bichero: { n: 'Bichero', d: 'Palo largo con un gancho para coger cabos o boyas, o separar el barco.', h: `<path class="l" d="M270 70L322 112"/>`, lab: [262, 46, 278, 76, 'middle'] },
-  amarra: { n: 'Cabo de amarre', d: 'Une el barco al noray (aquí, por la popa).', h: `<path class="l" d="M96 100Q76 92 58 70"/>`, lab: [110, 140, 80, 94, 'middle'] },
+  bichero: { n: 'Bichero', d: 'Palo largo con un gancho para coger cabos o boyas, o separar el barco.', h: `<path class="l" d="M266 66L330 105"/>`, lab: [262, 46, 274, 70, 'middle'] },
+  amarra: { n: 'Cabo de amarre', d: 'Une el barco al noray (aquí, por la popa).', h: `<path class="l" d="M96 100Q78 90 62 66"/>`, lab: [110, 140, 80, 94, 'middle'] },
 } };
 // partes de un cabo
 function caboArte() {
@@ -2934,7 +3003,7 @@ VIZ.movimiento = {
     const id = ++vzId;
     let g;
     if (st.k === 'balance') {
-      g = aguaFondo(360, 215, 120, id) + `<g>${seccionArte(id, true)}<animateTransform attributeName="transform" type="rotate" values="-12 180 120;12 180 120;-12 180 120" dur="3.2s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/></g>` + aguaDelante(360, 215, 120) + `<text x="14" y="22" font-size="10" font-weight="700" fill="#1E2B38">Babor</text><text x="346" y="22" font-size="10" font-weight="700" fill="#1E2B38" text-anchor="end">Estribor</text><path d="M120 30A70 70 0 0 0 240 30" stroke="#FF7A00" stroke-width="2.4" fill="none" marker-start="url(#fm)" marker-end="url(#fm)"/>`;
+      g = aguaFondo(360, 215, 120, id) + `<g>${seccionArte(id, true)}<animateTransform attributeName="transform" type="rotate" values="-12 180 120;12 180 120;-12 180 120" dur="3.2s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/></g>` + `<text x="14" y="22" font-size="10" font-weight="700" fill="#1E2B38">Babor</text><text x="346" y="22" font-size="10" font-weight="700" fill="#1E2B38" text-anchor="end">Estribor</text><path d="M120 30A70 70 0 0 0 240 30" stroke="#FF7A00" stroke-width="2.4" fill="none" marker-start="url(#fm)" marker-end="url(#fm)"/>`;
     } else {
       const barco = perfilArte(id + 'b').replace(aguaFondo(360, 215, WL, id + 'b'), '');
       g = aguaFondo(360, 215, WL, id) + `<g>${barco}<animateTransform attributeName="transform" type="rotate" values="-5 186 128;5 186 128;-5 186 128" dur="3s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/></g>` + aguaDelante(360, 215, WL) + `<text x="14" y="22" font-size="10" font-weight="700" fill="#1E2B38">Popa</text><text x="346" y="22" font-size="10" font-weight="700" fill="#1E2B38" text-anchor="end">Proa</text>`;
@@ -4420,17 +4489,17 @@ VIZ.estabilidad = {
     const tipo = gm > 2 ? 'estable' : gm < -2 ? 'inestable' : 'indiferente';
     // barco escorado alrededor del punto de flotación
     let g = aguaFondo(360, 215, WLy, id);
-    g += `<g transform="rotate(${ang} ${Cx} ${WLy})">${seccionArte(id + 'b', true)}<circle cx="${G[0]}" cy="${vzR(G[1])}" r="5" fill="#C8102E" stroke="#fff" stroke-width="1.4"/><text x="${G[0] + 8}" y="${vzR(G[1] + 4)}" font-size="11" font-weight="800" fill="#C8102E">G</text><circle cx="${K[0]}" cy="${K[1]}" r="3" fill="#1E2B38"/><text x="${K[0] + 6}" y="${K[1] + 4}" font-size="10" font-weight="800">K</text></g>`;
-    g += aguaDelante(360, 215, WLy);
+    g += `<g transform="rotate(${ang} ${Cx} ${WLy})">${seccionArte(id + 'b', true)}<circle cx="${G[0]}" cy="${vzR(G[1])}" r="5" fill="#C8102E" stroke="#fff" stroke-width="1.4"/><text x="${G[0] - 20}" y="${vzR(G[1] + 4)}" font-size="12" font-weight="800" stroke="#fff" stroke-width="3" paint-order="stroke" fill="#C8102E">G</text><circle cx="${K[0]}" cy="${K[1]}" r="3" fill="#1E2B38"/><text x="${K[0] + 6}" y="${K[1] + 4}" font-size="12" font-weight="800" stroke="#fff" stroke-width="3" paint-order="stroke">K</text></g>`;
+    g += aguaFueraSec(id, WLy, ang, Cx, WLy);
     // el empuje pasa por el metacentro, que gira con el barco; C está en esa vertical, bajo la flotación
     const rG = rotP(G, ang, [Cx, WLy]), rM = rotP(M, ang, [Cx, WLy]);
     const Cc = [rM[0] + Math.sin(vzRad(ang)) * 30, 156];
     const Cb = [rM[0], 156];
     g += `<line x1="${vzR(Cb[0])}" y1="${vzR(Cb[1])}" x2="${vzR(Cb[0])}" y2="40" stroke="#0B4EA2" stroke-width="2" stroke-dasharray="5 3"/>`;
     g += `<path d="M${vzR(Cb[0])} ${vzR(Cb[1] - 4)}v-30m-5 8l5 -8l5 8" stroke="#0B4EA2" stroke-width="2.6" fill="none"/>`;
-    g += `<circle cx="${vzR(Cb[0])}" cy="${vzR(Cb[1])}" r="5" fill="#0B4EA2" stroke="#fff" stroke-width="1.4"/><text x="${vzR(Cb[0] + 8)}" y="${vzR(Cb[1] + 4)}" font-size="11" font-weight="800" fill="#0B4EA2">C</text>`;
+    g += `<circle cx="${vzR(Cb[0])}" cy="${vzR(Cb[1])}" r="5" fill="#0B4EA2" stroke="#fff" stroke-width="1.4"/><text x="${vzR(Cb[0] + 8)}" y="${vzR(Cb[1] + 4)}" font-size="12" font-weight="800" stroke="#fff" stroke-width="3" paint-order="stroke" fill="#0B4EA2">C</text>`;
     g += `<path d="M${vzR(rG[0])} ${vzR(rG[1] + 4)}v30m-5 -8l5 8l5 -8" stroke="#C8102E" stroke-width="2.6" fill="none"/>`;
-    g += `<circle cx="${vzR(rM[0])}" cy="${vzR(rM[1])}" r="5" fill="#1B7A45" stroke="#fff" stroke-width="1.4"/><text x="${vzR(rM[0] - 10)}" y="${vzR(rM[1] + 4)}" font-size="11" font-weight="800" fill="#1B7A45" text-anchor="end">M</text>`;
+    g += `<circle cx="${vzR(rM[0])}" cy="${vzR(rM[1])}" r="5" fill="#1B7A45" stroke="#fff" stroke-width="1.4"/><text x="${vzR(rM[0] - 10)}" y="${vzR(rM[1] + 4)}" font-size="12" font-weight="800" stroke="#fff" stroke-width="3" paint-order="stroke" fill="#1B7A45" text-anchor="end">M</text>`;
     const brazo = Math.abs(Cb[0] - rG[0]) < .5 ? 0 : (Cb[0] - rG[0]) * (ang ? 1 : 0);
     const txt = tipo === 'estable' ? `<b style="color:var(--ok,#1B7A45)">Equilibrio estable</b>: M está por encima de G (KM > KG, GM positivo). El empuje (azul, en C) y el peso (rojo, en G) forman un par que <b>adriza</b> el barco.` : tipo === 'indiferente' ? `<b style="color:#B07D06">Equilibrio indiferente</b>: M coincide con G (GM = 0). No hay par: el barco <b>se queda escorado</b>.` : `<b style="color:var(--bad,#C8102E)">Equilibrio inestable</b>: M está por debajo de G (GM negativo). El par <b>escora más</b> el barco: puede volcar.`;
     return `<svg viewBox="0 0 360 215" class="vz-scene" role="img" aria-label="Estabilidad transversal">${g}</svg><div class="vz-lee">${txt} <span class="muted">(Brazo del par: ${brazo > 0 ? 'adrizante' : brazo < 0 ? 'escorante' : 'nulo'}.)</span></div>
@@ -4460,7 +4529,7 @@ VIZ.ciclon = {
     g += `<circle cx="${C[0]}" cy="${C[1]}" r="9" fill="#9FD6FF" stroke="#fff"/><text x="${C[0]}" y="${C[1] + 3}" text-anchor="middle" font-size="7" font-weight="800" fill="#14324d">ojo</text>`;
     g += `<path d="M${C[0]} ${C[1]}L${vzR(C[0] + ux * 120)} ${vzR(C[1] + uy * 120)}" stroke="#FFD21E" stroke-width="3" marker-end="url(#${id}r)"/><text x="${vzR(C[0] + ux * 120)}" y="${vzR(C[1] + uy * 120 - 8)}" font-size="9" font-weight="800" fill="#FFD21E" text-anchor="middle">trayectoria</text>`;
     const lp = [C[0] + P[0] * 82, C[1] + P[1] * 82 + 4], lm = [C[0] + Mj[0] * 82, C[1] + Mj[1] * 82 + 4];
-    g += `<text x="${vzR(lp[0])}" y="${vzR(lp[1])}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">PELIGROSO</text><text x="${vzR(lm[0])}" y="${vzR(lm[1])}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">MANEJABLE</text>`;
+    g += `<text x="${vzR(lp[0])}" y="${vzR(lp[1])}" text-anchor="middle" font-size="12" font-weight="800" stroke="#fff" stroke-width="3" paint-order="stroke" fill="#fff">PELIGROSO</text><text x="${vzR(lm[0])}" y="${vzR(lm[1])}" text-anchor="middle" font-size="12" font-weight="800" stroke="#fff" stroke-width="3" paint-order="stroke" fill="#fff">MANEJABLE</text>`;
     return `<svg viewBox="0 0 360 230" class="vz-scene" role="img" aria-label="Ciclón tropical">${g}</svg>
 <div class="vz-lee">${N ? 'Hemisferio <b>norte</b>: gira al contrario que las agujas del reloj. El semicírculo <b>peligroso</b> está a la <b>derecha</b> de la trayectoria. A motor, en el peligroso, viento por la <b>amura de estribor</b>; en el manejable, por la <b>aleta de estribor</b>.' : 'Hemisferio <b>sur</b>: gira en el sentido de las agujas del reloj. El semicírculo <b>peligroso</b> está a la <b>izquierda</b> de la trayectoria. A motor, en el peligroso, viento por la <b>amura de babor</b>; en el manejable, por la <b>aleta de babor</b>.'}</div>
 <div class="vzbar">${vzBtn('h', 'Hemisferio norte', N, 'data-k="N"')}${vzBtn('h', 'Hemisferio sur', !N, 'data-k="S"')}</div>`;
@@ -4483,7 +4552,7 @@ VIZ.constelaciones = {
     g += est(osa, '#E6EEF7', 2.6) + est(cas, '#E6EEF7', 2.6);
     if (st.k === 'osa') g += `<path d="M100 120L${polar[0]} ${polar[1]}" stroke="#FFD21E" stroke-width="1.6" stroke-dasharray="5 4"><animate attributeName="stroke-dashoffset" from="40" to="0" dur="1.5s" repeatCount="indefinite"/></path><text x="150" y="112" font-size="9" fill="#FFD21E">× 5 la distancia Merak–Dubhe</text>`;
     if (st.k === 'cas') g += `<path d="M290 84L${polar[0]} ${polar[1]}M306 66L${polar[0]} ${polar[1]}" stroke="#FFD21E" stroke-width="1.4" stroke-dasharray="5 4"/><text x="216" y="40" font-size="9" fill="#FFD21E">por la W de Casiopea</text>`;
-    g += `<circle cx="${polar[0]}" cy="${polar[1]}" r="4" fill="#FFF6D6"/><circle cx="${polar[0]}" cy="${polar[1]}" r="9" fill="#FFF6D6" opacity=".25"/><text x="${polar[0]}" y="${polar[1] - 10}" text-anchor="middle" font-size="10" font-weight="800" fill="#FFF6D6">Polar</text>`;
+    g += `<circle cx="${polar[0]}" cy="${polar[1]}" r="4" fill="#FFF6D6"/><circle cx="${polar[0]}" cy="${polar[1]}" r="9" fill="#FFF6D6" opacity=".25"/><text x="${polar[0]}" y="${polar[1] - 10}" text-anchor="middle" font-size="12" font-weight="800" stroke="#fff" stroke-width="3" paint-order="stroke" fill="#FFF6D6">Polar</text>`;
     g += `<text x="60" y="160" text-anchor="middle" font-size="9" font-weight="700" fill="#9FB3C8">OSA MAYOR</text><text x="308" y="120" text-anchor="middle" font-size="9" font-weight="700" fill="#9FB3C8">CASIOPEA</text>`;
     return `<svg viewBox="0 0 360 200" class="vz-scene" role="img" aria-label="Cómo encontrar la Polar">${g}</svg><div class="vz-lee">${st.k === 'osa' ? 'Prolonga unas <b>5 veces</b> la distancia entre <b>Merak y Dubhe</b>, el borde del «carro» de la Osa Mayor, y llegarás a la <b>Polar</b>.' : '<b>Casiopea</b>, en forma de W, está al otro lado de la Polar: las bisectrices de los ángulos de su W apuntan hacia ella.'} <span class="muted">(Esquema, no a escala.)</span></div>
 <div class="vzbar">${vzBtn('k', 'Por la Osa Mayor', st.k === 'osa', 'data-k="osa"')}${vzBtn('k', 'Por Casiopea', st.k === 'cas', 'data-k="cas"')}</div>`;
