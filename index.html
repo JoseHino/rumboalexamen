@@ -964,6 +964,9 @@ html,body{touch-action:manipulation}
 .viz:has(.vz-sl)>.vz-sl{margin-top:8px}
 @media (max-width:760px){.vz-sl input{min-height:36px}}
 .vz-mas{margin-top:8px;padding:10px 12px;border-left:3px solid var(--magenta);border-radius:6px;background:var(--surface);font-size:14px;line-height:1.5;color:var(--ink-2)}
+mark.vz-marca{background:#FFD54A;color:inherit;border-radius:4px;padding:0 2px;box-shadow:0 0 0 2px #FFD54A;animation:vzMarca 1.2s ease-out}
+@keyframes vzMarca{0%{background:#FF9F1C;box-shadow:0 0 0 6px rgba(255,159,28,.45)}100%{background:#FFD54A;box-shadow:0 0 0 2px #FFD54A}}
+.vz-lee-rot:empty{display:none}
 
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
@@ -1493,6 +1496,31 @@ function vizHtml(spec, extra) {
   if (!V) return '';
   const st = V.init ? V.init(arg || {}) : Object.assign({}, arg || {});
   return `<figure class="viz ${extra || ''}" data-viz="${k}" data-st="${esc(JSON.stringify(st))}">${V.draw(st)}</figure>`;
+}
+/* resalta en el texto de la ficha la palabra de la parte tocada y la lleva a la vista; devuelve si la encontró */
+function vizMarcar(box, nombre) {
+  const card = box.closest('.lcard'), body = card && card.querySelector('.body');
+  if (!body) return false;
+  body.querySelectorAll('mark.vz-marca').forEach(m => { m.replaceWith(document.createTextNode(m.textContent)); });
+  body.normalize();
+  const base = [nombre, nombre.replace(/\s*\(.*\)\s*/, ''), (nombre.match(/\(([^)]+)\)/) || [])[1]].filter(Boolean);
+  const vars = [];
+  base.forEach(t => { t = t.toLowerCase(); vars.push(t); if (/es$/.test(t)) vars.push(t.slice(0, -2)); if (/s$/.test(t)) vars.push(t.slice(0, -1)); else vars.push(t + 's', t + 'es'); });
+  const nodos = [], w = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) nodos.push(w.currentNode);
+  const enNegrita = n => !!(n.parentElement && n.parentElement.closest('b,strong'));
+  const orden = nodos.filter(enNegrita).concat(nodos.filter(n => !enNegrita(n)));
+  for (const v of vars) for (const n of orden) {
+    const txt = n.nodeValue.toLowerCase(); let i = -1, from = 0;
+    while ((i = txt.indexOf(v, from)) >= 0) { const a = txt[i - 1], z = txt[i + v.length]; if (!(a && /[a-záéíóúñü]/.test(a)) && !(z && /[a-záéíóúñü]/.test(z))) break; from = i + 1; i = -1; }
+    if (i < 0) continue;
+    const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + v.length);
+    const m = document.createElement('mark'); m.className = 'vz-marca'; r.surroundContents(m);
+    const rc = m.getBoundingClientRect();
+    if (rc.top < 70 || rc.bottom > innerHeight - 90) m.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return true;
+  }
+  return false;
 }
 function vizState(box) { try { return JSON.parse(box.dataset.st); } catch (e) { return {}; } }
 /* Redibujo sin destruir: se compara el dibujo nuevo con el que hay y solo se cambian atributos y textos.
@@ -2206,7 +2234,7 @@ const tramoP = (x1, x2) => qbzTramo(PU[0], PU[1], PU[2], x1, x2) + qbzTramo(PL[0
 // --- sección transversal ---
 const SEC_EXT = 'M96 56C96 120 128 160 172 168L172 186H188L188 168C232 160 264 120 264 56Z', SEC_INT = 'M102 56C102 118 132 154 172 161H188C228 154 258 118 258 56Z';
 function seccionArte(id, sinAgua) {
-  let g = sinAgua ? '' : aguaFondo(360, 215, 120, id);
+  let g = ACERO + (sinAgua ? '' : aguaFondo(360, 215, 120, id));
   g += `<clipPath id="sv${id}"><rect x="0" y="120" width="360" height="100"/></clipPath>`;
   g += `<defs><linearGradient id="sg${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9D3DC"/><stop offset=".2" stop-color="#FBFCFD"/><stop offset=".8" stop-color="#FBFCFD"/><stop offset="1" stop-color="#C9D3DC"/></linearGradient><linearGradient id="sa${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5E1A16"/><stop offset=".3" stop-color="#A23C34"/><stop offset=".7" stop-color="#A23C34"/><stop offset="1" stop-color="#5E1A16"/></linearGradient><linearGradient id="si${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FAF5EA"/><stop offset="1" stop-color="#E2D6BE"/></linearGradient></defs>`;
   g += `<path d="${SEC_EXT}" fill="url(#sg${id})" stroke="${BC.linea}" stroke-width="1.3"/><g clip-path="url(#sv${id})"><path d="${SEC_EXT}" fill="url(#sa${id})"/></g><path d="${SEC_EXT}" fill="none" stroke="${BC.linea}" stroke-width="1.3"/>`;
@@ -2219,9 +2247,12 @@ function seccionArte(id, sinAgua) {
   g += `<path d="M102 68Q180 60 258 68L258 74Q180 66 102 74Z" fill="#D7B985" stroke="${BC.linea}" stroke-width="1"/><g stroke="#5E4526" stroke-width=".5" opacity=".7">${[112, 124, 136, 148, 160, 172, 184, 196, 208, 220, 232, 244].map(x => `<path d="M${x} ${vzR(66 + Math.pow((x - 180) / 78, 2) * 2)}v5"/>`).join('')}</g>`;
   g += `<path d="M106 74Q180 66 254 74L254 80Q180 72 106 80Z" fill="url(#sw${id})" stroke="${BC.linea}" stroke-width=".8"/>`;
   // varenga, quilla, sentina con agua y plan (suelo) de tablas
-  g += `<path d="M146 144H214L201 158H159Z" fill="url(#sw${id})" stroke="${BC.linea}" stroke-width=".9"/>`;
+  g += `<path d="${SENTINA_P}" fill="#4A3B2A" opacity=".28"/>`; // hueco de la sentina, bajo el plan
+  if (!sinAgua) g += `<path d="M138 149H222Q210 156 194 160.4Q180 162 166 160.4Q150 156 138 149Z" fill="#4C9BD4" opacity=".85"/><path d="M140 149.2H220" stroke="#D8EEFB" stroke-width="1"/>`; // agua en la sentina: solo con el barco adrizado (escorado se quedaría inclinada con él) // agua de sentina, por detrás de la varenga (pasa por las groeras)
+  g += `<path d="${VARENGA_P}" fill="url(#sw${id})" stroke="#4A3220" stroke-width=".9"/><path d="M144 144.6H216" stroke="#E0B47E" stroke-width=".8" opacity=".8"/><path d="M150 148Q180 150 210 148M156 152Q180 154 204 152" stroke="#6E4A26" stroke-width=".5" fill="none" opacity=".6"/>`;
+  g += `<path d="M157.5 158.4A2.6 2.6 0 0 1 162.7 158.4ZM197.3 158.4A2.6 2.6 0 0 1 202.5 158.4Z" fill="#2E2418"/>`; // groeras: pasos del agua entre varengas
+  g += `<path d="M180 143V172" stroke="#56616C" stroke-width="1.6"/><rect x="177" y="141.6" width="6" height="2.6" rx=".6" fill="#3E4852"/>`; // perno de quilla
   g += `<rect x="170" y="158" width="20" height="28" fill="url(#sq${id})" stroke="${BC.linea}" stroke-width="1"/><path d="M175 160V184M185 160V184" stroke="#5A3C1E" stroke-width=".5" opacity=".6"/>`;
-  if (!sinAgua) g += `<path d="M156 150Q180 155 204 150L199 156Q180 160 161 156Z" fill="#5AA7DB" opacity=".9"/><path d="M162 151.6Q180 154.6 198 151.6" stroke="#CFE8F8" stroke-width=".8" fill="none"/>`; // agua en la sentina: solo con el barco adrizado (escorado se quedaría inclinada con él)
   g += `<rect x="122" y="135" width="116" height="5" rx="1" fill="#C9A26B" stroke="#6E4A26" stroke-width=".7"/><path d="M151 135V140M180 135V140M209 135V140" stroke="#6E4A26" stroke-width=".6"/>`;
   // sofás de la cámara con sus cojines, contra los costados
   g += `<path d="M110 110H142V135H126Q116 126 110 110Z" fill="#E7DCC6" stroke="#6E4A26" stroke-width=".8"/><rect x="110" y="103" width="33" height="8" rx="3" fill="url(#sc${id})" stroke="#1E3A5F" stroke-width=".6"/><rect x="106.6" y="82" width="8" height="22" rx="3" fill="url(#sc${id})" stroke="#1E3A5F" stroke-width=".6"/>`;
@@ -2230,12 +2261,20 @@ function seccionArte(id, sinAgua) {
   g += `<rect x="92" y="52" width="13" height="5" rx="1.5" fill="#D7B985" stroke="${BC.linea}" stroke-width=".8"/><rect x="255" y="52" width="13" height="5" rx="1.5" fill="#D7B985" stroke="${BC.linea}" stroke-width=".8"/>`;
   g += `<path d="M92 50V40M268 50V40" stroke="#6E7A86" stroke-width="1.8"/><path d="M92 42H80M268 42H280" stroke="#8B96A2" stroke-width=".8"/>`; // candeleros y guardamancebos en sección
   // grifo de fondo y bomba de achique
-  g += `<path d="M226 146L240 142" stroke="#56606B" stroke-width="4"/><rect x="221" y="139" width="9" height="9" rx="1.5" fill="${BC.bronce}" stroke="#6E5530" stroke-width=".8"/><path d="M225 139V132H232" stroke="#C0392B" stroke-width="2.4" stroke-linecap="round" fill="none"/>`;
-  g += `<rect x="163" y="146" width="10" height="9" rx="2" fill="#E2B33C" stroke="#7a5d10" stroke-width=".8"/><path d="M173 151C200 149 220 133 236 116S252 98 262 95" stroke="#2C3E50" stroke-width="2" fill="none"/>`;
+  g += GRIFO_S + `<g display="none"><path d="M226 146L240 142" stroke="#56606B" stroke-width="4"/><rect x="221" y="139" width="9" height="9" rx="1.5" fill="${BC.bronce}" stroke="#6E5530" stroke-width=".8"/><path d="M225 139V132H232" stroke="#C0392B" stroke-width="2.4" stroke-linecap="round" fill="none"/></g>`;
+  g += BOMBA_S + `<path d="M178 147C190 147 200 140 206 128C212 116 230 104 244 100S256 96 262 95" stroke="#1E2B38" stroke-width="2.4" fill="none"/><path d="M178 146.4C190 146.4 199.4 139.4 205.4 127.4C211.4 115.4 229.4 103.4 243.4 99.4" stroke="#56616C" stroke-width=".7" fill="none"/>`;
   g += `<path d="M264 94L272 96" stroke="#5AA7DB" stroke-width="2.4" stroke-linecap="round"/>`;
   if (!sinAgua) g += `<clipPath id="so${id}"><path clip-rule="evenodd" d="M0 118H360V215H0Z${SEC_EXT}"/></clipPath><g clip-path="url(#so${id})">${aguaDelante(360, 215, 120)}</g>`; // el agua por fuera: el interior queda seco
   return g;
 }
+const SENTINA_P = 'M128 140H232Q222 152 200 158Q188 161 180 161Q172 161 160 158Q138 152 128 140Z';
+const VARENGA_P = 'M140 142H220L214 150Q200 158 190 160H170Q160 158 146 150Z';
+// grifo de fondo: pasacascos con su seta por fuera, válvula de bola de bronce con la palanca y la manguera con dos abrazaderas
+const GRIFO_S = `<path d="M232 150L238 154" stroke="#7E5E30" stroke-width="5"/><ellipse cx="239" cy="155" rx="4.4" ry="1.8" transform="rotate(34 239 155)" fill="#B8915A" stroke="#6E5530" stroke-width=".6"/>`
+  + `<path d="M219 140H231V150H219Z" fill="url(#vzBr)" stroke="#6E5530" stroke-width=".8"/><circle cx="225" cy="145" r="2.6" fill="#D9B77D" stroke="#6E5530" stroke-width=".5"/><path d="M225 145L236 139" stroke="#C0392B" stroke-width="2.6" stroke-linecap="round"/>`
+  + `<path d="M222 140V133Q222 128 228 127" stroke="#1E2B38" stroke-width="4" fill="none"/><path d="M219.6 136.4H224.4" stroke="#C3CDD6" stroke-width="1.6"/>`;
+// bomba de achique eléctrica sumergible: cuerpo, rejilla del filtro abajo, salida lateral y cable
+const BOMBA_S = `<rect x="164" y="143" width="12" height="13" rx="3" fill="url(#vzAcV)" stroke="#2C3540" stroke-width=".8"/><path d="M164 152H176" stroke="#2C3540" stroke-width=".6"/><path d="M166 153.5V155.5M169 153.5V155.5M172 153.5V155.5M175 153.5V155.5" stroke="#2C3540" stroke-width=".7"/><rect x="175" y="145" width="3" height="4" rx="1" fill="#56616C"/><path d="M167 143Q166 138 160 136" stroke="#C0392B" stroke-width="1" fill="none"/>`;
 // --- estructura (esqueleto, de perfil) ---
 const QUILLA_E = 'M64 150Q80 147 110 148Q200 152 296 138L298 145L290 151Q200 161 110 158Q84 157 70 159L64 156Z';
 function estructuraArte(id) {
@@ -2281,7 +2320,8 @@ function molineteArte(id) {
   let ch = cadenaTramo(340, 76, 262, 76, 9.6) + cadenaTramo(238, 102, 238, 162, 9.6) + `<path d="M262 76Q240 78 238 100" fill="none" stroke="#3E4852" stroke-width="3.6" stroke-dasharray="6 3"/>`;
   g += `<path d="M340 72Q354 74 356 92" fill="none" stroke="${BC.metal}" stroke-width="4"/><circle cx="344" cy="78" r="6" fill="#9AA5B1" stroke="${BC.linea}"/>`;
   g += `<rect x="140" y="88" width="88" height="40" rx="8" fill="url(#mb${id})" stroke="${BC.linea}" stroke-width="1.2"/><path d="M146 91H222" stroke="#fff" stroke-width="1.4" opacity=".8"/><rect x="150" y="96" width="40" height="24" rx="4" fill="#C4CCD4" stroke="#7D8995"/><text x="170" y="111" text-anchor="middle" font-size="8" fill="#4F5862">motor</text>`;
-  g += `<rect x="96" y="90" width="44" height="22" rx="4" fill="#AEB8C2" stroke="${BC.linea}"/><path d="M100 90V112M108 90V112M116 90V112M124 90V112M132 90V112" stroke="#8F9AA5" stroke-width="1"/>`;
+  g += `<path d="M96 86Q118 94 140 86V116Q118 108 96 116Z" fill="url(#vzAcV)" stroke="${BC.linea}"/><path d="M98 88.6Q118 95.6 138 88.6" stroke="#fff" stroke-width="1.2" fill="none" opacity=".8"/><rect x="92" y="85" width="5" height="32" rx="2" fill="#6B7783" stroke="${BC.linea}" stroke-width=".7"/>`;
+  g += `<path d="M104 120L110 82M114 121L120 83M124 121L130 84" stroke="#4A3B1F" stroke-width="4.2" stroke-linecap="round"/><path d="M104 120L110 82M114 121L120 83M124 121L130 84" stroke="#E9D7A8" stroke-width="2.6" stroke-linecap="round"/><path d="M104 120Q100 132 86 138" stroke="#4A3B1F" stroke-width="4.2" fill="none" stroke-linecap="round"/><path d="M104 120Q100 132 86 138" stroke="#E9D7A8" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
   // barbotén con sus alvéolos
   let dientes = '';
   for (let a = 0; a < 360; a += 45) dientes += `<rect x="256" y="72" width="8" height="8" rx="1.5" fill="#6B7682" transform="rotate(${a} 260 100)"/>`;
@@ -2307,7 +2347,7 @@ function anclaArte(id) {
 function timonArte(id) {
   // timón ordinario colgado del codaste: el eje de giro (mecha) sigue la línea de los machos y sube por la limera hasta la caña
   const CASCO_T = 'M14 62H298Q306 63 304 72L296 84Q270 92 252 102L246 106V198Q130 200 14 202Z';
-  let g = aguaFondo(360, 210, 110, id) + brillos(360, 110);
+  let g = ACERO + aguaFondo(360, 210, 110, id) + brillos(360, 110);
   g += `<defs><linearGradient id="tc${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBFCFD"/><stop offset="1" stop-color="#D5DDE5"/></linearGradient></defs>`;
   g += `<path d="${CASCO_T}" fill="url(#tc${id})" stroke="${BC.linea}" stroke-width="1.3"/>`;
   g += `<defs><linearGradient id="ta${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A63B33"/><stop offset="1" stop-color="#561713"/></linearGradient><linearGradient id="tp${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6A1E19"/><stop offset=".4" stop-color="#A84038"/><stop offset="1" stop-color="#6A1E19"/></linearGradient></defs>`;
@@ -2315,9 +2355,9 @@ function timonArte(id) {
   g += `<clipPath id="tk${id}"><path d="${CASCO_T}"/></clipPath><g clip-path="url(#tk${id})"><path d="M0 108.5H360" stroke="#1E3A5F" stroke-width="2.4"/><path d="M0 68H360" stroke="#1E3A5F" stroke-width="2"/></g>`;
   g += `<path d="M238 104H246V198H236Z" fill="${BC.maderaO}" stroke="${BC.linea}" stroke-width=".9"/>`; // codaste
   g += `<path d="M14 58H300" stroke="${BC.metal}" stroke-width="1.4"/><path d="M40 58V62M120 58V62M200 58V62M280 58V62" stroke="${BC.metal}" stroke-width="1.4"/>`;
-  g += `<rect x="244" y="62" width="12" height="42" fill="#4F5862" opacity=".18"/><rect x="244" y="62" width="12" height="42" fill="none" stroke="${BC.linea}" stroke-dasharray="3 2"/>`; // limera
-  g += `<path d="M250 36V118" stroke="#56606B" stroke-width="4.5"/>`; // mecha
-  g += `<path d="M250 44H190Q180 44 178 38" stroke="${BC.madera}" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="250" cy="44" r="3.4" fill="#56606B"/>`; // caña
+  g += `<rect x="243" y="62" width="14" height="42" fill="#E9EEF2" opacity=".85"/><rect x="243" y="62" width="3" height="42" fill="url(#vzAcV)"/><rect x="254" y="62" width="3" height="42" fill="url(#vzAcV)"/><rect x="241" y="58" width="18" height="5" rx="1.2" fill="#6B7783" stroke="#2C3540" stroke-width=".6"/><rect x="241" y="101" width="18" height="5" rx="1.2" fill="#6B7783" stroke="#2C3540" stroke-width=".6"/>`; // limera: tubo con sus casquillos, en corte
+  g += `<rect x="247.4" y="34" width="5.2" height="84" fill="url(#vzAc)" stroke="#2C3540" stroke-width=".6"/><rect x="246" y="38" width="8" height="10" fill="#56616C" stroke="#2C3540" stroke-width=".6"/>`; // mecha de acero, con la cabeza cuadrada para la caña
+  g += `<path d="M250 44H190Q180 44 178 38" stroke="${BC.madera}" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="250" cy="43" r="2" fill="#C3CDD6"/>`; // caña
   g += `<path d="M250 116H296Q314 126 314 160Q312 192 292 198H250Z" fill="url(#tp${id})" stroke="${BC.linea}" stroke-width="1.3"/><path d="M300 124Q310 140 309 166" stroke="#E9A79F" stroke-width="1" fill="none" opacity=".5"/><path d="M262 124V190" stroke="#5A1A1A" stroke-width=".8" opacity=".5"/>`; // pala
   [130, 158, 186].forEach(y => { g += `<rect x="240" y="${y - 3}" width="10" height="6" rx="2" fill="${BC.bronce}" stroke="#6E5530" stroke-width=".8"/><rect x="250" y="${y - 2.5}" width="12" height="5" rx="1.5" fill="#E0C089" stroke="#6E5530" stroke-width=".6"/>`; });
   g += aguaDelante(360, 210, 110);
@@ -2340,14 +2380,14 @@ function heliceArte(id) {
   // eje con su acoplamiento, bocina con prensaestopas y ánodo
   g += `<path d="M98 84L262 150" stroke="#3E4852" stroke-width="5.6"/><path d="M98 83L262 149" stroke="url(#vzAcV)" stroke-width="4"/><path d="M98 82.4L262 148.4" stroke="#EEF3F7" stroke-width=".9"/>`;
   g += `<g transform="translate(104 86.4) rotate(21.9)"><rect x="-3" y="-7" width="6" height="14" rx="1.5" fill="#6B7783" stroke="#1E2B38" stroke-width=".7"/></g>`;
-  g += `<path d="M186 117L218 129L214 140L182 128Z" fill="url(#vzBr)" stroke="#6E5530" stroke-width=".9"/><g transform="translate(180 114.6) rotate(21.9)"><rect x="-6" y="-5.4" width="10" height="10.8" rx="1.5" fill="url(#vzBr)" stroke="#6E5530" stroke-width=".8"/><path d="M-4 -3.6V3.6M0 -3.6V3.6" stroke="#6E5530" stroke-width=".6"/></g>`;
+  g += `<g transform="translate(200 128.6) rotate(21.9)"><rect x="-19" y="-6.4" width="38" height="12.8" rx="2" fill="#8C7A5A" opacity=".5"/><rect x="-17" y="-4.6" width="34" height="9.2" rx="1.5" fill="url(#vzBr)" stroke="#6E5530" stroke-width=".8"/><path d="M-15 -2.6H15" stroke="#F3DDAF" stroke-width=".9"/><rect x="15" y="-5.6" width="5" height="11.2" rx="1" fill="#9C7A47" stroke="#6E5530" stroke-width=".7"/></g><path d="M186 117L218 129L214 140L182 128Z" fill="none"/><g transform="translate(180 114.6) rotate(21.9)"><rect x="-6" y="-5.4" width="10" height="10.8" rx="1.5" fill="url(#vzBr)" stroke="#6E5530" stroke-width=".8"/><path d="M-4 -3.6V3.6M0 -3.6V3.6" stroke="#6E5530" stroke-width=".6"/></g>`;
   g += `<g transform="translate(240 141.3) rotate(21.9)"><rect x="-5" y="-4.6" width="10" height="9.2" rx="3" fill="#B9C1C8" stroke="#56616C" stroke-width=".7"/><path d="M-3 -3V3M0 -3V3M3 -3V3" stroke="#8E99A4" stroke-width=".5"/></g>`;
   // hélice de bronce de tres palas
   g += `<path d="M252 146L272 154L270 160L250 152Z" fill="url(#vzBr)" stroke="#6E5530"/>`;
   g += `<path d="M262 151Q240 112 262 104Q276 118 268 150Z" fill="url(#vzBr)" stroke="#6E5530"/><path d="M262 106Q248 124 263 148" stroke="#F3DDAF" stroke-width="1" fill="none" opacity=".8"/>`;
   g += `<path d="M262 155Q246 196 268 202Q282 186 268 156Z" fill="url(#vzBr)" stroke="#6E5530"/><path d="M266 160Q256 180 266 198" stroke="#F3DDAF" stroke-width="1" fill="none" opacity=".7"/>`;
   g += `<path d="M268 150Q286 146 292 152Q284 158 268 156Z" fill="#9C7A47" stroke="#6E5530" stroke-width=".8"/>`;
-  g += `<ellipse cx="266" cy="153" rx="5" ry="9" fill="#C8A36A" stroke="#6E5530"/><path d="M271 146Q286 152 271 160Z" fill="#D9B77D" stroke="#6E5530"/>`;
+  g += `<g transform="translate(266 153) rotate(21.9)"><rect x="-7" y="-8" width="13" height="16" rx="3.4" fill="url(#vzBr)" stroke="#6E5530"/><path d="M-5 -5.6H4" stroke="#F3DDAF" stroke-width="1"/></g><path d="M271 146Q286 152 271 160Z" fill="#D9B77D" stroke="#6E5530"/>`;
   return g;
 }
 const VISTAS = {
@@ -2391,11 +2431,11 @@ const VISTAS = {
     cubierta: { n: 'Cubierta', d: 'Cierra el casco por arriba.', h: `<path d="M102 68Q180 60 258 68L258 74Q180 66 102 74Z"/>`, lab: [274, 52, 236, 66, 'start'] },
     bao: { n: 'Bao', d: 'Viga transversal que sostiene la cubierta.', h: `<path d="M106 74Q180 66 254 74L254 80Q180 72 106 80Z"/>`, lab: [274, 84, 240, 76, 'start'] },
     cuaderna: { n: 'Cuadernas', d: 'Las «costillas» transversales que dan forma al casco.', h: `<path class="l" d="M104 74C104 120 134 152 172 158M256 74C256 120 226 152 188 158"/>`, lab: [86, 110, 106, 110, 'end'] },
-    varenga: { n: 'Varenga', d: 'Pieza que une las cuadernas con la quilla en el fondo.', h: `<path d="M146 144H214L201 158H159Z"/>`, lab: [274, 170, 206, 152, 'start'] },
+    varenga: { n: 'Varenga', d: 'Pieza que une las cuadernas con la quilla en el fondo.', h: `<path d="${VARENGA_P}"/>`, lab: [274, 170, 206, 152, 'start'] },
     quilla: { n: 'Quilla', d: 'Pieza longitudinal en la parte más baja del casco.', h: `<rect x="170" y="158" width="20" height="28"/>`, lab: [86, 196, 170, 182, 'end'] },
-    sentina: { n: 'Sentina', d: 'La parte más baja del interior, donde se acumula el agua.', h: `<path d="M156 150Q180 155 204 150L199 156Q180 160 161 156Z"/>`, lab: [86, 158, 158, 153, 'end'] },
-    grifo: { n: 'Grifo de fondo', d: 'Válvula de una toma o descarga de agua bajo la flotación.', h: `<rect x="219" y="137" width="13" height="13" rx="2"/>`, lab: [274, 140, 232, 143, 'start'] },
-    bomba: { n: 'Bomba de achique', d: 'Saca el agua de la sentina.', h: `<rect x="161" y="144" width="14" height="13" rx="2"/>`, lab: [356, 120, 236, 116, 'end'] },
+    sentina: { n: 'Sentina', d: 'La parte más baja del interior, donde se acumula el agua.', h: `<path d="${SENTINA_P}"/>`, lab: [86, 158, 158, 153, 'end'] },
+    grifo: { n: 'Grifo de fondo', d: 'Válvula de una toma o descarga de agua bajo la flotación.', h: `<path d="M217 138H233V152H217Z"/>`, lab: [274, 140, 232, 143, 'start'] },
+    bomba: { n: 'Bomba de achique', d: 'Saca el agua de la sentina.', h: `<rect x="162" y="141" width="17" height="17" rx="3"/>`, lab: [356, 120, 222, 112, 'end'] },
     flotacion: { n: 'Línea de flotación', d: 'Donde el agua corta el casco.', h: `<path class="l" d="M60 120H300"/>`, lab: [4, 132, 100, 120, 'start'] },
   } },
   estructura: { n: 'Estructura', vb: [360, 215], art: id => cielo(360, WL, id) + estructuraArte(id), parts: {
@@ -2410,7 +2450,7 @@ const VISTAS = {
     barboten: { n: 'Barbotén', d: 'Rueda dentada que engrana la cadena.', h: `<circle cx="260" cy="100" r="26"/>`, lab: [196, 60, 246, 84, 'end'] },
     embrague: { n: 'Embrague', d: 'Conecta o suelta el barbotén del motor.', h: `<circle cx="292" cy="100" r="9"/>`, lab: [356, 158, 296, 106, 'end'] },
     freno: { n: 'Freno', d: 'Retiene la cadena.', h: `<path class="l" d="M244 120Q260 132 276 120M270 126L292 120L300 112"/>`, lab: [214, 166, 276, 124, 'end'] },
-    cabiron: { n: 'Cabirón', d: 'Tambor para virar cabos.', h: `<rect x="96" y="90" width="44" height="22" rx="4"/>`, lab: [118, 72, 118, 90, 'middle'] },
+    cabiron: { n: 'Cabirón', d: 'Tambor para virar cabos.', h: `<path d="M96 86Q118 94 140 86V116Q118 108 96 116Z"/>`, lab: [118, 72, 118, 88, 'middle'] },
     cadena: { n: 'Cadena (línea de fondeo)', d: 'Une el ancla con el barco.', h: `<path class="l" d="M338 76H262Q240 78 238 100V158"/>`, lab: [356, 52, 310, 74, 'end'] },
   } },
   ancla: { n: 'El ancla', vb: [360, 210], art: anclaArte, parts: {
@@ -2424,8 +2464,8 @@ const VISTAS = {
   } },
   timon: { n: 'El timón', vb: [360, 210], art: id => cielo(360, 110, id) + timonArte(id), parts: {
     pala: { n: 'Pala', d: 'La parte plana sumergida que desvía el agua.', h: `<path d="M250 116H296Q314 126 314 160Q312 192 292 198H250Z"/>`, lab: [356, 150, 306, 150, 'end'] },
-    mecha: { n: 'Mecha', d: 'El eje que hace girar el timón: sigue la línea de los machos y sube hasta la caña.', h: `<path class="l" d="M250 36V118"/>`, lab: [272, 30, 250, 34, 'start'] },
-    limera: { n: 'Limera', d: 'Por donde la mecha entra en el casco.', h: `<rect x="244" y="62" width="12" height="42"/>`, lab: [330, 102, 256, 92, 'end'] },
+    mecha: { n: 'Mecha', d: 'El eje que hace girar el timón: sigue la línea de los machos y sube hasta la caña.', h: `<rect x="246" y="34" width="8" height="84"/>`, lab: [272, 30, 250, 34, 'start'] },
+    limera: { n: 'Limera', d: 'Por donde la mecha entra en el casco.', h: `<rect x="241" y="58" width="18" height="48"/>`, lab: [330, 102, 256, 92, 'end'] },
     cana: { n: 'Caña', d: 'Palanca para mover el timón (o una rueda, con guardines o sistema hidráulico).', h: `<path class="l" d="M250 44H190Q180 44 178 38"/>`, lab: [160, 24, 184, 40, 'end'] },
     machos: { n: 'Machos y hembras', d: 'Pernos y anillos que sujetan el timón al codaste y le dejan girar.', h: `<rect x="240" y="127" width="22" height="6"/><rect x="240" y="155" width="22" height="6"/><rect x="240" y="183" width="22" height="6"/>`, lab: [190, 164, 241, 158, 'end'] },
     codaste: { n: 'Codaste', d: 'La pieza de popa, prolongación de la quilla, donde va el timón.', h: `<path d="M238 104H246V198H236Z"/>`, lab: [190, 132, 238, 128, 'end'] },
@@ -2433,7 +2473,7 @@ const VISTAS = {
   helice: { n: 'La hélice', vb: [360, 205], art: heliceArte, parts: {
     eje: { n: 'Eje', d: 'Lleva el giro del motor a la hélice.', h: `<path class="l" d="M88 84L250 145"/>`, lab: [140, 132, 150, 104, 'middle'] },
     bocina: { n: 'Bocina', d: 'Tubo estanco por donde el eje sale del casco.', h: `<path d="M186 117L218 129L214 140L182 128Z"/>`, lab: [196, 160, 200, 134, 'middle'] },
-    nucleo: { n: 'Núcleo', d: 'El cubo central de la hélice.', h: `<ellipse cx="266" cy="153" rx="7" ry="11"/>`, lab: [354, 128, 272, 150, 'end'] },
+    nucleo: { n: 'Núcleo', d: 'El cubo central de la hélice.', h: `<rect x="257" y="143" width="17" height="20" rx="4" transform="rotate(21.9 266 153)"/>`, lab: [354, 128, 272, 150, 'end'] },
     palas: { n: 'Palas', d: 'Empujan el agua.', h: `<path d="M262 151Q240 112 262 104Q276 118 268 150ZM262 155Q246 196 268 202Q282 186 268 156Z"/>`, lab: [354, 100, 268, 112, 'end'] },
     tapa: { n: 'Tapa (caperuza)', d: 'Cubre la tuerca de la hélice.', h: `<path d="M271 146Q286 152 271 160Z"/>`, lab: [354, 192, 282, 156, 'end'] },
     motor: { n: 'Motor', d: 'Mueve la hélice a través del eje.', h: `<rect x="18" y="62" width="70" height="42" rx="5"/>`, lab: [53, 124, 53, 104, 'middle'] },
@@ -2468,7 +2508,7 @@ const XPARTES = {
     aletas: 'Es la parte del costado cercana a la popa, donde el casco se curva hacia ella; hay aleta de babor y de estribor. «Por la aleta» es hacia atrás y a un lado, unos 135° de la proa.',
     banera: 'Espacio abierto y hundido respecto a la cubierta, normalmente a popa, desde donde se gobierna y se maneja el barco. Desagua por los <b>imbornales</b> y desde ella se baja a la cámara por el <b>tambucho</b>.',
     imbornales: 'Agujeros de la bañera o de la cubierta por los que sale al mar el agua de lluvia o de los golpes de mar. Tienen que estar limpios: una bañera que no desagua puede llenarse con un golpe de mar y poner en peligro la estabilidad.',
-    tambucho: 'Es la entrada principal al interior, normalmente desde la bañera, con tapa corredera y tablas. Con mal tiempo se cierra para que no entre agua en la cámara.',
+    tambucho: 'Es la entrada principal al interior, normalmente desde la bañera, con tapa corredera y tablas. Con mal tiempo se cierra para que no entre agua en la cámara. A bordo también se llama tambuchos a los cofres de la bañera donde se guarda el equipo.',
     escotilla: 'Abertura en cubierta con tapa estanca para pasar personas, velas o carga, y para ventilar. Tiene que estar cerrada antes de salir a navegar.',
     lumbreras: 'Aberturas acristaladas en cubierta o en el techo de la cámara que dejan pasar la luz al interior, y a veces también el aire.',
     manguerotes: 'Conductos de ventilación que asoman sobre cubierta, a menudo con la boca orientable al viento. Renuevan el aire del interior y de la cámara de motores; algunos llevan una caja con desagüe para que no entre el agua.',
@@ -2548,11 +2588,20 @@ VIZ.rotulo = {
     });
     const vistas = st.vistas ? `<div class="vzbar">${st.vistas.map(v => vzBtn('v', VISTAS[v].n, v === st.v, `data-k="${v}"`)).join('')}</div>` : '';
     return `<svg viewBox="0 0 ${w} ${h}" class="vz-scene vz-rot" role="img" aria-label="${esc(V.n)}: partes">${g}</svg>
-<div class="vz-lee">${P ? `<b>${esc(P.n)}</b>: ${esc(P.d)}${(XPARTES[st.v] || {})[st.p] ? `<div class="vz-mas">${XPARTES[st.v][st.p]}</div>` : ''}` : ''}</div>
+<div class="vz-lee vz-lee-rot"></div>
 <div class="vzbar">${keys.map(k => vzBtn('p', V.parts[k].n, k === st.p, `data-k="${k}"`)).join('')}</div>${vistas}
 <figcaption>Toca una parte del dibujo o su nombre.</figcaption>`;
   },
-  act(st, d) { if (d.vz === 'p') st.p = d.k; if (d.vz === 'v') { st.v = d.k; st.p = null; } },
+  act(st, d, box) {
+    if (d.vz === 'p') st.p = d.k; if (d.vz === 'v') { st.v = d.k; st.p = null; }
+    // la definición está en el texto de la ficha: se resalta allí la palabra; si el texto no la trae, se pone debajo del dibujo
+    const P = st.p && VISTAS[st.v].parts[st.p];
+    if (box && P) setTimeout(() => {
+      const lee = box.querySelector('.vz-lee-rot'), x = (XPARTES[st.v] || {})[st.p];
+      const ok = d.vz === 'p' && vizMarcar(box, P.n);
+      if (lee) lee.innerHTML = ok ? '' : `<b>${esc(P.n)}</b>: ${x || esc(P.d)}`;
+    }, 0);
+  },
 };
 
 /* --- tipos de ancla --- */
@@ -2718,7 +2767,7 @@ VIZ.escora = {
     const id = ++vzId, sg = st.lado === 'br' ? 1 : -1, a = st.a * sg, p = st.prev;
     let g = aguaFondo(360, 215, 120, id);
     if (st.a) { const x = st.lado === 'br' ? 16 : 344, dx = st.lado === 'br' ? 1 : -1; for (let i = 0; i < 3; i++) g += `<path d="M${x} ${40 + i * 18}h${dx * 40}m${-dx * 8} -6l${dx * 8} 6l${-dx * 8} 6" stroke="#24435e" stroke-width="2" fill="none"/>`; g += `<text x="${st.lado === 'br' ? 16 : 344}" y="28" font-size="9" font-weight="700" fill="#24435e" text-anchor="${st.lado === 'br' ? 'start' : 'end'}">VIENTO</text>`; }
-    g += `<g transform="rotate(${a} 180 120)">${seccionArte(id, true)}<animateTransform attributeName="transform" type="rotate" from="${p} 180 120" to="${a} 180 120" dur=".7s" fill="freeze"/></g>`;
+    g += `<g style="transform:rotate(${a}deg);transform-origin:180px 120px;transition:transform .7s ease-in-out">${seccionArte(id, true)}</g>`; // con transición CSS: gira también al pasar de una banda a la otra
     g += aguaFueraSec(id, 120, a, 180, 120);
     if (st.a) { const bl = st.lado === 'br' ? [14, 'start'] : [346, 'end'], sl = st.lado === 'br' ? [346, 'end'] : [14, 'start']; g += `<text x="${bl[0]}" y="200" font-size="11" font-weight="700" fill="#0B4EA2" text-anchor="${bl[1]}">Barlovento</text><text x="${sl[0]}" y="200" font-size="11" font-weight="700" fill="#C2410C" text-anchor="${sl[1]}">Sotavento</text>`; }
     const banda = st.lado === 'br' ? 'estribor' : 'babor';
@@ -2965,17 +3014,29 @@ const NUDOS = {
     orden: ['A1', 'A2', 'SP', 'TL', 'D'],
     pasos: [[['SP', 'A1'], 'Da <b>una vuelta</b> completa al palo.'], [['D', 'A2'], 'Al volver por delante, <b>cruza en diagonal por encima</b> de la primera vuelta y da otra vuelta.'], [['TL'], 'Saca el chicote <b>por debajo del cruce</b>, en sentido contrario al firme: los dos salen por debajo de la diagonal. Ajusta tirando de los dos lados.']] },
   asguia: { n: 'As de guía', uso: 'Hace una gaza que no se corre ni se aprieta con la tensión y se deshace fácilmente después: para amarrar a un noray, rescatar a una persona o unir cabos de gaza a gaza.',
-    fondo: '',
-    seg: { S5: ['M176 56C178 44 194 44 194 58', ORO], S1: ['M180 6V72', ORO], S2b: ['M148 102C136 88 152 70 172 78C186 84 196 96 204 112', ORO], S4: ['M150 132C156 116 162 104 168 92C172 82 172 66 176 56', ORO], S2a: ['M180 72C180 92 162 118 148 102', ORO], S6: ['M194 58C194 72 192 88 191 102C190 114 188 124 186 138', ORO], S3: ['M204 112C222 142 216 200 180 202C144 204 136 162 150 132', ORO] },
-    orden: ['S5', 'S1', 'S2b', 'S4', 'S2a', 'S6', 'S3'],
-    pasos: [[['S1', 'S2a', 'S2b'], 'Haz una gaza pequeña en el firme (el <b>pozo</b>), con la parte del chicote por encima.'], [['S3'], 'Deja el tamaño de gaza que necesites.'], [['S4'], '<b>Sube</b> el chicote por dentro del pozo: «el conejo sale de la madriguera».'], [['S5'], '<b>Rodea el firme por detrás</b>: «da la vuelta al árbol».'], [['S6'], '<b>Baja</b> otra vez por el pozo y ajusta tirando del firme: «vuelve a la madriguera».']] },
+    fondo: '', w: 8,
+    // cruces: el chicote (en rojo) pasa por debajo del fondo del pozo y del firme, y por encima del cierre del pozo
+    seg: {
+      CUL: ['M220 128C210 120 202 114 198 100', ROJO], CDL: ['M174 100C174 112 172 124 168 138', ROJO],
+      PB: ['M161 92C162 104 172 112 186 112C200 112 210 102 209 88', ORO],
+      CB: ['M202 36C200 24 192 18 185 18C176 18 168 24 166 36', ROJO],
+      F: ['M185 0V58C185 64 178 66 170 70C162 76 160 84 161 92', ORO],
+      PC: ['M209 88C208 72 200 60 190 56C182 53 174 56 166 62', ORO],
+      G: ['M166 62C150 72 122 100 122 150C122 200 160 214 186 214C214 214 240 196 238 164C237 148 230 136 220 128', ORO],
+      CUM: ['M198 100C195 90 195 76 199 64C202 54 204 44 202 36', ROJO], CDM: ['M166 36C164 48 168 58 172 68C174 76 174 88 174 100', ROJO] },
+    orden: ['CUL', 'CDL', 'PB', 'CB', 'F', 'PC', 'G', 'CUM', 'CDM'],
+    pasos: [[['F', 'PB', 'PC', 'G'], 'Haz un <b>pozo</b> (una gaza pequeña) en el firme, con la parte que va al chicote <b>por encima</b> del firme. Debajo queda la <b>gaza</b>: dale el tamaño que necesites.', 'p1'],
+      [['CUL', 'CUM'], '<b>Sube</b> el chicote (en rojo) por dentro del pozo, <b>de abajo arriba</b>: «el conejo sale de la madriguera».', 'p2'],
+      [['CB'], 'Pásalo <b>por detrás del firme</b>, de un lado al otro: «da la vuelta al árbol».', 'p3'],
+      [['CDM', 'CDL'], '<b>Baja</b> otra vez por dentro del pozo, al lado de donde subió: «vuelve a la madriguera». El chicote queda dentro de la gaza.', 'p4'],
+      [[], 'Ajusta: sujeta el chicote junto a la gaza y tira del <b>firme</b> hacia arriba. El nudo se cierra y la gaza ya no se corre.', 'p5']] },
 };
 VIZ.nudo = {
   init: o => ({ k: o.k || 'llano', i: 0 }),
   draw(st) {
     const N = NUDOS[st.k], visto = new Set(), nuevos = new Set();
     N.pasos.forEach((p, j) => { if (j <= st.i) p[0].forEach(s => { visto.add(s); if (j === st.i) nuevos.add(s); }); });
-    const w = st.k === 'llano' ? 10 : 9;
+    const w = N.w || (st.k === 'llano' ? 10 : 9);
     const atras = new Set(N.atras || []);
     let g = `<rect width="360" height="220" fill="#F5F1E8"/>`;
     N.orden.forEach(s => { if (visto.has(s) && atras.has(s)) g += caboTramo(N.seg[s][0], N.seg[s][1], w, nuevos.has(s)); });
@@ -2985,7 +3046,16 @@ VIZ.nudo = {
     const aprieta = N.pasos[st.i][2] === 'aprieta';
     g += aprieta ? `<g><animateTransform attributeName="transform" type="matrix" values="1 0 0 1 0 0;0.62 0 0 1 66.5 0" dur="1s" fill="freeze"/>${cuerda}</g>` : cuerda;
     if (st.k === 'llano') g += `<text x="20" y="30" font-size="10" font-weight="700" fill="#7A221B">cabo 1</text><text x="340" y="30" font-size="10" font-weight="700" fill="#173F7A" text-anchor="end">cabo 2</text>`;
-    if (st.k === 'asguia') g += `<text x="186" y="18" font-size="10" font-weight="700" fill="#5a4a2a">firme</text>`;
+    if (st.k === 'asguia') {
+      const paso = N.pasos[st.i][2], fl = (d) => `<path d="${d}" stroke="#0B4EA2" stroke-width="2.2" fill="none" stroke-dasharray="5 4" marker-end="url(#nfl)"/>`;
+      g += `<defs><marker id="nfl" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L9 5L0 9Z" fill="#0B4EA2"/></marker></defs>`;
+      const rot = (x, y, t, a) => `<text x="${x}" y="${y}" font-size="11" font-weight="700" fill="#4A3B1F" text-anchor="${a || 'start'}" stroke="#F5F1E8" stroke-width="3" paint-order="stroke">${t}</text>`;
+      g += rot(192, 12, 'firme') + rot(228, 98, 'pozo') + rot(108, 186, 'gaza', 'end');
+      if (paso === 'p1') g += rot(232, 124, 'chicote') + fl('M224 132C214 124 206 116 200 104');
+      if (paso === 'p2') g += rot(210, 40, 'chicote') + fl('M206 34C202 16 176 14 170 30');
+      if (paso === 'p3') g += rot(140, 36, 'chicote', 'end') + fl('M160 40C162 58 172 76 172 98');
+      if (paso === 'p5') g += fl('M196 26V4') + fl('M186 196V222') + `<text x="166" y="10" font-size="10" font-weight="700" fill="#0B4EA2" text-anchor="end">tira</text>`;
+    }
     const n = N.pasos.length;
     return `<div class="vz-tit">${esc(N.n)} · paso ${st.i + 1} de ${n}</div><svg viewBox="0 0 360 220" class="vz-scene" role="img" aria-label="${esc(N.n)}, paso ${st.i + 1}">${g}</svg>
 <div class="vz-lee">${N.pasos[st.i][1]}</div>
