@@ -8649,6 +8649,10 @@ const AUTH = {
     // Solo entra quien tiene el acceso activo (lista de alumnos). Sin conexión se deja pasar: ya entró antes.
     let activo = true;
     try { const { data, error } = await this.sb.rpc('tengo_acceso'); if (!error && data === false) activo = false; } catch (e) { /* sin conexión */ }
+    // prueba gratis de 24 h con el curso completo: empieza la primera vez que entra en un curso que no tiene
+    // (una vez por cuenta y curso); devuelve cuándo acaba, o nada si ya la gastó o el curso es suyo de pago
+    this.prueba24 = null;
+    try { const { data, error } = await this.sb.rpc('empezar_prueba', { c: CURSO.id }); if (!error && data) { this.prueba24 = data; activo = true; } } catch (e) { /* sin conexión o sin la función */ }
     try { localStorage.setItem('rumbo-ya', '1'); } catch (e) { /* sin almacenamiento */ }
     if (!activo) {
       // sin acceso todavía: entra en la PRUEBA GRATIS del curso (si la tiene); si no, pantalla de solicitud
@@ -8671,9 +8675,24 @@ const AUTH = {
     this.name = (user.user_metadata && user.user_metadata.full_name) || '';
     document.body.classList.remove('locked');
     this.vigilar();
+    if (this.prueba24) this.avisoPrueba24();
     this.go();
     this.esAdmin();
     return true;
+  },
+  /* aviso fijo en el inicio durante la prueba de 24 h: cuánto queda y botón para activar el curso */
+  avisoPrueba24() {
+    if (this.aviso24) return;
+    this.aviso24 = true;
+    if (this.misSolicitudes) this.misSolicitudes().catch(() => {});
+    const home = VIEWS.home.render;
+    ACT.prueba24Activar = () => { if (this.estadoDe && this.estadoDe(CURSO.id) === 'pendiente') this.verPago(CURSO.id); else this.pedir(CURSO.id); };
+    VIEWS.home.render = (...a) => {
+      const fin = new Date(this.prueba24), h = Math.max(0, Math.ceil((fin - Date.now()) / 3600000));
+      const cuando = fin.toLocaleString('es-ES', { weekday: 'long', hour: '2-digit', minute: '2-digit' });
+      const pr = this.precioTxt ? this.precioTxt() : '';
+      return `<div class="prueba-aviso"><b>Prueba gratis de 24 horas</b><span>Tienes el curso completo hasta el ${esc(cuando)} (${h === 1 ? 'queda 1 hora' : `quedan ${h} horas`}). Si te convence, actívalo${pr ? ` (${esc(pr)})` : ''} y sigue con todo tu progreso.</span><button class="btn" data-act="prueba24Activar">Activar el curso</button></div>` + home.apply(VIEWS.home, a);
+    };
   },
   /* administrador (solo para «Ver como»): el panel de administración está fuera de la app, en observatorio-rumbo */
   admin: false,
@@ -8961,6 +8980,7 @@ ${c.enlace ? `<p class="auth-alt"><a href="${fv(c.enlace)}" target="_blank" rel=
     clearInterval(this.vigia);
     const mira = async () => {
       if (!this.user || document.visibilityState === 'hidden') return;
+      if (this.prueba24 && Date.now() > new Date(this.prueba24).getTime()) { location.reload(); return; }
       try {
         const { data, error } = await this.sb.rpc('reclamar_sesion', { d: this.dev });
         if (!error && data === false) this.bloquear(this.user);
@@ -9030,14 +9050,14 @@ ${c.enlace ? `<p class="auth-alt"><a href="${fv(c.enlace)}" target="_blank" rel=
     document.getElementById('top').innerHTML = '';
     document.getElementById('tabs').innerHTML = '';
     const barra = this.step === 'inicio' && !this.user ? '<div class="auth-barra"><button class="btn alumno" data-auth-step="login">Ya soy alumno</button></div>' : this.step === 'login' && !this.user ? '<div class="auth-barra"><button class="btn alumno ghost" data-auth-step="inicio">‹ Ver los cursos</button></div>' : '';
-    document.getElementById('view').innerHTML = barra + `<section class="auth"><div class="auth-head">${ICONS.rose}<h1>Rumbo al examen</h1><p class="muted">App de estudio de las titulaciones náuticas de recreo</p><ul class="auth-pros"><li>Temario redactado con la normativa vigente del BOE</li><li>Preguntas oficiales de examen con su plantilla de respuestas</li><li>Simulacros cronometrados y repaso de tus fallos</li><li>Tu progreso, sincronizado entre el móvil y el ordenador</li></ul></div><div class="panel"><h2>${title}</h2>${html}</div><p class="auth-legal auth-guias">Guías del examen: <a href="/pnb/">PNB</a> · <a href="/per/">PER</a> · <a href="/py/">PY</a> · <a href="/cy/">CY</a> · <a href="/pper/">PPER</a> · <a href="/examenes/">Exámenes por comunidad</a></p><p class="auth-legal"><a href="/legal.html#aviso">Aviso legal</a> · <a href="/legal.html#privacidad">Privacidad</a> · <a href="/legal.html#cookies">Cookies</a>${this.precio ? ' · <a href="/legal.html#condiciones">Condiciones de compra</a>' : ''}</p></section>`;
+    document.getElementById('view').innerHTML = barra + `<section class="auth"><div class="auth-head">${ICONS.rose}<h1>Rumbo al examen</h1><p class="muted">App de estudio de las titulaciones náuticas de recreo</p><ul class="auth-pros"><li><b>Pruébalo gratis 24 horas</b>, con el curso completo</li><li>Temario redactado con la normativa vigente del BOE</li><li>Preguntas oficiales de examen con su plantilla de respuestas</li><li>Simulacros cronometrados y repaso de tus fallos</li><li>Tu progreso, sincronizado entre el móvil y el ordenador</li></ul></div><div class="panel"><h2>${title}</h2>${html}</div><p class="auth-legal auth-guias">Guías del examen: <a href="/pnb/">PNB</a> · <a href="/per/">PER</a> · <a href="/py/">PY</a> · <a href="/cy/">CY</a> · <a href="/pper/">PPER</a> · <a href="/examenes/">Exámenes por comunidad</a></p><p class="auth-legal"><a href="/legal.html#aviso">Aviso legal</a> · <a href="/legal.html#privacidad">Privacidad</a> · <a href="/legal.html#cookies">Cookies</a>${this.precio ? ' · <a href="/legal.html#condiciones">Condiciones de compra</a>' : ''}</p></section>`;
   },
   form() {
     const e = esc(this.email), msg = (this.err ? `<p class="auth-err" role="alert">${esc(this.err)}</p>` : '') + (this.info ? `<p class="auth-info" role="status">${esc(this.info)}</p>` : '');
     const pedido = CURSOS_WEB.find(c => c.id === this.cursoPedido);
     const dis = this.busy ? 'disabled' : '';
     const F = {
-      inicio: ['Elige tu curso', `<p class="small muted" style="margin-bottom:12px">Temario, preguntas oficiales y simulacros de examen. Elige el curso que vas a preparar para crear tu cuenta.</p>
+      inicio: ['Elige tu curso', `<p class="small muted" style="margin-bottom:12px">Temario, preguntas oficiales y simulacros de examen. Elige el curso que vas a preparar para crear tu cuenta: al entrar tienes <b>24 horas gratis</b> con el curso completo.</p>
 ${catalogoHtml([], true)}
 <p class="auth-alt">¿Ya eres alumno? <button class="link" data-auth-step="login">Entra con tu cuenta</button></p>`],
       login: ['Ya soy alumno', `<p class="small muted" style="margin-bottom:12px">Entra con el correo y la contraseña de tu cuenta.</p><form data-auth="login">
@@ -9052,7 +9072,7 @@ ${pedido ? `<p class="small muted">${esc(pedido.nombre)}. <button type="button" 
 <label>Correo<input name="email" type="email" autocomplete="email" required value="${e}"></label>
 <label>Contraseña <span class="small muted">(8 caracteres o más)</span><input name="pass" type="password" autocomplete="new-password" required minlength="8"></label>
 ${pedido && pedido.nacional ? '' : `<label>¿Dónde te vas a examinar? <span class="small muted">(obligatorio: te preparamos con los exámenes de tu comunidad)</span><select name="ccaa" required><option value="" disabled selected>Elige tu comunidad</option>${Object.entries(ADMIN_NOMBRE).sort((a, b) => a[1].localeCompare(b[1], 'es')).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></label>`}
-<p class="small muted">Te enviaremos un código de 6 cifras para comprobar que el correo es tuyo. Después te damos los datos para el pago${this.precioTxt() ? ` (${esc(this.precioTxt())})` : ''} y, en cuanto llegue, activamos tu curso y te avisamos por correo.</p>
+<p class="small muted">Te enviaremos un código de 6 cifras para comprobar que el correo es tuyo. Al entrar tienes 24 horas gratis con el curso completo. Te damos también los datos para el pago${this.precioTxt() ? ` (${esc(this.precioTxt())})` : ''} y, en cuanto llegue, activamos tu curso y te avisamos por correo.</p>
 ${this.precio ? `<label>Código de un amigo <span class="small muted">(opcional: ${esc(this.precio.descuento || 5)} € menos)</span><input name="amigo" autocomplete="off" maxlength="12" value="${esc((() => { try { return localStorage.getItem('rumbo-amigo') || ''; } catch (e) { return ''; } })())}" placeholder="AMIGO-XXXX" style="text-transform:uppercase"></label>` : ''}
 ${this.precio ? `<label class="casilla"><input type="checkbox" name="acepto" required><span>He leído y acepto las <a href="/legal.html#condiciones" target="_blank">condiciones de compra</a> y la <a href="/legal.html#privacidad" target="_blank">política de privacidad</a>.</span></label>
 <label class="casilla"><input type="checkbox" name="inicio" required><span>Quiero que el acceso empiece en cuanto se active y sé que, desde ese momento, pierdo el derecho de desistimiento.</span></label>`
