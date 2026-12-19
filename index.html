@@ -2525,7 +2525,7 @@ const VISTAS = {
     bocina: { n: 'Bocina', d: 'Tubo estanco por donde el eje sale del casco.', h: `<path d="M186 117L218 129L214 140L182 128Z"/>`, lab: [196, 160, 200, 134, 'middle'] },
     nucleo: { n: 'Núcleo', d: 'El cubo central de la hélice.', h: `<rect x="257" y="143" width="17" height="20" rx="4" transform="rotate(21.9 266 153)"/>`, lab: [354, 128, 272, 150, 'end'] },
     palas: { n: 'Palas', d: 'Empujan el agua.', h: `<path d="M262 151Q240 112 262 104Q276 118 268 150ZM262 155Q246 196 268 202Q282 186 268 156Z"/>`, lab: [354, 100, 268, 112, 'end'] },
-    tapa: { n: 'Tapa (caperuza)', d: 'Cubre la tuerca de la hélice.', h: `<path d="M271 146Q286 152 271 160Z"/>`, lab: [354, 192, 282, 156, 'end'] },
+    tapa: { n: 'Capacete (tapa)', d: 'Capuchón que cierra el extremo exterior del eje y cubre la tuerca de la hélice.', h: `<path d="M271 146Q286 152 271 160Z"/>`, lab: [354, 192, 282, 156, 'end'] },
     motor: { n: 'Motor', d: 'Mueve la hélice a través del eje.', h: `<rect x="18" y="62" width="70" height="42" rx="5"/>`, lab: [53, 124, 53, 104, 'middle'] },
   } },
 };
@@ -2615,7 +2615,7 @@ const XPARTES = {
     bocina: 'Tubo estanco por donde el eje atraviesa el casco. Lleva un cierre (prensaestopas o retén) que hay que revisar: es una vía de agua típica.',
     nucleo: 'La pieza central de la hélice: se fija al eje y de ella salen las palas.',
     palas: 'Al girar, empujan el agua como un tornillo. Su número, tamaño y paso deciden el empuje. Una pala dañada (un golpe, un cabo enredado) da vibraciones y resta rendimiento.',
-    tapa: 'Cubre la tuerca que sujeta la hélice al eje y protege la rosca. Cerca suele ir un <b>ánodo de zinc</b>, que se gasta en lugar de la hélice y la protege de la corrosión.',
+    tapa: 'El capacete cubre la tuerca que sujeta la hélice al eje y protege la rosca; es la parte de la hélice que queda más a popa. Cerca suele ir un <b>ánodo de zinc</b>, que se gasta en lugar de la hélice y la protege de la corrosión.',
     motor: 'Da el giro que, a través de la inversora (avante, punto muerto y atrás) y del eje, mueve la hélice.',
   },
 };
@@ -3037,82 +3037,79 @@ VIZ.enfilacion = {
   act(st, d) { if (d.vz === 'g') st.g = +d.val; },
 };
 
-/* --- nudos paso a paso: el tramo nuevo se va trazando --- */
-function caboTramo(d, col, w, nuevo) {
-  const osc = { '#F2C14E': '#7A5A12', '#E05A4F': '#7A221B', '#3F7BD8': '#173F7A' }[col] || '#4A3B1F';
-  const an = nuevo ? ` pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="100"` : '';
-  const anim = nuevo ? `<animate attributeName="stroke-dashoffset" from="100" to="0" dur=".9s" fill="freeze"/>` : '';
-  return `<path d="${d}" stroke="${osc}" stroke-width="${w + 3}" fill="none" stroke-linecap="round" stroke-linejoin="round"${an}>${anim}</path><path d="${d}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"${an}>${anim}</path>${nuevo ? '' : `<path d="${d}" stroke="#fff" stroke-opacity=".4" stroke-width="${w * .28}" fill="none" stroke-dasharray="${w * .6} ${w * .5}" stroke-linecap="round"/>`}`;
-}
+/* --- nudos como un vídeo: el cabo se va trazando según la barra (o con «Reproducir»); cada tramo tiene su capa,
+   así los cruces por encima y por debajo quedan como en el nudo de verdad. Tramo: [trazado, color, capa, desde, hasta] (en % del vídeo) --- */
 const ORO = '#F2C14E', ROJO = '#E05A4F', AZUL = '#3F7BD8';
+const CABO_OSC = { '#F2C14E': '#7A5A12', '#E05A4F': '#7A221B', '#3F7BD8': '#173F7A' };
+function caboParcial(d, col, w, f) {
+  if (f <= 0) return '';
+  const da = f >= 1 ? '' : ` pathLength="100" stroke-dasharray="${vzR(f * 100)} 1000"`, o = CABO_OSC[col] || '#4A3B1F';
+  return `<path d="${d}" stroke="${o}" stroke-width="${w + 3}" fill="none" stroke-linecap="round" stroke-linejoin="round"${da}/><path d="${d}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"${da}/>`
+    + (f >= 1 ? `<path d="${d}" stroke="#fff" stroke-opacity=".4" stroke-width="${w * .28}" fill="none" stroke-dasharray="${w * .6} ${w * .5}" stroke-linecap="round"/>` : '');
+}
+const POSTE = `<defs><linearGradient id="poste" x1="0" x2="1"><stop offset="0" stop-color="#6B7682"/><stop offset=".45" stop-color="#C3CBD3"/><stop offset="1" stop-color="#56606B"/></linearGradient></defs><rect x="160" y="10" width="40" height="200" rx="6" fill="url(#poste)" stroke="#2C3540"/>`;
+const ARGOLLA = `<rect x="172" y="0" width="16" height="36" fill="#56606B"/><circle cx="180" cy="80" r="40" fill="none" stroke="#3E4852" stroke-width="12"/><circle cx="180" cy="80" r="40" fill="none" stroke="#AEB8C2" stroke-width="3"/>`;
 const NUDOS = {
-  llano: { n: 'Nudo llano', uso: 'Une dos cabos de la misma mena (grosor). Fácil de hacer y de deshacer; con cabos muy distintos puede correrse.',
-    fondo: '',
-    seg: { R1: ['M20 86H190', ROJO], R2: ['M190 86C216 86 226 98 226 108C226 118 216 130 190 130', ROJO], R3: ['M190 130H20', ROJO], B1: ['M340 66H170', AZUL], B2: ['M170 66C136 66 126 90 126 108C126 126 136 150 170 150', AZUL], B3: ['M170 150H340', AZUL] },
-    orden: ['R1', 'B2', 'R3', 'R2', 'B1', 'B3'],
-    pasos: [[['R1', 'R2', 'R3'], 'Dobla el chicote de un cabo en forma de <b>seno</b> (una U).'], [['B1', 'B2'], 'Mete el otro chicote por el seno: <b>entra por encima</b> y rodea las dos partes del primero…'], [['B3'], '…y <b>sale por debajo</b>, volviendo por el mismo lado: cada cabo tiene sus dos partes juntas, del mismo lado.'], [[], 'Tira a la vez de los dos firmes: los senos se abrazan y el nudo queda <b>plano</b>.', 'aprieta']] },
-  rezon: { n: 'Vuelta de rezón', uso: 'Hace firme un cabo a una argolla (el arganeo de un ancla o un rezón). Segura y aguanta los tirones.',
-    fondo: `<rect x="172" y="0" width="16" height="36" fill="#56606B"/><circle cx="180" cy="80" r="40" fill="none" stroke="#56606B" stroke-width="12"/><circle cx="180" cy="80" r="40" fill="none" stroke="#AEB8C2" stroke-width="3"/>`,
-    atras: ['B1', 'B2'],
-    seg: { B1: ['M158 104C160 90 174 94 171 112C169 124 166 134 166 146', ORO], B2: ['M172 104C176 90 190 94 187 112C185 124 190 134 197 140', ORO], SP: ['M146 214C146 190 150 172 154 156', ORO], T1: ['M154 156C152 140 154 124 158 104', ORO], T2: ['M166 146C166 132 168 118 172 104', ORO], TD: ['M197 140C204 150 197 160 182 160C170 160 160 157 140 153', ORO], MN: ['M140 153C118 150 116 178 142 179C158 179 162 169 153 163', ORO] },
-    orden: ['B1', 'B2', 'TD', 'SP', 'T1', 'T2', 'MN'],
-    pasos: [[['SP', 'T1', 'B1'], 'Pasa el chicote por dentro de la argolla…'], [['T2', 'B2'], '…y da una <b>segunda vuelta</b> alrededor de ella.'], [['TD'], 'Mete el chicote <b>por dentro de las dos vueltas</b>, por detrás del firme.'], [['MN'], 'Remata con un <b>medio nudo</b> alrededor del firme y ajusta.']] },
-  ballestrinque: { n: 'Ballestrinque', uso: 'Hace firme un cabo a un palo, un candelero o un noray, y sirve para colgar las defensas. Se hace y se ajusta rápido, pero puede soltarse si no trabaja.',
-    fondo: `<defs><linearGradient id="poste" x1="0" x2="1"><stop offset="0" stop-color="#6B7682"/><stop offset=".45" stop-color="#C3CBD3"/><stop offset="1" stop-color="#56606B"/></linearGradient></defs><rect x="160" y="10" width="40" height="200" rx="6" fill="url(#poste)" stroke="#2C3540"/>`,
-    atras: ['A1', 'A2'],
-    seg: { A1: ['M160 112Q146 132 160 150', ORO], A2: ['M200 98Q214 116 200 136', ORO], SP: ['M24 112Q100 112 188 116', ORO], D: ['M158 150L202 96', ORO], TL: ['M172 132Q262 136 336 140', ORO] },
-    orden: ['A1', 'A2', 'SP', 'TL', 'D'],
-    pasos: [[['SP', 'A1'], 'Da <b>una vuelta</b> completa al palo.'], [['D', 'A2'], 'Al volver por delante, <b>cruza en diagonal por encima</b> de la primera vuelta y da otra vuelta.'], [['TL'], 'Saca el chicote <b>por debajo del cruce</b>, en sentido contrario al firme: los dos salen por debajo de la diagonal. Ajusta tirando de los dos lados.']] },
-  asguia: { n: 'As de guía', uso: 'Hace una gaza que no se corre ni se aprieta con la tensión y se deshace fácilmente después: para amarrar a un noray, rescatar a una persona o unir cabos de gaza a gaza.',
-    fondo: '', w: 8,
-    // cruces: el chicote (en rojo) pasa por debajo del fondo del pozo y del firme, y por encima del cierre del pozo
-    seg: {
-      CUL: ['M220 128C210 120 202 114 198 100', ROJO], CDL: ['M174 100C174 112 172 124 168 138', ROJO],
-      PB: ['M161 92C162 104 172 112 186 112C200 112 210 102 209 88', ORO],
-      CB: ['M202 36C200 24 192 18 185 18C176 18 168 24 166 36', ROJO],
-      F: ['M185 0V58C185 64 178 66 170 70C162 76 160 84 161 92', ORO],
-      PC: ['M209 88C208 72 200 60 190 56C182 53 174 56 166 62', ORO],
-      G: ['M166 62C150 72 122 100 122 150C122 200 160 214 186 214C214 214 240 196 238 164C237 148 230 136 220 128', ORO],
-      CUM: ['M198 100C195 90 195 76 199 64C202 54 204 44 202 36', ROJO], CDM: ['M166 36C164 48 168 58 172 68C174 76 174 88 174 100', ROJO] },
-    orden: ['CUL', 'CDL', 'PB', 'CB', 'F', 'PC', 'G', 'CUM', 'CDM'],
-    pasos: [[['F', 'PB', 'PC', 'G'], 'Haz un <b>pozo</b> (una gaza pequeña) en el firme, con la parte que va al chicote <b>por encima</b> del firme. Debajo queda la <b>gaza</b>: dale el tamaño que necesites.', 'p1'],
-      [['CUL', 'CUM'], '<b>Sube</b> el chicote (en rojo) por dentro del pozo, <b>de abajo arriba</b>: «el conejo sale de la madriguera».', 'p2'],
-      [['CB'], 'Pásalo <b>por detrás del firme</b>, de un lado al otro: «da la vuelta al árbol».', 'p3'],
-      [['CDM', 'CDL'], '<b>Baja</b> otra vez por dentro del pozo, al lado de donde subió: «vuelve a la madriguera». El chicote queda dentro de la gaza.', 'p4'],
-      [[], 'Ajusta: sujeta el chicote junto a la gaza y tira del <b>firme</b> hacia arriba. El nudo se cierra y la gaza ya no se corre.', 'p5']] },
+  llano: { n: 'Nudo llano', w: 9, uso: 'Une dos cabos de la misma mena (grosor). Fácil de hacer y de deshacer; con cabos muy distintos puede correrse.',
+    // seno rojo (abierto a la izquierda) y el azul que sube por él, rodea sus dos partes por detrás y vuelve a bajar junto a su firme
+    t: [['M20 90H200C232 90 238 130 200 130H20', ROJO, 1, 0, 14],
+      ['M340 96H206', AZUL, 0, 16, 28], ['M206 96C170 96 128 94 112 80', AZUL, 2, 28, 42], ['M112 80C96 66 74 72 78 92C80 112 76 126 84 140', AZUL, 0, 42, 58],
+      ['M84 140C90 152 112 146 118 128', AZUL, 2, 58, 68], ['M118 128C130 112 170 112 206 116', AZUL, 2, 68, 78], ['M206 116H340', AZUL, 0, 78, 90]],
+    fases: [[15, 'Haz un <b>seno</b> (una U) con el chicote del cabo <b style="color:#B3261E">rojo</b>.'], [42, 'Mete el chicote del cabo <b style="color:#1E4E8C">azul</b> por dentro del seno, <b>de abajo arriba</b>.'], [68, 'Rodea <b>por detrás</b> las dos partes del cabo rojo…'], [90, '…y vuelve a meterlo en el seno, <b>de arriba abajo</b>, junto a su firme: las dos partes de cada cabo quedan juntas y del mismo lado.'], [101, 'Tira a la vez de los dos firmes: queda <b>plano</b>. Los dos chicotes salen del mismo lado; si salieran por lados opuestos sería un nudo de ladrón, que se suelta.']],
+    rot: t => `<text x="24" y="82" class="nr">firme rojo</text><text x="24" y="148" class="nr">chicote rojo</text>${t >= 16 ? `<text x="336" y="88" class="nr" text-anchor="end">firme azul</text>` : ''}${t >= 80 ? `<text x="336" y="132" class="nr" text-anchor="end">chicote azul</text>` : ''}` },
+  rezon: { n: 'Vuelta de rezón', w: 9, fondo: ARGOLLA, uso: 'Hace firme un cabo a una argolla (el arganeo de un ancla o un rezón). Segura y aguanta los tirones.',
+    t: [['M146 214C146 190 150 172 154 156', ORO, 2, 0, 8], ['M154 156C152 140 154 124 158 104', ORO, 2, 8, 16], ['M158 104C160 90 174 94 171 112C169 124 166 134 166 146', ORO, 0, 16, 28],
+      ['M166 146C166 132 168 118 172 104', ORO, 2, 28, 36], ['M172 104C176 90 190 94 187 112C185 124 190 134 197 140', ORO, 0, 36, 48],
+      ['M197 140C204 150 197 160 182 160C170 160 160 157 140 153', ROJO, 1, 50, 68], ['M140 153C118 150 116 178 142 179C158 179 162 169 153 163', ROJO, 3, 72, 90]],
+    fases: [[16, 'Pasa el chicote <b>por dentro de la argolla</b>…'], [48, '…y da una <b>segunda vuelta</b> alrededor de ella: quedan dos vueltas juntas.'], [70, 'Mete el chicote (en rojo) <b>por dentro de las dos vueltas</b>, por detrás del firme.'], [90, 'Remata con un <b>medio nudo</b> alrededor del firme…'], [101, '…y ajusta tirando del firme. Las dos vueltas reparten el esfuerzo sobre la argolla.']],
+    rot: t => `<text x="132" y="212" class="nr" text-anchor="end">firme</text>${t >= 50 ? `<text x="112" y="146" class="nr" text-anchor="end">chicote</text>` : ''}<text x="236" y="70" class="nr">argolla</text>` },
+  ballestrinque: { n: 'Ballestrinque', w: 9, fondo: POSTE, uso: 'Hace firme un cabo a un palo, un candelero o un noray, y sirve para colgar las defensas. Se hace y se ajusta rápido, pero puede soltarse si no trabaja.',
+    // el firme llega por la izquierda; el chicote da dos vueltas y sale por debajo de la diagonal, hacia el otro lado
+    t: [['M20 110H200', ORO, 2, 0, 18], ['M200 110C212 110 214 118 200 124H160C146 128 146 138 160 138', ORO, 0, 18, 34], ['M160 138L200 96', ROJO, 3, 36, 50],
+      ['M200 96C214 96 214 104 200 108H160C146 112 146 124 160 124', ROJO, 0, 50, 66], ['M160 124H340', ROJO, 2, 68, 86]],
+    fases: [[18, 'Pasa el cabo por delante del palo…'], [34, '…y dale <b>una vuelta</b> por detrás.'], [50, 'Crúzalo <b>por encima en diagonal</b> (en rojo, el chicote)…'], [66, '…y da <b>otra vuelta</b> por detrás, en el mismo sentido.'], [86, 'Saca el chicote <b>por debajo de la diagonal</b>: firme y chicote salen en sentidos contrarios.'], [101, 'Ajusta tirando de los dos lados. Por delante se ven las dos vueltas y la diagonal que las cruza.']],
+    rot: t => `<text x="22" y="102" class="nr">firme</text>${t >= 68 ? `<text x="338" y="116" class="nr" text-anchor="end">chicote</text>` : ''}` },
+  asguia: { n: 'As de guía', w: 8, uso: 'Hace una gaza que no se corre ni se aprieta con la tensión y se deshace fácilmente después: para amarrar a un noray, rescatar a una persona o unir cabos de gaza a gaza.',
+    t: [['M185 0V58C185 64 178 66 170 70C162 76 160 84 161 92', ORO, 4, 0, 8], ['M161 92C162 104 172 112 186 112C200 112 210 102 209 88', ORO, 2, 8, 15], ['M209 88C208 72 200 60 190 56C182 53 174 56 166 62', ORO, 5, 15, 21],
+      ['M166 62C150 72 122 100 122 150C122 200 160 214 186 214C214 214 240 196 238 164C237 148 230 136 220 128', ORO, 6, 21, 38],
+      ['M220 128C210 120 202 114 198 100', ROJO, 0, 40, 46], ['M198 100C195 90 195 76 199 64C202 54 204 44 202 36', ROJO, 7, 46, 56], ['M202 36C200 24 192 18 185 18C176 18 168 24 166 36', ROJO, 3, 58, 70],
+      ['M166 36C164 48 168 58 172 68C174 76 174 88 174 100', ROJO, 8, 72, 84], ['M174 100C174 112 172 124 168 138', ROJO, 1, 84, 90]],
+    fases: [[21, 'Haz un <b>pozo</b> (una gaza pequeña) en el firme, con la parte que va al chicote <b>por encima</b> del firme…'], [39, '…y deja debajo la <b>gaza</b> del tamaño que necesites.'], [57, '<b>Sube</b> el chicote (en rojo) por dentro del pozo, de abajo arriba: «el conejo sale de la madriguera».'], [71, 'Pásalo <b>por detrás del firme</b>: «da la vuelta al árbol».'], [90, '<b>Baja</b> otra vez por el pozo, al lado de donde subió: «vuelve a la madriguera». El chicote queda dentro de la gaza.'], [101, 'Ajusta: sujeta el chicote junto a la gaza y tira del firme hacia arriba. La gaza ya no se corre.']],
+    rot: t => `<text x="192" y="12" class="nr">firme</text>${t >= 12 ? `<text x="228" y="98" class="nr">pozo</text>` : ''}${t >= 30 ? `<text x="108" y="186" class="nr" text-anchor="end">gaza</text>` : ''}${t >= 40 && t < 60 ? `<text x="232" y="124" class="nr">chicote</text>` : ''}` },
 };
 VIZ.nudo = {
-  init: o => ({ k: o.k || 'llano', i: 0 }),
+  init: o => ({ k: o.k || 'llano', t: 0, play: false }),
   draw(st) {
-    const N = NUDOS[st.k], visto = new Set(), nuevos = new Set();
-    N.pasos.forEach((p, j) => { if (j <= st.i) p[0].forEach(s => { visto.add(s); if (j === st.i) nuevos.add(s); }); });
-    const w = N.w || (st.k === 'llano' ? 10 : 9);
-    const atras = new Set(N.atras || []);
-    let g = `<rect width="360" height="220" fill="#F5F1E8"/>`;
-    N.orden.forEach(s => { if (visto.has(s) && atras.has(s)) g += caboTramo(N.seg[s][0], N.seg[s][1], w, nuevos.has(s)); });
-    g += N.fondo;
-    let cuerda = '';
-    N.orden.forEach(s => { if (visto.has(s) && !atras.has(s)) cuerda += caboTramo(N.seg[s][0], N.seg[s][1], w, nuevos.has(s)); });
-    const aprieta = N.pasos[st.i][2] === 'aprieta';
-    g += aprieta ? `<g><animateTransform attributeName="transform" type="matrix" values="1 0 0 1 0 0;0.62 0 0 1 66.5 0" dur="1s" fill="freeze"/>${cuerda}</g>` : cuerda;
-    if (st.k === 'llano') g += `<text x="20" y="30" font-size="10" font-weight="700" fill="#7A221B">cabo 1</text><text x="340" y="30" font-size="10" font-weight="700" fill="#173F7A" text-anchor="end">cabo 2</text>`;
-    if (st.k === 'asguia') {
-      const paso = N.pasos[st.i][2], fl = (d) => `<path d="${d}" stroke="#0B4EA2" stroke-width="2.2" fill="none" stroke-dasharray="5 4" marker-end="url(#nfl)"/>`;
-      g += `<defs><marker id="nfl" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L9 5L0 9Z" fill="#0B4EA2"/></marker></defs>`;
-      const rot = (x, y, t, a) => `<text x="${x}" y="${y}" font-size="11" font-weight="700" fill="#4A3B1F" text-anchor="${a || 'start'}" stroke="#F5F1E8" stroke-width="3" paint-order="stroke">${t}</text>`;
-      g += rot(192, 12, 'firme') + rot(228, 98, 'pozo') + rot(108, 186, 'gaza', 'end');
-      if (paso === 'p1') g += rot(232, 124, 'chicote') + fl('M224 132C214 124 206 116 200 104');
-      if (paso === 'p2') g += rot(210, 40, 'chicote') + fl('M206 34C202 16 176 14 170 30');
-      if (paso === 'p3') g += rot(140, 36, 'chicote', 'end') + fl('M160 40C162 58 172 76 172 98');
-      if (paso === 'p5') g += fl('M196 26V4') + fl('M186 196V222') + `<text x="166" y="10" font-size="10" font-weight="700" fill="#0B4EA2" text-anchor="end">tira</text>`;
-    }
-    const n = N.pasos.length;
-    return `<div class="vz-tit">${esc(N.n)} · paso ${st.i + 1} de ${n}</div><svg viewBox="0 0 360 220" class="vz-scene" role="img" aria-label="${esc(N.n)}, paso ${st.i + 1}">${g}</svg>
-<div class="vz-lee">${N.pasos[st.i][1]}</div>
-<div class="vzbar">${vzBtn('ant', 'Anterior', false, st.i ? '' : 'disabled')}${vzBtn('sig', st.i < n - 1 ? 'Siguiente paso' : 'Empezar otra vez', true)}</div>
-<figcaption>${esc(N.uso)}</figcaption>`;
+    const N = NUDOS[st.k], t = st.t, w = N.w;
+    let g = `<rect width="360" height="220" fill="#F5F1E8"/><style>.nr{font-size:11px;font-weight:700;fill:#4A3B1F;stroke:#F5F1E8;stroke-width:3px;paint-order:stroke}</style>`;
+    const capas = N.t.map((p, i) => ({ p, i })).sort((a, b) => a.p[2] - b.p[2]);
+    let fondoPuesto = !N.fondo;
+    capas.forEach(({ p }) => {
+      if (!fondoPuesto && p[2] >= 1) { g += N.fondo; fondoPuesto = true; } // palo o argolla entre lo de detrás (capa 0) y lo de delante
+      const f = p[4] === p[3] ? 1 : Math.max(0, Math.min(1, (t - p[3]) / (p[4] - p[3])));
+      g += caboParcial(p[0], p[1], w, f);
+    });
+    if (!fondoPuesto) g += N.fondo;
+    g += N.rot(t);
+    const fase = N.fases.find(f => t < f[0]) || N.fases[N.fases.length - 1];
+    return `<div class="vz-tit">${esc(N.n)}</div><svg viewBox="0 0 360 220" class="vz-scene" role="img" aria-label="${esc(N.n)}">${g}</svg>
+<label class="vz-sl">Paso a paso <input type="range" min="0" max="100" step="1" value="${t}" data-vzi="t"></label>
+<div class="vzbar">${vzBtn('play', st.play ? 'Pausa' : t >= 100 ? 'Ver otra vez' : 'Reproducir', st.play)}</div>
+<div class="vz-lee">${fase[1]}</div><figcaption>${esc(N.uso)}</figcaption>`;
   },
-  act(st, d) { const n = NUDOS[st.k].pasos.length; if (d.vz === 'ant') st.i = Math.max(0, st.i - 1); if (d.vz === 'sig') st.i = st.i < n - 1 ? st.i + 1 : 0; },
+  act(st, d, box) {
+    const para = () => { if (box && box._nudo) { clearInterval(box._nudo); box._nudo = null; } };
+    if (d.vz === 't') { st.t = +d.val; st.play = false; para(); return; }
+    if (d.vz === 'play') {
+      if (st.play) { st.play = false; para(); return; }
+      st.play = true; if (st.t >= 100) st.t = 0; para();
+      if (box) box._nudo = setInterval(() => {
+        if (!box.isConnected) { para(); return; }
+        const s2 = vizState(box); s2.t = Math.min(100, s2.t + 1); if (s2.t >= 100) { s2.play = false; para(); }
+        vizUpd(box, s2);
+      }, 90);
+    }
+  },
 };
 
 /* ===== Seguridad ===== */
@@ -3160,16 +3157,30 @@ VIZ.olas = {
 };
 // costa a sotavento
 VIZ.sotavento = {
-  init: o => ({ m: '' , n: 0 }),
+  init: o => ({ m: '', n: 0 }),
   draw(st) {
-    let g = `<rect width="360" height="210" fill="#5D9FD0"/><path d="M360 120Q300 130 280 170Q260 200 230 210H360Z" fill="#E3CF9E" stroke="#BFA66A"/><path d="M360 132Q306 142 290 176Q276 200 252 210" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="6 5" opacity=".8"/>`;
-    g += `<g fill="#6B5B45">${[[262, 178], [276, 160], [250, 196]].map(([x, y]) => `<path d="M${x - 9} ${y + 6}L${x - 4} ${y - 6}L${x + 5} ${y - 7}L${x + 10} ${y + 6}Z"/>`).join('')}</g>`;
-    for (let i = 0; i < 3; i++) g += `<path d="M${30 + i * 26} ${30 + i * 10}l40 26m-10 -1l10 1l-4 -9" stroke="#fff" stroke-width="2.2" fill="none"/>`;
-    g += `<text x="20" y="22" font-size="9" font-weight="700" fill="#fff">VIENTO Y MAR</text><text x="300" y="112" font-size="9" font-weight="700" fill="#5a4a2a" text-anchor="middle">costa a sotavento</text>`;
-    const barco = `<path d="M0 -14C7 -6 7 6 5 14H-5C-7 6 -7 -6 0 -14Z" fill="#fff" stroke="#1E2B38" stroke-width="1.4"/>`;
-    const ruta = st.m === 'averia' ? 'M150 90Q200 130 246 168' : st.m === 'separa' ? 'M150 90Q120 60 70 40' : '';
-    g += ruta ? `<path d="${ruta}" stroke="${st.m === 'averia' ? '#C8102E' : '#1B7A45'}" stroke-dasharray="4 4" fill="none"/><g><g transform="rotate(${st.m === 'averia' ? 120 : -60})">${barco}</g><animateMotion dur="4s" fill="freeze" path="${ruta}"/></g>` : `<g transform="translate(150 90) rotate(-30)">${barco}</g>`;
-    const txt = st.m === 'averia' ? '<b style="color:var(--bad,#C8102E)">Avería de motor</b>: sin máquina, el viento y la mar te llevan contra la costa en muy poco tiempo.' : st.m === 'separa' ? '<b style="color:var(--ok,#1B7A45)">Separarse a tiempo</b>: con mal tiempo, ganar barlovento y alejarse de la costa antes de que sea tarde.' : 'Una costa que queda <b>a sotavento</b> (hacia donde empujan el viento y la mar) es muy peligrosa: cualquier fallo te lleva contra ella.';
+    // vista desde arriba: viento y mar del oeste (izquierda); la costa de rocas queda a sotavento (derecha)
+    let g = `<defs><linearGradient id="svm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3F86C0"/><stop offset="1" stop-color="#7DB6DD"/></linearGradient></defs><rect width="360" height="210" fill="url(#svm)"/>`;
+    let olas = ''; for (let x = -30; x < 300; x += 34) olas += `<path d="M${x} 0Q${x + 8} 26 ${x} 52T${x} 104T${x} 156T${x} 210" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35"/>`;
+    g += `<g>${olas}<animateTransform attributeName="transform" type="translate" from="0 0" to="34 0" dur="2.6s" repeatCount="indefinite"/></g>`;
+    // costa: acantilado, rocas y rompiente
+    g += `<path d="M300 0Q284 40 296 80Q306 110 288 150Q278 180 292 210H360V0Z" fill="#B9A27A" stroke="#7D6A48"/><path d="M318 0Q306 50 316 100Q324 150 314 210H360V0Z" fill="#8FA372"/>`;
+    g += `<path d="M300 0Q284 40 296 80Q306 110 288 150Q278 180 292 210" stroke="#fff" stroke-width="7" fill="none" opacity=".75" stroke-dasharray="10 6"><animate attributeName="stroke-dashoffset" from="0" to="32" dur="2s" repeatCount="indefinite"/></path>`;
+    g += `<g fill="#5E5240" stroke="#3A3226" stroke-width=".6">${[[272, 60], [266, 118], [262, 170], [280, 96], [276, 140]].map(([x, y]) => `<path d="M${x - 7} ${y + 4}L${x - 3} ${y - 5}L${x + 4} ${y - 6}L${x + 8} ${y + 3}Z"/>`).join('')}</g>`;
+    g += `<g stroke="#fff" stroke-width="2.4" fill="none">${[40, 100, 160].map(y => `<path d="M14 ${y}h38m-8 -6l8 6l-8 6"/>`).join('')}</g>`;
+    g += `<text x="14" y="22" font-size="10" font-weight="800" fill="#fff">VIENTO Y MAR</text><text x="14" y="200" font-size="9" font-weight="700" fill="#E6F2FA">← BARLOVENTO</text><text x="256" y="200" font-size="9" font-weight="700" fill="#FFE3A3" text-anchor="end">SOTAVENTO →</text><text x="330" y="114" font-size="9" font-weight="800" fill="#4A3B1F" text-anchor="middle" transform="rotate(90 330 110)">COSTA A SOTAVENTO</text>`;
+    const barco = `<g transform="rotate(-90)">${barcoCenit(46, 15, '#fff')}</g>`;
+    if (st.m === 'averia') {
+      const ruta = 'M150 110C190 112 222 118 258 116';
+      g += `<path d="${ruta}" stroke="#C8102E" stroke-width="2.4" stroke-dasharray="5 4" fill="none"/><g>${barco}<animateMotion dur="4.5s" fill="freeze" path="${ruta}"/><animateTransform attributeName="transform" type="rotate" additive="sum" from="0" to="70" dur="4.5s" fill="freeze"/></g>`;
+      g += `<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="4.2s" dur=".4s" fill="freeze"/><circle cx="262" cy="116" r="22" fill="none" stroke="#C8102E" stroke-width="3"/><text x="232" y="90" font-size="10" font-weight="800" fill="#fff" stroke="#C8102E" stroke-width="3" paint-order="stroke" text-anchor="middle">¡contra las rocas!</text></g>`;
+    } else if (st.m === 'separa') {
+      const ruta = 'M150 110C130 96 100 70 60 50';
+      g += `<path d="${ruta}" stroke="#1B7A45" stroke-width="2.4" stroke-dasharray="5 4" fill="none"/><g>${barco}<animateMotion dur="4.5s" fill="freeze" rotate="auto" path="${ruta}"/></g>`;
+    } else {
+      g += `<g transform="translate(150 110)">${barco}</g><path d="M178 110H240" stroke="#FFD21E" stroke-width="3" stroke-dasharray="6 4" marker-end="url(#svf)"/><defs><marker id="svf" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#FFD21E"/></marker></defs><text x="208" y="100" font-size="9" font-weight="800" fill="#fff" stroke="#24435e" stroke-width="2.6" paint-order="stroke" text-anchor="middle">te empujan aquí</text>`;
+    }
+    const txt = st.m === 'averia' ? '<b style="color:var(--bad,#C8102E)">Avería de motor</b>: sin máquina, el viento y la mar te llevan contra la costa en muy poco tiempo. Por eso con mal tiempo hay que mantenerse lejos de ella.' : st.m === 'separa' ? '<b style="color:var(--ok,#1B7A45)">Separarse a tiempo</b>: con mal tiempo, ganar barlovento (subir hacia donde viene el viento) y alejarse de la costa antes de que sea tarde: así, si algo falla, hay mar de sobra para resolverlo.' : 'Una costa que queda <b>a sotavento</b> (hacia donde empujan el viento y la mar) es muy peligrosa: cualquier fallo te lleva contra ella. Una costa a barlovento, en cambio, te da abrigo.';
     return `<svg viewBox="0 0 360 210" class="vz-scene" role="img" aria-label="Costa a sotavento" data-n="${st.n}">${g}</svg><div class="vz-lee">${txt}</div>
 <div class="vzbar">${vzBtn('m', 'Avería de motor', st.m === 'averia', 'data-k="averia"')}${vzBtn('m', 'Separarse a tiempo', st.m === 'separa', 'data-k="separa"')}</div>`;
   },
@@ -3235,15 +3246,27 @@ const ZONAS = [
 VIZ.zonas = {
   init: o => ({ z: o.z || 5, foco: o.foco || '' }),
   draw(st) {
-    const Z = ZONAS[st.z - 1], xs = [26, 54, 84, 120, 166, 226, 300, 360];
-    let g = `<rect width="360" height="130" fill="#2E6FA6"/>`;
-    for (let i = 0; i < 7; i++) { const zz = 7 - i, x1 = xs[i], x2 = xs[i + 1], on = zz === st.z; g += `<g data-vz="z" data-k="${zz}" style="cursor:pointer"><rect x="${x1}" y="0" width="${x2 - x1}" height="130" fill="${on ? '#FFD21E' : ['#BFE0F5', '#9CCBEB', '#7DB6DD', '#5EA0D2', '#4A8DC4', '#3A7BB4', '#2E6FA6'][i]}" opacity="${on ? .95 : 1}" stroke="#fff" stroke-width=".6"/><text x="${(x1 + x2) / 2}" y="70" text-anchor="middle" font-size="${on ? 15 : 13}" font-weight="800" fill="${on || i < 3 ? '#14324d' : '#fff'}">${zz}</text></g>`; }
-    g += `<path d="M0 0H22Q34 30 26 64Q16 96 30 130H0Z" fill="#EADBB4" stroke="#B9A16A"/><text x="6" y="124" font-size="8" fill="#5a4a2a">costa</text>`;
-    ['', '2', '5', '12', '25', '60'].forEach((t, i) => { if (t) g += `<text x="${xs[i + 1]}" y="122" text-anchor="middle" font-size="8" fill="#fff" font-weight="700">${t}</text>`; });
-    g += `<text x="330" y="122" text-anchor="middle" font-size="8" fill="#fff" font-weight="700">millas</text>`;
+    const Z = ZONAS[st.z - 1], H = 190;
+    // carta vista desde arriba (no a escala): costa a la izquierda con una bahía y su puerto (zona 7);
+    // 6 y 5 se cuentan desde un abrigo (aquí, el puerto); 4, 3 y 2, desde la costa; la 1, más allá
+    const costa = 'M0 0H64Q74 30 66 56Q58 70 40 74Q24 84 26 100Q28 118 44 126Q62 132 70 150Q78 172 68 190H0Z';
+    const banda = d => `M0 0H${64 + d}Q${74 + d} 30 ${66 + d} 60Q${60 + d} 95 ${70 + d} 130Q${80 + d} 165 ${68 + d} 190H0Z`;
+    const P = [44, 100]; // bocana del puerto (el abrigo)
+    const sel = z => z === st.z;
+    const zona = (z, d, col) => `<g data-vz="z" data-k="${z}" style="cursor:pointer"><path d="${d}" fill="${sel(z) ? '#FFD21E' : col}" stroke="#fff" stroke-width=".8" ${sel(z) ? 'opacity=".95"' : ''}/></g>`;
+    let g = `<defs><clipPath id="zmar"><path d="M0 0H360V${H}H0Z${costa}" clip-rule="evenodd"/></clipPath></defs>`;
+    g += zona(1, `M0 0H360V${H}H0Z`, '#2A6699') + zona(2, banda(270), '#3A7BB4') + zona(3, banda(196), '#4A8DC4') + zona(4, banda(132), '#5EA0D2');
+    g += `<g clip-path="url(#zmar)">${zona(5, `M${P[0]} ${P[1] - 96}A96 96 0 0 1 ${P[0]} ${P[1] + 96}Z`, '#7DB6DD')}${zona(6, `M${P[0]} ${P[1] - 52}A52 52 0 0 1 ${P[0]} ${P[1] + 52}Z`, '#9CCBEB')}</g>`;
+    g += `<path d="${costa}" fill="#E8D9AE" stroke="#B9A16A"/><path d="M0 0H50Q46 40 30 60L0 70Z" fill="#9FB98A" opacity=".7"/><path d="M0 140Q30 150 40 190H0Z" fill="#9FB98A" opacity=".7"/>`;
+    g += zona(7, 'M40 74Q24 84 26 100Q28 118 44 126Q50 112 50 100Q50 86 40 74Z', '#BFE0F5');
+    g += `<path d="M44 76L52 88M44 124L52 112" stroke="#8A8F95" stroke-width="3" stroke-linecap="round"/><g fill="#fff" stroke="#56616C" stroke-width=".4">${[[32, 92], [34, 104], [36, 114]].map(([x, y]) => `<path d="M${x} ${y}h6l-1 2h-4z"/>`).join('')}</g>`;
+    const tz = (z, x, y) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${sel(z) ? 15 : 13}" font-weight="800" fill="${sel(z) || z >= 5 ? '#14324d' : '#fff'}" pointer-events="none">${z}</text>`;
+    g += tz(7, 38, 104) + tz(6, 78, 104) + tz(5, 118, 104) + tz(4, 170, 60) + tz(3, 232, 60) + tz(2, 300, 60) + tz(1, 348, 60);
+    g += [['2 M', 96, 160], ['5 M', 140, 186], ['12 M', 200, 176], ['25 M', 266, 176], ['60 M', 338, 176]].map(([t, x, y]) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="8" font-weight="700" fill="#fff" pointer-events="none">${t}</text>`).join('');
+    g += `<text x="6" y="184" font-size="8" fill="#5a4a2a">costa</text><text x="30" y="70" font-size="7.5" font-weight="700" fill="#5a4a2a">bahía y puerto</text><text x="356" y="12" font-size="7.5" fill="#E6F2FA" text-anchor="end">no a escala</text>`;
     const filas = [['chal', 'Chalecos (uno por persona)', Z.chal], ['aro', 'Aro salvavidas', Z.aro], ['balsa', 'Balsa salvavidas', Z.balsa], ['beng', 'Bengalas de mano', Z.beng || 'No se exigen'], ['coh', 'Cohetes con paracaídas', Z.coh || 'No se exigen'], ['fum', 'Fumígenas flotantes', Z.fum || 'No se exigen'], ['boc', 'Bocina de niebla', 'Sí (todas las zonas)'], ['ref', 'Reflector de radar', 'Sí, si el casco no es metálico']];
-    return `<svg viewBox="0 0 360 130" class="vz-scene" role="img" aria-label="Zonas de navegación">${g}</svg>
-<div class="vz-lee"><b>Zona ${Z.z}</b>: ${esc(Z.d)}${Z.z === 7 ? ' (puertos, radas, rías y bahías abrigadas)' : Z.z >= 2 && Z.z <= 4 ? ' de la costa' : ''}. Equipo que se exige a la embarcación (hasta dónde te deja ir tu título es otra cosa: lo fijan sus atribuciones):</div>
+    return `<svg viewBox="0 0 360 ${H}" class="vz-scene" role="img" aria-label="Zonas de navegación">${g}</svg>
+<div class="vz-lee"><b>Zona ${Z.z}</b>: ${esc(Z.d)}${Z.z === 7 ? ' (puertos, radas, rías y bahías abrigadas, como la del dibujo)' : Z.z >= 2 && Z.z <= 4 ? ' de la costa' : Z.z >= 5 ? ' (en el dibujo, el abrigo es el puerto de la bahía)' : ''}. Equipo que se exige a la embarcación (hasta dónde te deja ir tu título es otra cosa: lo fijan sus atribuciones):</div>
 <table class="vz-tab">${filas.map(([k, n, v]) => `<tr class="${st.foco && st.foco.split(',').includes(k) ? 'foco' : ''}"><td>${n}</td><td><b>${v}</b></td></tr>`).join('')}</table>
 <div class="vzbar">${[7, 6, 5, 4, 3, 2, 1].map(z => vzBtn('z', 'Zona ' + z, z === st.z, `data-k="${z}"`)).join('')}</div>`;
   },
@@ -3272,15 +3295,41 @@ const PIRO = {
   bengala: { n: 'Bengala de mano', d: 'Luz roja para que <b>te localicen cuando ya se acercan</b>. Se enciende a sotavento, sujeta por fuera de la borda. 6 en zonas 1-3 y 3 en zonas 4-6.', noche: true },
   humo: { n: 'Señal fumígena flotante', d: 'Humo <b>naranja</b>, para que te vean <b>de día</b>. Se lanza al agua a sotavento. 2 en zona 1 y 1 en zonas 2-3.', noche: false },
 };
+// el artefacto, tal como es, en una tarjeta pequeña
+const PIRO_ART = {
+  cohete: `<rect x="-7" y="-24" width="14" height="44" rx="2" fill="#D7263D" stroke="#7A1020"/><rect x="-7" y="-8" width="14" height="12" fill="#fff"/><path d="M-5 -4H5M-5 0H5" stroke="#7A1020" stroke-width=".8"/><rect x="-8" y="-28" width="16" height="6" rx="2" fill="#2C3540"/><rect x="-8" y="18" width="16" height="6" rx="2" fill="#2C3540"/><path d="M8 -22H14" stroke="#E2B33C" stroke-width="2" stroke-linecap="round"/>`,
+  bengala: `<rect x="-5" y="-20" width="10" height="24" rx="2" fill="#D7263D" stroke="#7A1020"/><rect x="-5" y="-12" width="10" height="8" fill="#fff"/><rect x="-6" y="4" width="12" height="18" rx="3" fill="#2C3540"/><path d="M-4 8H4M-4 12H4M-4 16H4" stroke="#56616C" stroke-width=".8"/><rect x="-6" y="-24" width="12" height="5" rx="2" fill="#56616C"/>`,
+  humo: `<rect x="-11" y="-14" width="22" height="26" rx="3" fill="#FF7A00" stroke="#8a3c00"/><rect x="-11" y="-6" width="22" height="9" fill="#fff"/><path d="M-8 -2H8" stroke="#8a3c00" stroke-width=".8"/><ellipse cx="0" cy="-14" rx="11" ry="3" fill="#E06A00" stroke="#8a3c00"/><rect x="-3" y="-19" width="6" height="5" rx="1" fill="#2C3540"/>`,
+};
 VIZ.pirotecnia = {
   init: o => ({ k: o.k || 'cohete' }),
   draw(st) {
-    const P = PIRO[st.k], sea = 150;
-    let g = `<rect width="360" height="210" fill="${P.noche ? '#0A1726' : '#CFE5F5'}"/><rect y="${sea}" width="360" height="60" fill="${P.noche ? '#0C2A44' : '#5D9FD0'}"/>`;
-    g += barcoLat(150, sea, .32).replace(/#FBFCFD/g, P.noche ? '#C9D3DC' : '#FBFCFD');
-    if (st.k === 'cohete') g += `<g><path d="M120 140V0" stroke="#FFB347" stroke-width="2" stroke-dasharray="3 3" opacity=".7"><animate attributeName="opacity" values="0;.8;0;0" keyTimes="0;.15;.3;1" dur="6s" repeatCount="indefinite"/></path><g><path d="M-14 -16Q0 -32 14 -16Z" fill="#E9EEF2" opacity=".85"/><path d="M-14 -16L0 0M14 -16L0 0" stroke="#E9EEF2" stroke-width=".7"/><circle r="6" fill="#FF3B30"/><circle r="16" fill="#FF3B30" opacity=".3"/><animateTransform attributeName="transform" type="translate" values="120 140;120 24;150 120" keyTimes="0;.15;1" dur="6s" repeatCount="indefinite"/></g></g>`;
-    if (st.k === 'bengala') g += `<g transform="translate(176 118)"><rect x="-2" y="0" width="4" height="16" fill="#C9A86A"/><circle r="9" fill="#FF3B30"><animate attributeName="r" values="8;11;7;10;8" dur=".6s" repeatCount="indefinite"/></circle><circle r="30" fill="#FF3B30" opacity=".25"><animate attributeName="opacity" values=".2;.35;.15;.3;.2" dur=".5s" repeatCount="indefinite"/></circle>${[0, 1, 2].map(i => `<circle cx="10" cy="-10" r="6" fill="#8899AA" opacity=".5"><animate attributeName="cy" from="-10" to="-70" dur="3s" begin="${i}s" repeatCount="indefinite"/><animate attributeName="cx" from="8" to="44" dur="3s" begin="${i}s" repeatCount="indefinite"/><animate attributeName="opacity" from=".5" to="0" dur="3s" begin="${i}s" repeatCount="indefinite"/></circle>`).join('')}</g>`;
-    if (st.k === 'humo') g += `<g transform="translate(220 ${sea})"><rect x="-6" y="-8" width="12" height="10" rx="2" fill="#FF7A00" stroke="#8a3c00"/>${[0, 1, 2, 3, 4].map(i => `<circle r="10" fill="#FF8C1A" opacity=".75"><animate attributeName="cy" from="-10" to="-120" dur="5s" begin="${i}s" repeatCount="indefinite"/><animate attributeName="cx" from="0" to="80" dur="5s" begin="${i}s" repeatCount="indefinite"/><animate attributeName="r" from="8" to="30" dur="5s" begin="${i}s" repeatCount="indefinite"/><animate attributeName="opacity" from=".85" to="0" dur="5s" begin="${i}s" repeatCount="indefinite"/></circle>`).join('')}</g>`;
+    const P = PIRO[st.k], sea = 150, id = 'pi' + (++vzId);
+    let g = P.noche
+      ? `<defs><linearGradient id="${id}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#02070E"/><stop offset="1" stop-color="#0E2740"/></linearGradient><linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F2C47"/><stop offset="1" stop-color="#061524"/></linearGradient></defs><rect width="360" height="${sea}" fill="url(#${id}c)"/><rect y="${sea}" width="360" height="60" fill="url(#${id}m)"/>${[[30, 20], [80, 44], [140, 14], [210, 36], [250, 12], [300, 50], [330, 24], [60, 90], [280, 96]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".9" fill="#fff" opacity=".7"/>`).join('')}<circle cx="236" cy="30" r="9" fill="#F3EFD8" opacity=".9"/><circle cx="232" cy="27" r="9" fill="#02070E" opacity=".85"/>`
+      : cielo(360, sea, id) + aguaFondo(360, 210, sea, id) + brillos(360, sea);
+    // viento: el humo y la bengala, a sotavento (aquí, a la derecha)
+    if (st.k !== 'cohete') g += `<g stroke="${P.noche ? '#9FB3C8' : '#24435e'}" stroke-width="2" fill="none"><path d="M16 64h40m-8 -6l8 6l-8 6M16 80h30m-8 -6l8 6l-8 6"/></g><text x="16" y="56" font-size="9" font-weight="700" fill="${P.noche ? '#9FB3C8' : '#24435e'}">VIENTO</text><text x="344" y="${sea - 6}" font-size="9" font-weight="700" fill="${P.noche ? '#9FB3C8' : '#24435e'}" text-anchor="end">sotavento →</text>`;
+    g += barcoLat(150, sea, .32).replace(/#FBFCFD/g, P.noche ? '#AEB9C4' : '#FBFCFD');
+    if (st.k === 'cohete') {
+      g += `<ellipse cx="135" cy="${sea + 14}" rx="120" ry="12" fill="#FF3B30" opacity=".14"><animate attributeName="opacity" values="0;0;.18;.06" keyTimes="0;.15;.3;1" dur="6s" repeatCount="indefinite"/></ellipse>`;
+      g += `<path d="M118 132Q121 70 120 22" stroke="#E9EEF2" stroke-width="3" fill="none" stroke-linecap="round" opacity=".5"><animate attributeName="opacity" values="0;.6;.3;0" keyTimes="0;.15;.4;1" dur="6s" repeatCount="indefinite"/></path>`;
+      g += `<g><animateTransform attributeName="transform" type="translate" values="120 138;120 24;160 116" keyTimes="0;.15;1" dur="6s" repeatCount="indefinite"/>`
+        + `<path d="M-16 -22Q0 -42 16 -22Q8 -26 0 -24Q-8 -26 -16 -22Z" fill="#F1F3F5" stroke="#B8C2CC" stroke-width=".6" opacity=".9"><animate attributeName="opacity" values="0;0;.95;.95" keyTimes="0;.15;.2;1" dur="6s" repeatCount="indefinite"/></path><path d="M-16 -22L0 -2M16 -22L0 -2M0 -24L0 -2" stroke="#E9EEF2" stroke-width=".6"/>`
+        + `<circle r="22" fill="#FF3B30" opacity=".25"/><circle r="10" fill="#FF6B5E" opacity=".6"/><circle r="5" fill="#FFF1EE"/></g>`;
+    }
+    if (st.k === 'bengala') {
+      g += `<ellipse cx="160" cy="${sea + 10}" rx="60" ry="9" fill="#FF3B30" opacity=".22"/>`;
+      g += `<path d="M136 130L148 124" stroke="${P.noche ? '#3A4A5A' : '#3E4852'}" stroke-width="3.4" stroke-linecap="round"/>`; // el brazo sacando la bengala por la borda
+      g += `<g transform="translate(152 120) rotate(30)"><rect x="-2.4" y="-2" width="4.8" height="14" rx="1.4" fill="#D7263D"/><rect x="-2.8" y="6" width="5.6" height="8" rx="1.6" fill="#2C3540"/></g>`;
+      g += `<g transform="translate(149 114)"><circle r="26" fill="#FF3B30" opacity=".22"><animate attributeName="opacity" values=".18;.32;.14;.28;.18" dur=".5s" repeatCount="indefinite"/></circle><circle r="10" fill="#FF6B5E" opacity=".7"><animate attributeName="r" values="9;12;8;11;9" dur=".6s" repeatCount="indefinite"/></circle><circle r="4.4" fill="#FFF1EE"/>${[0, 1, 2].map(i => `<circle cx="4" cy="-6" r="5" fill="#8899AA" opacity=".55"><animate attributeName="cy" from="-6" to="-60" dur="3s" begin="${i}s" repeatCount="indefinite"/><animate attributeName="cx" from="4" to="58" dur="3s" begin="${i}s" repeatCount="indefinite"/><animate attributeName="r" from="5" to="16" dur="3s" begin="${i}s" repeatCount="indefinite"/><animate attributeName="opacity" from=".55" to="0" dur="3s" begin="${i}s" repeatCount="indefinite"/></circle>`).join('')}</g>`;
+    }
+    if (st.k === 'humo') {
+      g += `<g transform="translate(226 ${sea + 1})"><ellipse cx="0" cy="3" rx="12" ry="3" fill="#123A5E" opacity=".4"/><rect x="-7" y="-9" width="14" height="11" rx="2" fill="#FF7A00" stroke="#8a3c00"/><rect x="-7" y="-5" width="14" height="4" fill="#fff"/>${[0, 1, 2, 3, 4].map(i => `<circle r="10" fill="${i % 2 ? '#FF8C1A' : '#FF7A00'}" opacity=".8"><animate attributeName="cy" from="-10" to="-110" dur="5s" begin="${i}s" repeatCount="indefinite"/><animate attributeName="cx" from="0" to="96" dur="5s" begin="${i}s" repeatCount="indefinite"/><animate attributeName="r" from="8" to="32" dur="5s" begin="${i}s" repeatCount="indefinite"/><animate attributeName="opacity" from=".9" to="0" dur="5s" begin="${i}s" repeatCount="indefinite"/></circle>`).join('')}</g>`;
+    }
+    // tarjeta con el artefacto
+    const tx = st.k === 'cohete' ? 296 : 300;
+    g += `<g transform="translate(${tx} ${st.k === 'cohete' ? 84 : 26})"><rect x="-26" y="-6" width="52" height="${st.k === 'humo' ? 50 : 62}" rx="8" fill="#fff" opacity=".92" stroke="#C9D3DC"/><g transform="translate(0 ${st.k === 'humo' ? 22 : 28})">${PIRO_ART[st.k]}</g></g>`;
     return `<svg viewBox="0 0 360 210" class="vz-scene" role="img" aria-label="${esc(P.n)}">${g}</svg><div class="vz-lee"><b>${esc(P.n)}</b>: ${P.d} Solo para pedir auxilio, cuando haya alguien que pueda verlas, y sin caducar.</div>
 <div class="vzbar">${Object.keys(PIRO).map(k => vzBtn('k', PIRO[k].n.split(' con')[0].replace('Señal fumígena flotante', 'Fumígena'), k === st.k, `data-k="${k}"`)).join('')}</div>`;
   },
