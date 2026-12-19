@@ -8855,14 +8855,40 @@ ${aPagar.map(s => `<dt>Concepto${una ? '' : ' ' + esc(sig(s.curso))}</dt><dd><sp
     try { fetch(this.cfg.url + '/rest/v1/rpc/origen_evento', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: this.cfg.key, Authorization: 'Bearer ' + this.cfg.key }, body: JSON.stringify({ e, o: this.desdeRed }) }).catch(() => {}); } catch (x) { /* sin red */ }
   },
   /* pide un curso desde dentro de la cuenta */
+  /* casillas de compra (solo con el cobro activo): condiciones + inicio inmediato. Devuelve true si las marca */
+  consentirCompra(c) {
+    return new Promise(ok => {
+      const m = document.createElement('div');
+      m.className = 'modal';
+      m.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="mtc"><h3 id="mtc">Activar el ${esc(c.siglas || '')}</h3><p class="muted">${this.precioTxt() ? `Acceso al curso completo por ${esc(this.precioTxt())}. ` : ''}Te daremos los datos para la transferencia y, en cuanto llegue, activamos tu acceso.</p>
+<label class="casilla"><input type="checkbox" name="acepto"><span>He leído y acepto las <a href="/legal.html#condiciones" target="_blank">condiciones de compra</a> y la <a href="/legal.html#privacidad" target="_blank">política de privacidad</a>.</span></label>
+<label class="casilla"><input type="checkbox" name="inicio"><span>Quiero que el acceso empiece en cuanto se active y sé que, desde ese momento, pierdo el derecho de desistimiento.</span></label>
+<p class="auth-err" role="alert" hidden>Marca las dos casillas para seguir.</p>
+<div class="btnrow"><button class="btn ghost" data-m="0">Ahora no</button><button class="btn" data-m="1">Pedir el curso</button></div></div>`;
+      const fin = v => { m.remove(); ok(v); };
+      m.addEventListener('click', e => {
+        const b = e.target.closest('[data-m]');
+        if (e.target === m) return fin(false);
+        if (!b) return;
+        e.preventDefault();
+        if (b.dataset.m === '0') return fin(false);
+        const a = m.querySelector('[name=acepto]').checked, i = m.querySelector('[name=inicio]').checked;
+        if (!(a && i)) { m.querySelector('.auth-err').hidden = false; return; }
+        fin(true);
+      });
+      m.addEventListener('keydown', e => { if (e.key === 'Escape') fin(false); });
+      document.body.appendChild(m);
+    });
+  },
   async pedir(id) {
     const c = CURSOS_WEB.find(x => x.id === id) || { siglas: id };
+    if (this.precio && !(await this.consentirCompra(c))) return;
     let r;
     try {
       const res = await fetch(this.cfg.url + '/functions/v1/registro', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: this.cfg.key, Authorization: 'Bearer ' + this.cfg.key, 'x-user-token': this.token || '' },
-        body: JSON.stringify({ action: 'solicitar', curso: id }),
+        body: JSON.stringify({ action: 'solicitar', curso: id, acepto: !!this.precio, inicio: !!this.precio }),
       });
       r = { ok: res.ok, data: await res.json().catch(() => ({})) };
     } catch (e) { r = { ok: false, data: { error: 'No hay conexión. Inténtalo cuando tengas cobertura.' } }; }
@@ -9072,11 +9098,9 @@ ${pedido ? `<p class="small muted">${esc(pedido.nombre)}. <button type="button" 
 <label>Correo<input name="email" type="email" autocomplete="email" required value="${e}"></label>
 <label>Contraseña <span class="small muted">(8 caracteres o más)</span><input name="pass" type="password" autocomplete="new-password" required minlength="8"></label>
 ${pedido && pedido.nacional ? '' : `<label>¿Dónde te vas a examinar? <span class="small muted">(obligatorio: te preparamos con los exámenes de tu comunidad)</span><select name="ccaa" required><option value="" disabled selected>Elige tu comunidad</option>${Object.entries(ADMIN_NOMBRE).sort((a, b) => a[1].localeCompare(b[1], 'es')).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></label>`}
-<p class="small muted">Te enviaremos un código de 6 cifras para comprobar que el correo es tuyo. Al entrar tienes 24 horas gratis con el curso completo. Te damos también los datos para el pago${this.precioTxt() ? ` (${esc(this.precioTxt())})` : ''} y, en cuanto llegue, activamos tu curso y te avisamos por correo.</p>
+<p class="small muted">Te enviaremos un código de 6 cifras para comprobar que el correo es tuyo. Al entrar tienes <b>24 horas gratis con el curso completo</b>, sin dar ningún dato de pago. Si te convence, lo activas desde la app${this.precioTxt() ? ` (${esc(this.precioTxt())})` : ''}.</p>
 ${this.precio ? `<label>Código de un amigo <span class="small muted">(opcional: ${esc(this.precio.descuento || 5)} € menos)</span><input name="amigo" autocomplete="off" maxlength="12" value="${esc((() => { try { return localStorage.getItem('rumbo-amigo') || ''; } catch (e) { return ''; } })())}" placeholder="AMIGO-XXXX" style="text-transform:uppercase"></label>` : ''}
-${this.precio ? `<label class="casilla"><input type="checkbox" name="acepto" required><span>He leído y acepto las <a href="/legal.html#condiciones" target="_blank">condiciones de compra</a> y la <a href="/legal.html#privacidad" target="_blank">política de privacidad</a>.</span></label>
-<label class="casilla"><input type="checkbox" name="inicio" required><span>Quiero que el acceso empiece en cuanto se active y sé que, desde ese momento, pierdo el derecho de desistimiento.</span></label>`
-  : `<p class="small muted">Al crear la cuenta tratamos tus datos como explica la <a href="/legal.html#privacidad" target="_blank">política de privacidad</a>.</p>`}
+<p class="small muted">Al crear la cuenta tratamos tus datos como explica la <a href="/legal.html#privacidad" target="_blank">política de privacidad</a>.</p>
 ${msg}<button class="btn wide" ${dis}>${this.busy ? 'Creando…' : 'Crear cuenta'}</button></form>
 <p class="auth-alt">¿Ya tienes cuenta? <button class="link" data-auth-step="login">Entra</button></p>`],
       code: ['Verifica tu correo', `<form data-auth="code">
@@ -9119,8 +9143,7 @@ ${msg}<button class="btn wide" ${dis}>${this.busy ? 'Guardando…' : 'Guardar y 
     if (kind === 'login') done = await this.signIn(this.email, v('pass'));
     else if (kind === 'signup') {
       const pass = v('pass');
-      const chk = n => !!(f.elements[n] && f.elements[n].checked);
-      const { ok, data } = await this.call({ action: 'signup', name: v('name').trim(), email: this.email, password: pass, curso: this.cursoPedido || '', acepto: chk('acepto'), inicio: chk('inicio'), amigo: v('amigo').trim() });
+      const { ok, data } = await this.call({ action: 'signup', name: v('name').trim(), email: this.email, password: pass, curso: this.cursoPedido || '', amigo: v('amigo').trim() });
       if (ok && this.desdeRed) { this.origen('alta'); this.desdeRed = null; }
       if (ok && this.desdeDemo) { const c = this.desdeDemo; this.desdeDemo = null; fetch(this.cfg.url + '/rest/v1/rpc/demo_evento', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: this.cfg.key, Authorization: 'Bearer ' + this.cfg.key }, body: JSON.stringify({ e: 'alta', c }) }).catch(() => {}); }
       if (ok) { try { localStorage.removeItem('rumbo-amigo'); if (v('ccaa')) localStorage.setItem('rumbo-ccaa', v('ccaa')); } catch (e) { /* */ } }
