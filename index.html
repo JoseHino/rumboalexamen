@@ -2013,8 +2013,14 @@ function r1t(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }
 
 /* ===== RIPA: encuentros entre dos buques (quién se aparta y cómo), animados ===== */
 function barcoTop(col, vela, amura) { // barco visto desde arriba, proa hacia arriba (y negativa); vela: amura 'Br'/'Er' (lado por el que recibe el viento)
-  let g = `<path d="M0 -15C7 -7 7 6 5 14H-5C-7 6 -7 -7 0 -15Z" fill="${col}" stroke="#fff" stroke-width="1.2"/>`;
-  if (vela) { const x = amura === 'Br' ? 9 : -9; g += `<path d="M0 -4Q${x * .7} 4 ${x} 13" stroke="#fff" stroke-width="2.2" fill="none"/>`; }
+  const casco = 'M0 -16C7 -8 7.5 6 5.5 14H-5.5C-7.5 6 -7 -8 0 -16Z';
+  let g = `<path d="${casco}" fill="#0E2A44" opacity=".25" transform="translate(1.2 1.8)"/><path d="${casco}" fill="${col}" stroke="#fff" stroke-width="1.1"/>`;
+  g += `<path d="M0 -12.5C5 -6 5.6 5 4 11.6H-4C-5.6 5 -5 -6 0 -12.5Z" fill="#fff" opacity=".22"/>`; // cubierta
+  if (vela) {
+    const x = amura === 'Br' ? 9 : -9; // la botavara y la vela, a sotavento
+    g += `<rect x="-2.4" y="0" width="4.8" height="6" rx="1" fill="#fff" opacity=".85"/><circle cx="0" cy="-4" r="1.5" fill="#fff"/>`;
+    g += `<path d="M0 -4Q${x * .9} 3 ${x} 13" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M0 -4L${x} 13" stroke="#fff" stroke-width=".8" opacity=".6"/>`;
+  } else g += `<rect x="-3" y="-3" width="6" height="8" rx="1.4" fill="#fff" opacity=".9"/><path d="M-3 -3.4H3" stroke="#8FB0CC" stroke-width="1.4"/>`; // puente con su parabrisas
   return g;
 }
 const ENCUENTROS = {
@@ -2035,8 +2041,8 @@ VIZ.encuentro = {
   init: o => ({ k: o.k || 'cruce', sel: o.sel || null, n: 0 }),
   draw(st) {
     const E = ENCUENTROS[st.k];
-    let g = `<rect width="320" height="220" rx="12" fill="#D6EAF6"/>`;
-    if (E.viento) g += `<g transform="translate(286 34)"><path d="M0 -20V12M-7 4L0 14L7 4" stroke="#24435e" stroke-width="2.4" fill="none"/><text y="-24" text-anchor="middle" font-size="9" font-weight="700" fill="#24435e">VIENTO</text></g>`;
+    let g = `<defs><radialGradient id="en${st.k}" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#9FD0EE"/><stop offset="1" stop-color="#5FA2D2"/></radialGradient></defs><rect width="320" height="220" rx="12" fill="url(#en${st.k})"/>` + brillos(320, 0);
+    if (E.viento) g += `<g transform="translate(286 34)"><path d="M0 -20V12M-7 4L0 14L7 4" stroke="#fff" stroke-width="2.6" fill="none"/><text y="-24" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">VIENTO</text></g>`;
     if (E.sector) g += `<path d="M160 112L${160 - 150 * Math.cos(rad22)} ${112 + 150 * Math.sin(rad22)}A150 150 0 0 0 ${160 + 150 * Math.cos(rad22)} ${112 + 150 * Math.sin(rad22)}Z" fill="#FFF6D6" opacity=".9" stroke="#C9B77A"/><text x="245" y="150" text-anchor="middle" font-size="9" fill="#6b5a2e">sector de su luz</text><text x="245" y="161" text-anchor="middle" font-size="9" fill="#6b5a2e">de alcance (135°)</text>`;
     ['A', 'B'].forEach(k => {
       const b = E[k], col = b.col || '#0B4EA2', dur = b.dur || 6;
@@ -4039,7 +4045,7 @@ function barcoCenit(L, B, col, det) { // centrado en 0,0, proa hacia +x
   return g;
 }
 const MUELLE = (w) => `<rect width="${w || 360}" height="46" fill="#C9CDD1"/><path d="M0 46H${w || 360}" stroke="#7D858E" stroke-width="3"/>${[40, 110, 180, 250, 320].map(x => `<circle cx="${x}" cy="40" r="4.5" fill="#3E4852"/>`).join('')}<text x="8" y="16" font-size="9" font-weight="700" fill="#4F5862">MUELLE</text>`;
-const AGUA = (h) => `<rect width="360" height="${h || 220}" fill="#8EC3E6"/>`;
+const AGUA = (h) => `<defs><linearGradient id="agm${h || 220}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CC4E8"/><stop offset="1" stop-color="#4E95C9"/></linearGradient></defs><rect width="360" height="${h || 220}" fill="url(#agm${h || 220})"/>` + brillos(360, 0);
 const rotP = (p, a, c) => { const r = vzRad(a), x = p[0] - c[0], y = p[1] - c[1]; return [c[0] + x * Math.cos(r) - y * Math.sin(r), c[1] + x * Math.sin(r) + y * Math.cos(r)]; };
 // las amarras
 const AMARRAS = {
@@ -4110,12 +4116,13 @@ VIZ.efectohelice = {
 };
 // secuencias de maniobra con posiciones clave [x, y, rumbo]
 function secuencia(st, P, fondo, extra) {
-  const a = P[st.prev] || P[0], b = P[st.i];
-  const anim = `<animateTransform attributeName="transform" type="translate" from="${a.p[0]} ${a.p[1]}" to="${b.p[0]} ${b.p[1]}" dur="1.6s" fill="freeze"/>`;
-  const rot = `<animateTransform attributeName="transform" type="rotate" from="${a.p[2]}" to="${b.p[2]}" dur="1.6s" fill="freeze"/>`;
-  let g = fondo;
-  P.slice(0, st.i).forEach(k => { g += `<g transform="translate(${k.p[0]} ${k.p[1]}) rotate(${k.p[2]})" opacity=".25">${barcoCenit(k.L || 120, k.B || 34, '#fff', false)}</g>`; });
-  g += `<g transform="translate(${b.p[0]} ${b.p[1]})">${anim}<g transform="rotate(${b.p[2]})">${rot}${barcoCenit(b.L || 120, b.B || 34)}</g></g>`;
+  // el barco se mueve con transiciones CSS (las animaciones SMIL no vuelven a empezar al redibujar);
+  // las posiciones anteriores van en su propio grupo, así el barco sigue siendo el mismo elemento y se desliza de una a otra
+  const b = P[st.i];
+  let g = fondo, ghosts = '';
+  P.slice(0, st.i).forEach(k => { ghosts += `<g transform="translate(${k.p[0]} ${k.p[1]}) rotate(${k.p[2]})" opacity=".25">${barcoCenit(k.L || 120, k.B || 34, '#fff', false)}</g>`; });
+  g += `<g>${ghosts}</g>`;
+  g += `<g style="transform:translate(${b.p[0]}px,${b.p[1]}px);transition:transform 1.6s ease-in-out"><g style="transform:rotate(${b.p[2]}deg);transition:transform 1.6s ease-in-out">${barcoCenit(b.L || 120, b.B || 34)}</g></g>`;
   if (extra) g += extra(st.i);
   return g;
 }
@@ -4187,7 +4194,7 @@ VISTAS.abarloarse = { n: 'Abarloarse', vb: [360, 220], art: abarloArte, parts: {
 VIZ.firme = {
   init: () => ({}),
   draw() {
-    let g = `<rect width="360" height="190" fill="#C9CDD1"/><rect y="120" width="360" height="70" fill="#8EC3E6"/><path d="M0 120H360" stroke="#7D858E" stroke-width="3"/><line x1="180" y1="0" x2="180" y2="190" stroke="#fff" stroke-width="2"/>`;
+    let g = `<rect width="360" height="190" fill="#C9CDD1"/><rect y="120" width="360" height="70" fill="#5FA2D2"/><path d="M0 120H360" stroke="#7D858E" stroke-width="3"/><line x1="180" y1="0" x2="180" y2="190" stroke="#fff" stroke-width="2"/>`;
     [[90, 'Encapillar', 'la gaza en el noray'], [270, 'Por seno', 'y el chicote de vuelta a bordo']].forEach(([x, t, s], i) => {
       g += `<g transform="translate(${x} 80)"><ellipse cx="0" cy="8" rx="14" ry="5" fill="#2C3540"/><rect x="-10" y="-14" width="20" height="22" rx="4" fill="#3E4852"/><ellipse cx="0" cy="-14" rx="12" ry="4" fill="#56606B"/></g>`;
       g += i === 0 ? cabo(`M${x - 14} 76C${x - 18} 60 ${x + 18} 60 ${x + 14} 76M${x} 78L${x - 20} 182`, '#F1E6C8', 3.4) : cabo(`M${x - 18} 182L${x - 10} 82C${x - 20} 60 ${x + 20} 60 ${x + 10} 82L${x + 18} 182`, '#F1E6C8', 3.4);
@@ -4536,7 +4543,9 @@ VIZ.doslineas = {
 };
 
 /* --- figuras del temario IX: riesgo de abordaje, canales, DST, maniobras para evitar y vocabulario --- */
-function barquito(col, s) { return `<path d="M0 -12C6 -5 6 6 4.5 12H-4.5C-6 6 -6 -5 0 -12Z" fill="${col}" stroke="#fff" stroke-width="1.2" transform="scale(${s || 1})"/>`; }
+function barquito(col, s) { return `<g transform="scale(${(s || 1) * .8})">${barcoTop(col)}</g>`; } // el mismo barco con volumen de los encuentros
+// mar con degradado y brillos, en lugar del azul plano
+const marPlano = (w, h, id) => `<defs><radialGradient id="mp${id}" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#9FD0EE"/><stop offset="1" stop-color="#5FA2D2"/></radialGradient></defs><rect width="${w}" height="${h}" fill="url(#mp${id})"/>` + brillos(w, 0);
 // riesgo de abordaje: la demora que no cambia
 VIZ.riesgo = {
   init: () => ({ k: 'fija', n: 0 }),
@@ -4544,7 +4553,7 @@ VIZ.riesgo = {
     // tú vas al norte; el otro viene del este. Con demora fija, los dos llegan al mismo punto a la vez.
     const fija = st.k === 'fija', T = 4, pasos = [0, 1, 2, 3];
     const A = t => [180, 200 - t * 40], B = t => fija ? [340 - t * 40, 40] : [300 - t * 40, 40];
-    let g = `<rect width="360" height="220" fill="#8EC3E6"/>`;
+    let g = `${marPlano(360, 220, ++vzId)}`;
     pasos.forEach(t => { const a = A(t), b = B(t); g += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${fija ? '#C8102E' : '#1B7A45'}" stroke-width="1.4" stroke-dasharray="5 3" opacity="${.35 + t * .2}"/><circle cx="${a[0]}" cy="${a[1]}" r="3" fill="#0B4EA2"/><circle cx="${b[0]}" cy="${b[1]}" r="3" fill="#C2410C"/><text x="${a[0] - 8}" y="${a[1] + 4}" font-size="8" text-anchor="end" fill="#14324d">${t + 1}</text>`; });
     const mov = (f, col, rot) => `<g><g transform="rotate(${rot})">${barquito(col, 1.2)}</g><animateMotion dur="${T}s" fill="freeze" path="M${f(0)[0]} ${f(0)[1]}L${f(4)[0]} ${f(4)[1]}"/></g>`;
     g += mov(A, '#0B4EA2', 0) + mov(B, '#C2410C', -90);
@@ -4561,7 +4570,7 @@ VIZ.franca = {
   draw(st) {
     const fr = st.k === 'franca';
     const p = fr ? 'M120 210L120 130C120 106 150 96 190 92L330 82' : 'M120 210L120 160L126 140L132 120L138 100L144 80L150 60L156 10';
-    let g = `<rect width="360" height="220" fill="#8EC3E6"/><path d="${p}" stroke="${fr ? '#1B7A45' : '#C8102E'}" stroke-width="2" stroke-dasharray="5 4" fill="none"/>`;
+    let g = `${marPlano(360, 220, ++vzId)}<path d="${p}" stroke="${fr ? '#1B7A45' : '#C8102E'}" stroke-width="2" stroke-dasharray="5 4" fill="none"/>`;
     g += `<g><g transform="rotate(90)">${barquito('#0B4EA2', 1.3)}</g><animateMotion dur="5s" fill="freeze" rotate="auto" path="${p}"/></g>`;
     g += `<g><g transform="rotate(-90)">${barquito('#C2410C', 1.3)}</g><animateMotion dur="5s" fill="freeze" path="M330 40L10 40"/></g>`;
     return `<svg viewBox="0 0 360 220" class="vz-scene" role="img" aria-label="Maniobra para evitar el abordaje" data-n="${st.n}">${g}</svg>
@@ -4574,7 +4583,7 @@ VIZ.franca = {
 VIZ.canal = {
   init: () => ({}),
   draw() {
-    let g = `<rect width="360" height="220" fill="#E3CF9E"/><path d="M110 0H250V220H110Z" fill="#5D9FD0"/><path d="M180 0V220" stroke="#fff" stroke-dasharray="8 8" opacity=".5"/>`;
+    let g = `<rect width="360" height="220" fill="#E3CF9E"/><path d="M110 0H250V220H110Z" fill="#4C93C9"/>${brillos(360, 0).replace(/M(\d+) /g, (m, x) => 'M' + (110 + (+x % 130)) + ' ')}<path d="M180 0V220" stroke="#fff" stroke-dasharray="8 8" opacity=".5"/>`;
     for (let y = 20; y < 220; y += 50) g += balizaSvg(BALIZAS.babor, true, 116, y + 12, .16, null, 'cb' + y) + balizaSvg(BALIZAS.estribor, true, 244, y + 12, .16, null, 'ce' + y);
     g += `<g><g transform="rotate(0)">${barquito('#0B4EA2', 1.4)}</g><animateMotion dur="6s" repeatCount="indefinite" path="M226 230V-10"/></g>`;
     g += `<g><g transform="rotate(180)">${barquito('#C2410C', 1.4)}</g><animateMotion dur="6s" repeatCount="indefinite" path="M134 -10V230"/></g>`;
@@ -4633,7 +4642,7 @@ VIZ.cabovoc = {
   draw(st) {
     const C = CABO_VOC[st.k], id = 'cv' + (++vzId);
     const seno = { tenso: 4, tirante: 0, templado: 10, flojo: 40, suelto: 0 }[C[2]];
-    let g = `<defs>${mk(id, '#FF7A00')}</defs><rect width="360" height="200" fill="#8EC3E6"/><rect x="290" y="0" width="70" height="200" fill="#C9CDD1"/><path d="M290 0V200" stroke="#7D858E" stroke-width="3"/><circle cx="314" cy="90" r="9" fill="#3E4852"/>`;
+    let g = `<defs>${mk(id, '#FF7A00')}</defs>${marPlano(360, 200, ++vzId)}<rect x="290" y="0" width="70" height="200" fill="#C9CDD1"/><path d="M290 0V200" stroke="#7D858E" stroke-width="3"/><circle cx="314" cy="90" r="9" fill="#3E4852"/>`;
     g += `<g transform="translate(150 100) rotate(-90)">${barcoCenit(220, 60)}</g>`;
     g += `<path d="M144 90H164" stroke="${BC.linea}" stroke-width="4" stroke-linecap="round"/>`;
     if (st.k === 'virar') g += `<circle cx="150" cy="60" r="9" fill="#9AA5B1" stroke="${BC.linea}"><animateTransform attributeName="transform" type="rotate" from="0 150 60" to="-360 150 60" dur="2s" repeatCount="indefinite"/></circle><path d="M141 60h18" stroke="${BC.linea}" stroke-width="2"/>`;
