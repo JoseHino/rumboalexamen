@@ -566,7 +566,10 @@ label.small{display:grid;gap:4px;color:var(--ink-2)}
 .amigo-cod .ref{font-size:20px;margin-right:auto}
 
 /* ===== Ordenador ancho: aprovechar la pantalla ===== */
-.auth-pros{display:none}
+.auth-pros{list-style:none;margin:14px auto 0;padding:0;max-width:440px;text-align:left}
+.auth-pros li{position:relative;padding:4px 0 4px 22px;font-size:14px;color:var(--ink-2)}
+.auth-pros li::before{content:'';position:absolute;left:4px;top:11px;width:8px;height:8px;border-radius:50%;border:2px solid var(--magenta)}
+.auth-shot{display:none}
 @media (min-width:1000px){
 .auth{max-width:1040px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,500px);grid-template-rows:auto auto auto;column-gap:80px;align-items:center;align-content:center;min-height:100vh;min-height:100dvh;padding:48px 0}
 .auth-head{grid-column:1;grid-row:1 / span 3;align-self:center;text-align:left;margin:0}
@@ -576,6 +579,7 @@ label.small{display:grid;gap:4px;color:var(--ink-2)}
 .auth-pros{display:block;list-style:none;margin:28px 0 0;padding:0}
 .auth-pros li{position:relative;padding:12px 0 12px 30px;border-top:1px solid var(--rule);font-size:16px;color:var(--ink)}
 .auth-pros li:last-child{border-bottom:1px solid var(--rule)}
+.auth-shot{display:block;margin:24px 0 0;width:280px;height:auto;border-radius:16px;border:1px solid var(--rule);box-shadow:0 18px 40px -24px rgba(0,0,0,.45)}
 .auth-pros li::before{content:'';position:absolute;left:4px;top:19px;width:10px;height:10px;border-radius:50%;border:2px solid var(--magenta)}
 .auth>.panel{grid-column:2;grid-row:1;padding:24px}
 .auth-legal{grid-column:2;grid-row:3;margin:6px 0 0}
@@ -967,6 +971,17 @@ html,body{touch-action:manipulation}
 mark.vz-marca{background:#FFD54A;color:inherit;border-radius:4px;padding:0 2px;box-shadow:0 0 0 2px #FFD54A;animation:vzMarca 1.2s ease-out}
 @keyframes vzMarca{0%{background:#FF9F1C;box-shadow:0 0 0 6px rgba(255,159,28,.45)}100%{background:#FFD54A;box-shadow:0 0 0 2px #FFD54A}}
 .vz-lee-rot:empty{display:none}
+.modal.cmodal{place-items:start center;overflow:auto;padding:10px}
+.modal.cmodal>div{max-width:920px;padding:12px}
+.cmhead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;margin:0 0 8px}
+.cmhead h3{margin:0}
+.cmodal .cmapbox{height:min(62vh,620px)}
+.cpreg{margin:10px 0 0}.cpreg:empty{display:none}.cpreg-n{margin:10px 0 0}
+/* móvil estrecho: que el título de la cabecera quepa junto al curso, la lupa y la nota */
+@media (max-width:440px){.top h1{font-size:16px;letter-spacing:-.015em}.top .chip{padding:5px 8px}}
+.curso .cifras{display:block;margin-top:2px;font-weight:600;color:var(--magenta)}
+.porque{margin:8px 0 0;line-height:1.45}
+.cmhead .chip{white-space:nowrap;flex:none}.cmodal .cpaso:empty{display:none}
 
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
@@ -979,7 +994,7 @@ mark.vz-marca{background:#FFD54A;color:inherit;border-radius:4px;padding:0 2px;b
 </div>
 <script src="vendor/supabase.min.js"></script>
 <script src="vendor/sentry.min.js"></script>
-<script>window.PPER_WEB = true; window.PPER_SUPA = {"url":"https://fcmestnnsmfkatrjfayf.supabase.co","key":"sb_publishable_57SfQ-bNfLtWiIDth2vr-w_ZDZl-uuV"}; window.CURSOS_WEB = [{"id":"pnb","siglas":"PNB","nombre":"Patrón para Navegación Básica","desc":"Motor y vela hasta 8 m, a 5 millas de un puerto.","estado":"activo","siguiente":"per"},{"id":"per","siglas":"PER","nombre":"Patrón de Embarcaciones de Recreo","desc":"Hasta 15 m y 12 millas de la costa.","estado":"activo","siguiente":"py"},{"id":"py","siglas":"PY","nombre":"Patrón de Yate","desc":"Hasta 24 m y 150 millas de la costa.","estado":"activo","siguiente":"cy"},{"id":"cy","siglas":"CY","nombre":"Capitán de Yate","desc":"Hasta 24 m y sin límite de distancia.","estado":"activo","siguiente":"pper"},{"id":"pper","siglas":"PPER","nombre":"Patrón Profesional de Embarcaciones de Recreo","desc":"Para trabajar como patrón de recreo. Requiere Capitán de Yate.","estado":"activo","nacional":true}];</script>
+<script>window.PPER_WEB = true; window.PPER_SUPA = {"url":"https://fcmestnnsmfkatrjfayf.supabase.co","key":"sb_publishable_57SfQ-bNfLtWiIDth2vr-w_ZDZl-uuV"}; window.CURSOS_WEB = [{"id":"pnb","siglas":"PNB","nombre":"Patrón para Navegación Básica","desc":"Motor y vela hasta 8 m, a 5 millas de un puerto.","estado":"activo","siguiente":"per","nOf":4490,"nEx":270},{"id":"per","siglas":"PER","nombre":"Patrón de Embarcaciones de Recreo","desc":"Hasta 15 m y 12 millas de la costa.","estado":"activo","siguiente":"py","nOf":10990,"nEx":525},{"id":"py","siglas":"PY","nombre":"Patrón de Yate","desc":"Hasta 24 m y 150 millas de la costa.","estado":"activo","siguiente":"cy","nOf":5378,"nEx":258},{"id":"cy","siglas":"CY","nombre":"Capitán de Yate","desc":"Hasta 24 m y sin límite de distancia.","estado":"activo","siguiente":"pper","nOf":4782,"nEx":220},{"id":"pper","siglas":"PPER","nombre":"Patrón Profesional de Embarcaciones de Recreo","desc":"Para trabajar como patrón de recreo. Requiere Capitán de Yate.","estado":"activo","nacional":true,"nOf":445,"nEx":15}];</script>
 <script type="text/plain" id="pper-app">
 "use strict";
 /* ===== Avisos de errores con Sentry (solo web publicada, región UE) =====
@@ -1141,6 +1156,9 @@ const QCC = {};
 (DATA.replicas || []).forEach(r => r.ccaa && r.ids.forEach(id => { const S0 = (QCC[id] = QCC[id] || new Set()); S0.add(r.ccaa); const sd = sedeDe(r); S0.add(r.ccaa + '|' + (sd || '*')); }));
 const CCAAS = [...new Set((DATA.replicas || []).map(r => r.ccaa).filter(Boolean))];
 const miCcaa = () => (P && P.ccaa && CCAAS.includes(P.ccaa) ? P.ccaa : null); // con exámenes publicados en este curso
+// comunidades que publican exámenes de este curso: en la prueba gratis, las del curso completo
+const CCAAS_PUBLICAN = (DATA.curso && DATA.curso.ccaasTodas) || CCAAS;
+const publicaMiCcaa = () => !!(P && P.ccaa && CCAAS_PUBLICAN.includes(P.ccaa));
 const tieneCcaa = () => !!(P && P.ccaa); // ya ha dicho dónde se examina (es obligatorio en los cursos por comunidades)
 // sin convocatoria publicada de su comunidad: no se dan fechas aproximadas, se le manda a la web oficial
 const sinFecha = () => !!EXAM.approx;
@@ -5387,7 +5405,7 @@ ${nt ? `<button class="ini-seguir" data-act="continue"><span class="ic">${ICONS.
 <section class="ini-card" id="nota">
   <h2>Tu progreso</h2>
   <div class="logbook">
-    <div><span class="k">Nota estimada</span><div class="v">≈ ${ne.v} <small>/ ${EXAM.questions}</small></div><div class="bar nota"><i style="width:${w(ne.x, EXAM.questions)}%"></i><b style="left:${pct(EXAM.pass, EXAM.questions)}%" title="Aprobado"></b></div></div>
+    <div><span class="k">Nota estimada</span><div class="v">${ne.resp < NOTA_MIN ? '—' : `≈ ${ne.v}`} <small>/ ${EXAM.questions}</small></div><div class="bar nota"><i style="width:${w(ne.x, EXAM.questions)}%"></i><b style="left:${pct(EXAM.pass, EXAM.questions)}%" title="Aprobado"></b></div></div>
     <div><span class="k">Temas</span><div class="v">${passed} <small>/ ${NT()}</small></div><div class="bar"><i style="width:${w(passed, NT())}%"></i></div></div>
     <div><span class="k">Racha</span><div class="v">${st} <small>${st === 1 ? 'día' : 'días'}</small></div><div class="bar"><i style="width:${w(st, 7)}%"></i></div></div>
   </div>
@@ -5408,7 +5426,7 @@ ${nt ? `<button class="ini-seguir" data-act="continue"><span class="ic">${ICONS.
   <h2>Enlaces de interés</h2>
   <div class="olinks">${enlaces.map(([u, n, x]) => `<a class="olink" href="${u}" target="_blank" rel="noopener noreferrer"><b>${esc(n)}</b><span class="small muted">${x}</span><span class="chev" aria-hidden="true">↗</span></a>`).join('')}</div>
 </section>
-<p class="foot">${(CURSO.pie || '').replace('{n}', DATA.replicas.length)} App de estudio no oficial: ante cualquier duda manda el BOE.</p>`;
+<p class="foot">${(CURSO.pie || '').replace('{n} exámenes', DATA.replicas.length === 1 ? '1 examen' : '{n} exámenes').replace('{n}', DATA.replicas.length)} App de estudio no oficial: ante cualquier duda manda el BOE.</p>`;
   },
 };
 // fecha del examen (o, sin convocatoria publicada, a quién preguntar) y plazo de matrícula
@@ -5931,9 +5949,9 @@ function learnQuiz() {
   return `
 <div class="prog"><span>${S.i + 1}/${S.items.length}</span><div class="bar"><i style="width:${pct(S.i + (done ? 1 : 0), S.items.length)}%"></i></div><span>${S.ok} ✓</span></div>
 <div class="qmeta">${qTag(it.q)}<span class="tag off">Tema ${it.q.t}</span></div>
-${avisoHtml(it.q)}<p class="q">${esc(it.q.q)}</p>${figHtml(it.q)}
+${avisoHtml(it.q)}<p class="q">${esc(it.q.q)}</p>${figHtml(it.q)}${typeof cartaBtn === 'function' ? cartaBtn(it.q) : ''}
 ${it.order.map((_, j) => optBtn(it, j, 'qAns', done)).join('')}
-${done ? `<div class="fb ${ok ? '' : 'bad'}" id="fb" aria-live="polite"><span class="h">${ok ? 'Correcto' : `Incorrecto · la buena es la ${'ABCD'[it.ans]}`}</span>${it.q.e || ''}${qTools(it.q)}</div>
+${done ? `<div class="fb ${ok ? '' : 'bad'}" id="fb" aria-live="polite"><span class="h">${ok ? 'Correcto' : `Incorrecto · la buena es la ${'ABCD'[it.ans]}`}</span>${explicaHtml(it.q)}${qTools(it.q)}</div>
 <button class="btn wide" style="margin-top:12px" data-act="qNext">${S.i >= S.items.length - 1 ? 'Ver resultado' : 'Siguiente'}</button>` : ''}`;
 }
 function learnKey(e) {
@@ -5968,7 +5986,7 @@ function quizReview(items) {
   if (!bad.length) return '';
   return `<div class="label">Repasa tus fallos</div>` + bad.map(it => `<div class="panel"><div class="qmeta" style="margin-top:0">${qTag(it.q)}</div>${avisoHtml(it.q)}<p class="q" style="font-size:15.5px">${esc(it.q.q)}</p>${figHtml(it.q)}
 <p class="small" style="margin:0 0 6px">${it.pick != null ? `<span style="color:var(--bad)">Tu respuesta: ${esc(it.q.o[it.order[it.pick]])}</span><br>` : '<span class="muted">Sin responder</span><br>'}<span style="color:var(--ok)"><b>Correcta: ${esc(it.q.o[it.q.a])}</b></span></p>
-<div class="small muted">${it.q.e || ''}</div>${qTools(it.q)}</div>`).join('');
+<div class="small muted">${explicaHtml(it.q)}</div>${qTools(it.q)}</div>`).join('');
 }
 
 /* --- Examen del tema --- */
@@ -6129,9 +6147,9 @@ function simQuestion() {
   const good = shown && acierta(it);
   return `
 <div class="prog"><span>${S.i + 1}/${n}</span><div class="bar"><i style="width:${pct(answered, n)}%"></i></div><span>${answered} resp.</span></div>
-${avisoHtml(it.q)}<p class="q" style="margin-top:14px">${esc(it.q.q)}</p>${figHtml(it.q)}
+${avisoHtml(it.q)}<p class="q" style="margin-top:14px">${esc(it.q.q)}</p>${figHtml(it.q)}${typeof cartaBtn === 'function' ? cartaBtn(it.q) : ''}
 ${it.order.map((_, j) => optBtn(it, j, 'simPick', shown)).join('')}
-${shown ? `<div class="fb ${good ? '' : 'bad'}" id="fb" aria-live="polite"><span class="h">${good ? 'Correcto' : `Incorrecto · la buena es la ${'ABCD'[it.ans]}`}</span>${it.q.e || ''}</div>` : ''}
+${shown ? `<div class="fb ${good ? '' : 'bad'}" id="fb" aria-live="polite"><span class="h">${good ? 'Correcto' : `Incorrecto · la buena es la ${'ABCD'[it.ans]}`}</span>${explicaHtml(it.q)}</div>` : ''}
 <div class="btnrow"><button class="btn ghost" data-act="simPrev" ${S.i === 0 ? 'disabled' : ''}>Anterior</button><button class="btn" data-act="simNext" ${S.i === n - 1 ? 'disabled' : ''}>Siguiente</button></div>
 <div class="label">Hoja de respuestas</div>
 <div class="qgrid">${S.items.map((x, k) => `<button class="${x.pick == null ? '' : !S.inst ? 'ans' : acierta(x) ? 'ok' : 'bad'} ${k === S.i ? 'cur' : ''}${avCls(x.q)}" data-act="simJump" data-k="${k}" aria-label="Pregunta ${k + 1}${x.pick != null ? ', respondida' : ''}">${k + 1}</button>`).join('')}</div>
@@ -6215,7 +6233,7 @@ ${(r.lim || []).length ? `<div class="panel"><ul class="list">${r.lim.map(l => `
 <div class="qgrid">${S.items.map((x, k) => `<button class="${x.pick == null ? 'blank' : acierta(x) ? 'ok' : 'bad'} ${k === S.ri ? 'cur' : ''}${avCls(x.q)}" data-act="simSee" data-k="${k}" aria-label="Pregunta ${k + 1}">${k + 1}</button>`).join('')}</div>
 <div class="panel"><div class="qmeta" style="margin-top:0"><span class="tag off">Pregunta ${S.ri + 1}</span>${qTag(it.q)}<span class="tag off">Tema ${it.q.t}</span>${it.pick == null ? '<span class="tag warn">En blanco</span>' : ''}</div>
 ${avisoHtml(it.q)}<p class="q">${esc(it.q.q)}</p>${figHtml(it.q)}${it.order.map((_, j) => optBtn(it, j, 'noop', true)).join('')}
-<div class="small muted">${it.q.e || ''}</div>${qTools(it.q)}</div>
+<div class="small muted">${explicaHtml(it.q)}</div>${qTools(it.q)}</div>
 <div class="label">Por temas</div>
 <div class="panel"><ul class="list">${topics.map(t => `<li><span class="fl">${topicFlag(t)}</span><span class="grow small">${t}. ${esc(TOPIC[t].title)}</span><span class="mono">${r.byT[t][0]}/${r.byT[t][1]}</span></li>`).join('')}</ul></div>
 <div class="stack" style="margin-top:16px"><button class="btn wide" data-act="retry">${p.c ? 'Repetir este examen' : 'Otro simulacro'}</button><button class="btn ghost wide" data-act="tab" data-v="simMenu">Volver</button></div>`;
@@ -6254,7 +6272,7 @@ function testsFallos() {
 function testsTemas() {
   const rt = P.rt || {};
   return `
-<p class="small muted" style="margin:0 0 8px">${miCcaa() ? `Preguntas oficiales de <b>${esc(ccaaNombre(miCcaa()))}</b>, donde te examinas. ` : tieneCcaa() && CCAAS.length ? `${esc(ccaaNombre(P.ccaa))} no publica sus exámenes: practicas con los de las demás comunidades. ` : ''}Elige un tema y haz un test con sus preguntas oficiales. Se quitan las de normas derogadas o que ya no están en el temario. En cada tanda salen primero las que no has visto o más fallas.</p>
+<p class="small muted" style="margin:0 0 8px">${miCcaa() ? `Preguntas oficiales de <b>${esc(ccaaNombre(miCcaa()))}</b>, donde te examinas. ` : publicaMiCcaa() ? `En la prueba gratis practicas con un examen oficial; con el curso completo tienes también los de <b>${esc(ccaaNombre(P.ccaa))}</b>. ` : tieneCcaa() && CCAAS.length ? `${esc(ccaaNombre(P.ccaa))} no publica sus exámenes: practicas con los de las demás comunidades. ` : ''}Elige un tema y haz un test con sus preguntas oficiales. Se quitan las de normas derogadas o que ya no están en el temario. En cada tanda salen primero las que no has visto o más fallas.</p>
 ${TOPICS.map(t => {
   const n = vigentesDe(t.id).length;
   const b = rt[t.id];
@@ -7607,6 +7625,35 @@ async function libreTap(g) {
 }
 ACT.cLibreBorra = () => { if (CT) CT.limpiar(); S.libre = []; const b = document.getElementById('cpaso'); if (b) b.innerHTML = ''; };
 
+/* --- la carta a mano en las preguntas de carta de los exámenes y los tests (sin salir de la pregunta) --- */
+const esPregCarta = q => !!(CARTA && q && CARTA.tema === q.t);
+const esPregMarea = q => /marea|pleamar|bajamar|sonda en el momento/i.test((q && q.q) || '');
+function cartaBtn(q) {
+  if (!esPregCarta(q)) return '';
+  const marea = esPregMarea(q);
+  return `<div class="cbtns cpreg">${marea ? '' : `<button class="chip on" data-act="cartaModal" data-id="${esc(q.id)}">Abrir la carta para resolverla</button>`}</div>${marea ? '<p class="small muted cpreg-n">Para esta pregunta el examen te da la hoja del <b>anuario de mareas</b> de ese puerto y día. Aquí no la tenemos: aprende el método en <b>Ejercicios de carta → Mareas</b>.</p>' : ''}`;
+}
+ACT.cartaModal = d => {
+  if (!CARTA) return;
+  cartaDestroy();
+  S.cartaTr = S.cartaTr || {};
+  S.trazos = S.cartaTr[d.id] = S.cartaTr[d.id] || [];
+  S.libre = [];
+  const m = document.createElement('div');
+  m.className = 'modal cmodal';
+  m.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="cmt"><div class="cmhead"><div><h3 id="cmt">Carta del Estrecho</h3><span class="small muted">Carta de estudio: no sirve para navegar. Tus trazos se guardan mientras haces el examen.</span></div><button class="chip on" data-cm="x">Volver a la pregunta</button></div>
+${herrBar()}<div id="clee" class="clee" aria-live="polite"></div><div id="cmapM" class="cmapbox"></div>
+<div class="cbtns"><button class="chip" data-act="cZoom" data-f="0.7">Acercar</button><button class="chip" data-act="cZoom" data-f="1.4">Alejar</button><button class="chip" data-act="cLibreBorra">Borrar la medida</button></div>
+<div id="cpaso" class="cpaso" aria-live="polite"></div></div>`;
+  const cerrar = () => { cartaDestroy(); m.remove(); document.removeEventListener('keydown', tecla); };
+  const tecla = e => { if (e.key === 'Escape') cerrar(); };
+  m.addEventListener('click', e => { if (e.target.closest('[data-cm]')) cerrar(); });
+  document.addEventListener('keydown', tecla);
+  document.body.appendChild(m);
+  cartaViva(m.querySelector('#cmapM'), { onTap: libreTap });
+  m.querySelector('[data-cm]').focus();
+};
+
 /* ===== Claves: lo que siempre cae, sacado de los exámenes oficiales ===== */
 const CLAVE = Object.fromEntries((DATA.claves || []).map(c => [c.t, c]));
 const CONV_ORDER = Object.fromEntries(DATA.replicas.map((r, i) => [r.conv, i])); // 0 = más reciente
@@ -7853,8 +7900,10 @@ function debiles(k) {
     .filter(x => vigentesDe(x.t).length)
     .sort((a, b) => b.loss - a.loss).slice(0, k);
 }
-function chipTxt() { return `Nota ≈ ${notaEstimada().v}/${EXAM.questions}`; }
+const NOTA_MIN = 10; // respuestas antes de enseñar una cifra: sin ellas sería un número inventado
+function chipTxt() { const ne = notaEstimada(); return ne.resp < NOTA_MIN ? 'Nota: —' : `Nota ≈ ${ne.v}/${EXAM.questions}`; }
 function notaTexto(ne) {
+  if (ne.resp < NOTA_MIN) return `Responde ${plural(NOTA_MIN - ne.resp, 'pregunta más', 'preguntas más')} de test para ver tu nota estimada.`;
   if (ne.resp < 25) return 'Estimación provisional: se afina a medida que respondes preguntas.';
   if (ne.v >= EXAM.pass) return `Estimación de aciertos: superas el total de ${EXAM.pass} con ${plural(ne.v - EXAM.pass, 'acierto', 'aciertos')} de margen${EXAM.blocks || EXAM.modulos ? ', pero el examen tiene además mínimos por bloque: compruébalos en un simulacro completo' : ''}.`;
   return `Te faltan unos ${plural(EXAM.pass - ne.v, 'acierto', 'aciertos')} para el ${EXAM.pass}.`;
@@ -8049,6 +8098,46 @@ function fichaDe(q) {
   });
   return (fichaCache[q.id] = bi);
 }
+/* --- por qué: si la pregunta oficial no trae explicación, la frase de las fichas que justifica la respuesta buena.
+   Se busca primero en su tema y, con más exigencia, en los demás. No se intenta con las de cálculo ni las de carta. --- */
+const PQ_UNID = new Set('como maximo minimo metros metro millas milla nudos nudo grados grado horas hora minutos minuto segundos segundo veces mayor menor todas todos'.split(' '));
+const PQ_STOP = new Set('sobre entre desde hasta donde cuando cuales cuantos cuantas todos todas otros otras puede pueden debe deben segun tiene tienen siempre nunca mismo misma deber mediante cualquier ninguna ninguno ademas tambien correcta correcto respuesta respuestas anteriores anterior opcion opciones verdadera verdadero falsa falso afirmacion siguiente siguientes buque buques barco barcos embarcacion embarcaciones navegando estara seran sera podra deberan debera esta estos estas aquel aquella forma parte nuestra nuestro dicha dicho cuyo cuya'.split(' '));
+const pqRaiz = w => (w.length > 6 ? w.slice(0, -2) : w);
+const pqSig = s => { const p = plainTxt(s); return [...new Set(normTxt(p).split(/[^a-z0-9ñ]+/).filter(w => (w.length >= 4 || /\d/.test(w)) && !PQ_STOP.has(w)).map(pqRaiz).concat((p.match(/\b[A-Z]{2,5}\b/g) || []).map(normTxt)))]; };
+const pqFrases = {};
+function pqFrasesDe(t) {
+  if (pqFrases[t]) return pqFrases[t];
+  const out = [];
+  (TOPIC[t] ? TOPIC[t].cards : []).forEach((c, ci) => plainTxt(c.b + ' ' + (c.tip || '')).replace(/([.;])\s+(?=[A-ZÁÉÍÓÚÑ¿¡«(0-9])/g, '$1\n').split('\n').forEach(fr => { fr = fr.replace(/\s+/g, ' ').trim(); if (fr.length >= 25) out.push({ t, ci, tit: plainTxt(c.t).trim(), fr, n: normTxt(fr) }); }));
+  return (pqFrases[t] = out);
+}
+const pqCache = {};
+function porQue(q) {
+  if (!q || q.e) return null;
+  if (pqCache[q.id] !== undefined) return pqCache[q.id];
+  const ans = plainTxt(q.o[q.a]);
+  let r = null;
+  const calc = (ans.match(/\d/g) || []).length * 3 > (ans.match(/[a-záéíóúñ]/gi) || []).length || (DATA.carta && DATA.carta.tema === q.t);
+  const A = pqSig(q.o[q.a]), Q = pqSig(q.q);
+  if (!calc && A.some(w => w.length >= 3 && !/\d/.test(w) && !PQ_UNID.has(w))) {
+    const otras = new Set(q.o.filter((_, i) => i !== q.a).flatMap(pqSig));
+    const clave = A.filter(w => !otras.has(w) && !PQ_UNID.has(w));
+    const busca = (ts, ex) => { let best = null; ts.forEach(t => pqFrasesDe(t).forEach(f => {
+      const hA = A.filter(w => f.n.includes(w)).length, hK = clave.filter(w => f.n.includes(w)).length, hQ = Q.filter(w => f.n.includes(w)).length;
+      const ok = (clave.length ? hK >= Math.min(2 + ex, clave.length) : hA >= Math.min(2 + ex, A.length)) && hA + hQ >= 3 + ex;
+      const sc = hK * 3 + hA * 2 + hQ;
+      if (ok && (!best || sc > best.sc)) best = Object.assign({ sc }, f);
+    })); return best; };
+    r = busca([q.t], 0) || busca(TOPICS.map(t => t.id).filter(t => t !== q.t), 1);
+  }
+  return (pqCache[q.id] = r);
+}
+function explicaHtml(q) {
+  if (!q) return '';
+  if (q.e) return q.e;
+  const r = porQue(q);
+  return r ? `<p class="porque"><span class="small muted">Por qué · ficha «${esc(r.tit)}»${r.t !== q.t ? ` (tema ${r.t})` : ''}</span><br>${esc(r.fr)}</p>` : '';
+}
 function qTools(q) {
   if (!q) return '';
   const m = enRepaso(q.id);
@@ -8117,9 +8206,10 @@ function trozo(p, n, nq) {
   const a = Math.max(0, i - 60), b = Math.min(p.length, i + nq.length + 100);
   return (a ? '…' : '') + marca(p.slice(a, b), nq) + (b < p.length ? '…' : '');
 }
+const BUSCA_EJ = { pnb: ['chaleco', 'zona 4', 'cardinal', 'ballestrinque'], per: ['chaleco', 'demora', 'marea', 'esprín'], py: ['metacentro', 'isobara', 'SART', 'loxodrómica'], cy: ['azimut', 'sextante', 'alisios', 'Mayday'], pper: ['hipoteca', 'MMSI', 'alcohol', 'rol'] };
 function resultados(q) {
   const nq = normTxt(q.trim());
-  if (nq.length < 3) return `<p class="small muted">Escribe al menos 3 letras. Prueba con «chaleco», «zona 4», «hipoteca», «MMSI» o «alcohol».</p>
+  if (nq.length < 3) return `<p class="small muted">Escribe al menos 3 letras. Prueba con ${(BUSCA_EJ[CURSO.id] || BUSCA_EJ.per).map(x => `«${x}»`).join(', ').replace(/, ([^,]*)$/, ' o $1')}.</p>
 <button class="btn ghost wide" data-act="go" data-v="glosario">Ver el glosario completo</button>`;
   const ix = indice();
   const g = GLOSARIO.filter(x => normTxt(x[0] + ' ' + x[1]).includes(nq)).slice(0, 6);
@@ -8274,7 +8364,7 @@ function catalogoHtml(mios, fuera) {
         ? `<button class="btn ghost" data-act="cursoPago" data-k="${c.id}">Renovación pendiente · cómo pagar</button>`
         : `<button class="btn ghost" data-act="cursoPedir" data-k="${c.id}" data-renovar="1">Renovar</button>`;
     }
-    return `<div class="curso ${activo ? 'on' : ''} ${c.estado !== 'activo' && !mio ? 'off' : ''}"><span class="sig">${esc(c.siglas)}</span><span class="grow"><b>${esc(c.nombre)}</b><span class="small muted">${esc(c.desc || '')}</span>${fin}${precio}</span>${btn}</div>`;
+    return `<div class="curso ${activo ? 'on' : ''} ${c.estado !== 'activo' && !mio ? 'off' : ''}"><span class="sig">${esc(c.siglas)}</span><span class="grow"><b>${esc(c.nombre)}</b><span class="small muted">${esc(c.desc || '')}</span>${sinCuenta && c.nOf ? `<span class="small cifras">${String(c.nOf).replace(/\B(?=(\d{3})+$)/g, '.')} preguntas oficiales de ${c.nEx} exámenes</span>` : ''}${fin}${precio}</span>${btn}</div>`;
   }).join('')}</div>`;
 }
 VIEWS.cursos = {
@@ -8544,7 +8634,7 @@ function verComoBar() {
 }
 function clavesHoja() {
   const cc = miCcaa();
-  if (!cc) return `${verComoBar()}<div class="panel" style="margin-top:16px"><p style="margin:0">${tieneCcaa() ? `${esc(ccaaNombre(P.ccaa))} no publica sus exámenes, así que no hay estadística de lo que cae allí.` : 'Elige dónde te examinas para ver lo que cae en tu comunidad.'} Puedes cambiar la comunidad en Tu progreso y ajustes.</p></div>`;
+  if (!cc) return `${verComoBar()}<div class="panel" style="margin-top:16px"><p style="margin:0">${publicaMiCcaa() ? `Con el curso completo verás lo que cae en ${esc(ccaaNombre(P.ccaa))}, sacado de sus exámenes oficiales.` : tieneCcaa() ? `${esc(ccaaNombre(P.ccaa))} no publica sus exámenes, así que no hay estadística de lo que cae allí.` : 'Elige dónde te examinas para ver lo que cae en tu comunidad.'} Puedes cambiar la comunidad en Tu progreso y ajustes.</p></div>`;
   const D = clavesDe(cc);
   const top10 = TOPICS.flatMap(T => D.temas[T.id].rs.slice(0, 4).map(r => ({ t: T.id, ...r }))).sort((a, b) => b.n - a.n).slice(0, 10);
   const nRep = TOPICS.reduce((s, T) => s + D.temas[T.id].rep.length, 0);
@@ -8600,6 +8690,9 @@ function repcIds(t) {
 if (CCAAS.length) { const r0 = VIEWS.claves.render; VIEWS.claves.render = function () { return CCAAS.length ? clavesHoja() : r0.apply(this, arguments); }; VIEWS.claves.title = 'Claves de tu examen'; }
 
 /* ===== Cuentas (solo versión web): registro con verificación del correo y progreso en la nube ===== */
+// verificación a medias: si el alumno va a mirar el correo y la página se recarga, vuelve a la pantalla del código (30 min)
+function guardaVerif(email) { try { if (email) localStorage.setItem('rumbo-verif', JSON.stringify({ e: email, t: Date.now() })); else localStorage.removeItem('rumbo-verif'); } catch (e) { /* sin almacenamiento */ } }
+function verifPendiente() { try { const v = JSON.parse(localStorage.getItem('rumbo-verif') || 'null'); if (v && v.e && Date.now() - v.t < 30 * 60000) return v.e; localStorage.removeItem('rumbo-verif'); } catch (e) { /* */ } return null; }
 const plazoTxt = d => (d % 365 === 0 ? (d === 365 ? '1 año' : `${d / 365} años`) : d % 30 === 0 ? `${d / 30} meses` : `${d} días`);
 function borrarLocal() { try { Object.keys(localStorage).filter(k => /^rumbo-[a-z]+-v1$/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* sin almacenamiento */ } }
 const AUTH = {
@@ -8652,9 +8745,12 @@ const AUTH = {
     if (session && session.user) { if (await this.enter(session.user, false)) return; this.step = 'login'; return; }
     // al entrar en la web se ven siempre los cursos; el alumno pulsa «Ya soy alumno» para poner su correo y contraseña
     this.step = 'inicio';
+    const vp = verifPendiente();
+    if (vp) { this.email = vp; this.step = 'code'; }
     this.form();
   },
   async enter(user, nuevo) {
+    guardaVerif(null);
     // Solo entra quien tiene el acceso activo (lista de alumnos). Sin conexión se deja pasar: ya entró antes.
     let activo = true;
     try { const { data, error } = await this.sb.rpc('tengo_acceso'); if (!error && data === false) activo = false; } catch (e) { /* sin conexión */ }
@@ -9085,7 +9181,7 @@ ${c.enlace ? `<p class="auth-alt"><a href="${fv(c.enlace)}" target="_blank" rel=
     document.getElementById('top').innerHTML = '';
     document.getElementById('tabs').innerHTML = '';
     const barra = this.step === 'inicio' && !this.user ? '<div class="auth-barra"><button class="btn alumno" data-auth-step="login">Ya soy alumno</button></div>' : this.step === 'login' && !this.user ? '<div class="auth-barra"><button class="btn alumno ghost" data-auth-step="inicio">‹ Ver los cursos</button></div>' : '';
-    document.getElementById('view').innerHTML = barra + `<section class="auth"><div class="auth-head">${ICONS.rose}<h1>Rumbo al examen</h1><p class="muted">App de estudio de las titulaciones náuticas de recreo</p><ul class="auth-pros"><li><b>Pruébalo gratis 24 horas</b>, con el curso completo</li><li>Temario redactado con la normativa vigente del BOE</li><li>Preguntas oficiales de examen con su plantilla de respuestas</li><li>Simulacros cronometrados y repaso de tus fallos</li><li>Tu progreso, sincronizado entre el móvil y el ordenador</li></ul></div><div class="panel"><h2>${title}</h2>${html}</div><p class="auth-legal auth-guias">Guías del examen: <a href="/pnb/">PNB</a> · <a href="/per/">PER</a> · <a href="/py/">PY</a> · <a href="/cy/">CY</a> · <a href="/pper/">PPER</a> · <a href="/examenes/">Exámenes por comunidad</a></p><p class="auth-legal"><a href="/legal.html#aviso">Aviso legal</a> · <a href="/legal.html#privacidad">Privacidad</a> · <a href="/legal.html#cookies">Cookies</a>${this.precio ? ' · <a href="/legal.html#condiciones">Condiciones de compra</a>' : ''}</p></section>`;
+    document.getElementById('view').innerHTML = barra + `<section class="auth"><div class="auth-head">${ICONS.rose}<h1>Rumbo al examen</h1><p class="muted">App de estudio de las titulaciones náuticas de recreo</p><ul class="auth-pros"><li><b>Pruébalo gratis 24 horas</b>, con el curso completo</li><li>Temario redactado con la normativa vigente del BOE</li><li>Preguntas oficiales de examen con su plantilla de respuestas</li><li>Simulacros cronometrados y repaso de tus fallos</li><li>Tu progreso, sincronizado entre el móvil y el ordenador</li></ul><img class="auth-shot" src="img/app-ficha.jpg" width="280" height="416" alt="Una ficha del temario de la app, con su dibujo para tocar las partes del barco" loading="lazy"></div><div class="panel"><h2>${title}</h2>${html}</div><p class="auth-legal auth-guias">Guías del examen: <a href="/pnb/">PNB</a> · <a href="/per/">PER</a> · <a href="/py/">PY</a> · <a href="/cy/">CY</a> · <a href="/pper/">PPER</a> · <a href="/examenes/">Exámenes por comunidad</a></p><p class="auth-legal"><a href="/legal.html#aviso">Aviso legal</a> · <a href="/legal.html#privacidad">Privacidad</a> · <a href="/legal.html#cookies">Cookies</a>${this.precio ? ' · <a href="/legal.html#condiciones">Condiciones de compra</a>' : ''}</p></section>`;
   },
   form() {
     const e = esc(this.email), msg = (this.err ? `<p class="auth-err" role="alert">${esc(this.err)}</p>` : '') + (this.info ? `<p class="auth-info" role="status">${esc(this.info)}</p>` : '');
@@ -9106,7 +9202,8 @@ ${pedido ? `<p class="small muted">${esc(pedido.nombre)}. <button type="button" 
 <label>Nombre<input name="name" autocomplete="name" required minlength="2" maxlength="80"></label>
 <label>Correo<input name="email" type="email" autocomplete="email" required value="${e}"></label>
 <label>Contraseña <span class="small muted">(8 caracteres o más)</span><input name="pass" type="password" autocomplete="new-password" required minlength="8"></label>
-${pedido && pedido.nacional ? '' : `<label>¿Dónde te vas a examinar? <span class="small muted">(obligatorio: te preparamos con los exámenes de tu comunidad)</span><select name="ccaa" required><option value="" disabled selected>Elige tu comunidad</option>${Object.entries(ADMIN_NOMBRE).sort((a, b) => a[1].localeCompare(b[1], 'es')).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></label>`}
+${pedido && pedido.nacional ? '' : `<label>¿Dónde te vas a examinar? <span class="small muted">(obligatorio: te preparamos con los exámenes de esa administración)</span><select name="ccaa" required><option value="" disabled selected>Elige dónde te examinas</option>${Object.entries(ADMIN_NOMBRE).sort((a, b) => a[1].localeCompare(b[1], 'es')).map(([k, n]) => `<option value="${k}">${esc(k === 'dgmm' ? 'Marina Mercante (examen estatal en Madrid)' : n)}</option>`).join('')}</select></label>
+<p class="small muted" style="margin-top:-4px">Solo convocan examen las comunidades de la lista y la Marina Mercante. Si vives en Madrid, Aragón, Castilla y León, Castilla-La Mancha, Extremadura, Navarra o La Rioja, tu comunidad no lo convoca: puedes examinarte con la <b>Marina Mercante</b> (tres convocatorias al año en Madrid, sin requisito de residencia) o en otra comunidad si su convocatoria lo admite.</p>`}
 <p class="small muted">Te enviaremos un código de 6 cifras para comprobar que el correo es tuyo. Al entrar tienes <b>24 horas gratis con el curso completo</b>, sin dar ningún dato de pago. Si te convence, lo activas desde la app${this.precioTxt() ? ` (${esc(this.precioTxt())})` : ''}.</p>
 ${this.precio ? `<label>Código de un amigo <span class="small muted">(opcional: ${esc(this.precio.descuento || 5)} € menos)</span><input name="amigo" autocomplete="off" maxlength="12" value="${esc((() => { try { return localStorage.getItem('rumbo-amigo') || ''; } catch (e) { return ''; } })())}" placeholder="AMIGO-XXXX" style="text-transform:uppercase"></label>` : ''}
 <p class="small muted">Al crear la cuenta tratamos tus datos como explica la <a href="/legal.html#privacidad" target="_blank">política de privacidad</a>.</p>
@@ -9133,11 +9230,11 @@ ${msg}<button class="btn wide" ${dis}>${this.busy ? 'Guardando…' : 'Guardar y 
     const first = document.querySelector('.auth input:not([value]), .auth input[value=""]');
     if (first && !this.busy) first.focus();
   },
-  setStep(s) { this.step = s; this.err = ''; this.info = ''; this.form(); },
+  setStep(s) { if (s !== 'code') guardaVerif(null); this.step = s; this.err = ''; this.info = ''; this.form(); },
   async signIn(email, pass) {
     const { data, error } = await this.sb.auth.signInWithPassword({ email, password: pass });
     if (error) {
-      if (error.code === 'email_not_confirmed') { this.pass = pass; this.call({ action: 'resend', email }); this.step = 'code'; this.info = 'Tu correo aún no está verificado: te hemos enviado un código nuevo.'; return; }
+      if (error.code === 'email_not_confirmed') { this.pass = pass; const r = await this.call({ action: 'resend', email }); this.step = 'code'; guardaVerif(email); this.info = r.ok ? 'Tu correo aún no está verificado: te hemos enviado un código nuevo.' : 'Tu correo aún no está verificado. Escribe el último código que te enviamos (vale 15 minutos) o pide otro dentro de un minuto.'; return; }
       this.err = error.status === 400 ? 'El correo o la contraseña no son correctos.' : 'No se ha podido entrar. Inténtalo de nuevo.'; return;
     }
     if (await this.enter(data.user, true)) return true;
@@ -9158,10 +9255,11 @@ ${msg}<button class="btn wide" ${dis}>${this.busy ? 'Guardando…' : 'Guardar y 
       if (ok) { try { localStorage.removeItem('rumbo-amigo'); if (v('ccaa')) localStorage.setItem('rumbo-ccaa', v('ccaa')); } catch (e) { /* */ } }
       if (ok && this.cursoPedido) { try { localStorage.setItem('rumbo-curso', this.cursoPedido); } catch (e) { /* sin almacenamiento */ } }
       if (!ok) this.err = data.error || 'No se ha podido crear la cuenta. Inténtalo de nuevo.';
-      else if (data.verify) { this.pass = pass; this.step = 'code'; }
+      else if (data.verify) { this.pass = pass; this.step = 'code'; guardaVerif(this.email); }
       else done = await this.signIn(this.email, pass);
     } else if (kind === 'code') {
       const { ok, data } = await this.call({ action: 'verify', email: this.email, code: v('code').replace(/\D/g, '') });
+      if (ok) guardaVerif(null);
       if (!ok) this.err = data.error || 'El código no es correcto.';
       else if (this.pass) done = await this.signIn(this.email, this.pass);
       else { this.step = 'login'; this.info = 'Correo verificado. Ya puedes entrar.'; }
@@ -9232,7 +9330,7 @@ document.addEventListener('click', e => {
   const d = e.target.closest('[data-auth-do="resend"]');
   if (d) {
     e.preventDefault();
-    AUTH.call({ action: 'resend', email: AUTH.email }).then(({ ok, data }) => { AUTH.err = ok ? '' : (data.error || ''); AUTH.info = ok ? 'Te hemos enviado un código nuevo.' : ''; AUTH.form(); });
+    AUTH.call({ action: 'resend', email: AUTH.email }).then(({ ok, data }) => { AUTH.err = ok ? '' : (data.error || 'No hemos podido enviar otro código ahora. Espera un minuto y vuelve a pedirlo; el último que te enviamos sigue valiendo 15 minutos.'); AUTH.info = ok ? 'Te hemos enviado un código nuevo.' : ''; AUTH.form(); });
   }
 });
 ACT.logout = () => confirmBox({ title: 'Cerrar sesión', text: 'Tu progreso queda guardado en tu cuenta. Para volver a entrar necesitarás tu correo y tu contraseña.', ok: 'Cerrar sesión' }, () => AUTH.logout());
