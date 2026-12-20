@@ -6119,6 +6119,12 @@ VIEWS.simMenu = {
         : `<p class="small muted" style="margin:4px 0 8px">${mia ? 'Exámenes de otras comunidades (tu comunidad no cambia):' : 'Elige dónde te vas a examinar: cada comunidad pone sus propios exámenes.'}</p>${chips}`;
       reps = cur ? DATA.replicas.filter(r => (cur === mia ? repDeMi(r) : r.ccaa === cur)).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))) : [];
     }
+    // prueba gratis: solo el examen oficial que abre (el de su comunidad, o el estatal si la suya no publica)
+    if (DATA.curso.prueba && typeof window.PRUEBA_REP === 'function') {
+      const r0 = window.PRUEBA_REP();
+      reps = r0 && r0.conv ? [r0] : [];
+      filtro = `<p class="small muted" style="margin:4px 0 8px">En la prueba gratis tienes el examen oficial más reciente ${r0 && r0.ccaa === 'dgmm' && P.ccaa !== 'dgmm' ? 'de la Marina Mercante (estatal), porque tu comunidad no publica los suyos' : 'de donde te examinas'}. Con el curso completo, todos.</p>`;
+    }
     let anio = null;
     const mods = MODS().length ? `<div class="label" style="margin-top:16px">Simulacro por módulos</div><p class="small muted" style="margin:0 0 8px">Se puede aprobar un módulo aunque no llegues al total: se conserva en las dos convocatorias siguientes de la misma administración.</p>${MODS().map((m, i) => `<button class="stage" data-act="go" data-v="sim" data-k="mod${i}"><span class="n">${i + 1}</span><span class="grow"><b>${esc(m.n)}</b><span class="s">${m.mats.map(x => esc(x.n)).join(' y ')} · ${m.minutes} min · como máximo ${m.mats.map(x => x.max + ' fallos en ' + esc(x.n.toLowerCase())).join(' y ')}</span></span><span class="muted" aria-hidden="true">›</span></button>`).join('')}` : '';
     return `${mods}
@@ -9373,16 +9379,20 @@ document.addEventListener('click', e => {
 });
 ACT.logout = () => confirmBox({ title: 'Cerrar sesión', text: 'Tu progreso queda guardado en tu cuenta. Para volver a entrar necesitarás tu correo y tu contraseña.', ok: 'Cerrar sesión' }, () => AUTH.logout());
 
-/* ===== Prueba gratis (solo web): primer tema completo + un examen oficial real; el resto, bloqueado ===== */
+/* ===== Prueba gratis (solo web): primer tema completo + un examen oficial real de su comunidad; el resto, bloqueado ===== */
 (function () {
   if (!(DATA.curso && DATA.curso.prueba)) return;
   const libres = (DATA.curso.pruebaTemas || []).map(Number);
-  const conv = DATA.curso.pruebaConv;
+  // el examen que abre la prueba: el de la comunidad del alumno; si la suya no publica, el estatal (Marina Mercante)
+  const convs = DATA.curso.pruebaConvs || {};
+  const miConv = () => (P && P.ccaa && convs[P.ccaa]) || convs.dgmm || DATA.curso.pruebaConv;
+  const miRep = () => (DATA.replicas || []).find(r => r.conv === miConv()) || DATA.replicas[0] || {};
+  window.PRUEBA_REP = miRep; // la lista de exámenes de Tests enseña solo este
   const temaLibre = t => !t || libres.includes(+t);
   const permitido = (v, p) => {
     p = p || {};
     if (['topic', 'lesson', 'tf', 'pairs', 'cloze', 'exam'].includes(v)) return temaLibre(p.t);
-    if (v === 'sim') return !!p.c && p.c === conv;   // solo el examen oficial incluido (no el simulacro aleatorio)
+    if (v === 'sim') return !!p.c && p.c === miConv(); // solo el examen oficial de su comunidad (no otros ni el aleatorio)
     if (v === 'nivel') return false;                  // la prueba de nivel necesita todo el temario
     return true;
   };
@@ -9403,7 +9413,7 @@ ACT.logout = () => confirmBox({ title: 'Cerrar sesión', text: 'Tu progreso qued
   VIEWS.home.render = function (...a) {
     const pr = precio();
     const pend = typeof AUTH !== 'undefined' && AUTH.estadoDe && AUTH.estadoDe(CURSO.id) === 'pendiente';
-    return `<div class="prueba-aviso"><b>Prueba gratis</b><span>Tienes el primer tema completo y el examen oficial de ${esc((DATA.replicas[0] || {}).name || '')}. El resto de temas se abren con el curso completo${pr ? ` (${esc(pr)})` : ''}.</span><button class="btn" data-act="pruebaActivar">${pend ? 'Cómo pagar' : 'Activar el curso'}</button></div>` + home.apply(this, a);
+    return `<div class="prueba-aviso"><b>Prueba gratis</b><span>Tienes el primer tema completo y ${P && P.ccaa && !convs[P.ccaa] && convs.dgmm ? 'el examen oficial estatal (tu comunidad no publica los suyos)' : 'un examen oficial real'}: ${esc(miRep().name || '')}. El resto de temas se abren con el curso completo${pr ? ` (${esc(pr)})` : ''}.</span><button class="btn" data-act="pruebaActivar">${pend ? 'Cómo pagar' : 'Activar el curso'}</button></div>` + home.apply(this, a);
   };
   // temas bloqueados: candado en los botones que llevan a ellos
   const st = document.createElement('style');
