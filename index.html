@@ -829,6 +829,20 @@ main:has(> .guia):has(> .hoy)>.guia,main:has(> .guia):has(> .hoy)>.hoy{grid-colu
 .vz-lab.on line{stroke:#FF7A00;stroke-width:1.4}
 .vz-foto{background:var(--surface-2);border-radius:12px}
 .vz-foto .vz-lab text{font-size:29px}
+.vz-foto image.vz-fade{transition:opacity .7s ease}
+.vz-gira{transform-box:view-box;animation:vzGira var(--s,10s) ease-in-out infinite alternate}
+@keyframes vzGira{from{transform:rotate(calc(var(--b,0deg) - var(--a,20deg)))}to{transform:rotate(calc(var(--b,0deg) + var(--a,20deg)))}}
+.vz-flujo{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-dasharray:46 34;animation:vzFlujo 1.4s linear infinite;opacity:.9;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+@keyframes vzFlujo{from{stroke-dashoffset:80}to{stroke-dashoffset:0}}
+.vz-rota{transform-box:view-box;animation:vzRota 1.3s linear infinite}
+@keyframes vzRota{to{transform:rotate(360deg)}}
+.vz-cae{transform-box:fill-box;transform-origin:50% 50%;animation:5s ease-in-out infinite}
+.vz-caeD{animation-name:vzCaeD}.vz-caeL{animation-name:vzCaeL}
+@keyframes vzCaeD{0%,10%{transform:translate(0,0) rotate(0)}75%,100%{transform:translate(0,150px) rotate(32deg)}}
+@keyframes vzCaeL{0%,10%{transform:translate(0,0) rotate(0)}75%,100%{transform:translate(0,150px) rotate(-32deg)}}
+.vz-traza{stroke-dasharray:1;stroke-dashoffset:1;animation:vzTraza 1.1s ease-out forwards}
+@keyframes vzTraza{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.vz-gira,.vz-flujo,.vz-rota,.vz-cae{animation:none}.vz-traza{animation:none;stroke-dashoffset:0}}
 .vz-foto .vz-lab rect{stroke-width:1.8}
 .vz-foto .vz-lab line{stroke-width:2.4}
 .vz-foto .vz-lab.on line{stroke-width:3.6}
@@ -1002,7 +1016,7 @@ mark.vz-marca{background:#FFD54A;color:inherit;border-radius:4px;padding:0 2px;b
 </div>
 <script src="vendor/supabase.min.js"></script>
 <script src="vendor/sentry.min.js"></script>
-<script>window.PPER_WEB = true; window.PPER_SUPA = {"url":"https://fcmestnnsmfkatrjfayf.supabase.co","key":"sb_publishable_57SfQ-bNfLtWiIDth2vr-w_ZDZl-uuV"}; window.CURSOS_WEB = [{"id":"pnb","siglas":"PNB","nombre":"Patrón para Navegación Básica","desc":"Motor y vela hasta 8 m, a 5 millas de un puerto.","estado":"activo","siguiente":"per","nOf":4674,"nEx":283},{"id":"per","siglas":"PER","nombre":"Patrón de Embarcaciones de Recreo","desc":"Hasta 15 m y 12 millas de la costa.","estado":"activo","siguiente":"py","nOf":11356,"nEx":549},{"id":"py","siglas":"PY","nombre":"Patrón de Yate","desc":"Hasta 24 m y 150 millas de la costa.","estado":"activo","siguiente":"cy","nOf":5621,"nEx":272},{"id":"cy","siglas":"CY","nombre":"Capitán de Yate","desc":"Hasta 24 m y sin límite de distancia.","estado":"activo","siguiente":"pper","nOf":5108,"nEx":233},{"id":"pper","siglas":"PPER","nombre":"Patrón Profesional de Embarcaciones de Recreo","desc":"Para trabajar como patrón de recreo. Requiere Capitán de Yate.","estado":"activo","nacional":true,"nOf":445,"nEx":15}];</script>
+<script>window.PPER_WEB = true; window.PPER_SUPA = {"url":"https://fcmestnnsmfkatrjfayf.supabase.co","key":"sb_publishable_57SfQ-bNfLtWiIDth2vr-w_ZDZl-uuV"}; window.CURSOS_WEB = [{"id":"pnb","siglas":"PNB","nombre":"Patrón para Navegación Básica","desc":"Motor y vela hasta 8 m, a 5 millas de un puerto.","estado":"activo","siguiente":"per","nOf":4674,"nEx":283},{"id":"per","siglas":"PER","nombre":"Patrón de Embarcaciones de Recreo","desc":"Hasta 15 m y 12 millas de la costa.","estado":"activo","siguiente":"py","nOf":11356,"nEx":549},{"id":"py","siglas":"PY","nombre":"Patrón de Yate","desc":"Hasta 24 m y 150 millas de la costa.","estado":"activo","siguiente":"cy","nOf":5621,"nEx":272},{"id":"cy","siglas":"CY","nombre":"Capitán de Yate","desc":"Hasta 24 m y sin límite de distancia.","estado":"activo","siguiente":"pper","nOf":5108,"nEx":233},{"id":"pper","siglas":"PPER","nombre":"Patrón Profesional de Embarcaciones de Recreo","desc":"Para trabajar como patrón de recreo. Requiere Capitán de Yate.","estado":"activo","nacional":true}];</script>
 <script type="text/plain" id="pper-app">
 "use strict";
 /* ===== Avisos de errores con Sentry (solo web publicada, región UE) =====
@@ -1971,6 +1985,58 @@ ${otros}<div class="vzbar">${vzBtn('dia', dia ? 'Ver de noche (luz)' : 'Ver de d
     if (d.vz === 'ritmo') { st.ritmo = d.k; st.dia = false; }
   },
 };
+// Boya ilustrada: de día con sus nombres; de noche la imagen se oscurece y la luz destella a su ritmo real (RITMOS)
+// o = { f, fn: imagen de noche, luces: [{ x, y, tipo }], r: rótulos (fotoLabs), alt, pie }
+VIZ.fotoBaliza = {
+  init: o => ({ f: o.f, fn: o.fn, luces: o.luces || [], r: o.r || [], alt: o.alt || '', pie: o.pie || '', dia: true, ritmo: '', p: null }),
+  draw(st) {
+    const id = ++vzId, dia = st.dia;
+    let g = `<defs><filter id="bzh${id}" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="16"/></filter></defs>`;
+    g += `<image class="vz-fade" href="img/temario/${st.f}.webp" x="0" y="0" width="960" height="640" style="opacity:1"/>`;
+    g += `<image class="vz-fade" href="img/temario/${st.fn}.webp" x="0" y="0" width="960" height="640" style="opacity:${dia ? 0 : 1}"/>`;
+    if (!dia) st.luces.forEach(L => {
+      const B = BALIZAS[L.tipo], c = BZ_C[B.luz], rt = (st.luces.length === 1 && st.ritmo) || B.ritmo;
+      g += `<g>${ritmoAnim(rt, 'opacity', 1, 0)}<circle cx="${L.x}" cy="${L.y}" r="52" fill="${c}" opacity=".8" filter="url(#bzh${id})"/><circle cx="${L.x}" cy="${L.y}" r="17" fill="${c}" opacity=".95"/><circle cx="${L.x}" cy="${L.y}" r="8" fill="#fff"/></g>`;
+    });
+    if (dia) g += fotoLabs(st.r, st.p);
+    const luzTxt = L => { const B = BALIZAS[L.tipo], R = RITMOS[(st.luces.length === 1 && st.ritmo) || B.ritmo]; return `${st.luces.length > 1 ? esc(B.n) + ': ' : ''}luz <b>${{ r: 'roja', g: 'verde', w: 'blanca', y: 'amarilla' }[B.luz]}</b>, ${esc(R.txt)} = ${esc(R.n)}.`; };
+    const B0 = BALIZAS[(st.luces[0] || {}).tipo] || {};
+    const otros = !dia && st.luces.length === 1 && B0.otros ? `<div class="vzbar">${B0.otros.map(k => vzBtn('ritmo', RITMOS[k].txt, k === (st.ritmo || B0.ritmo), `data-k="${k}"`)).join('')}</div>` : '';
+    return `<svg viewBox="0 0 960 640" class="vz-scene vz-foto" role="img" aria-label="${esc(st.alt)}">${g}</svg>
+<div class="vzbar">${vzBtn('dia', 'De día', dia, 'data-k="1"')}${vzBtn('dia', 'De noche', !dia, 'data-k="0"')}</div>${otros}
+<div class="vz-lee">${dia ? (st.luces.length === 1 ? B0.idea : 'Toca <b>De noche</b> para ver sus luces.') : st.luces.map(luzTxt).join('<br>')}</div>
+<div class="vz-lee vz-lee-rot"></div>
+<figcaption>${st.pie}</figcaption>`;
+  },
+  act(st, d, box) {
+    if (d.vz === 'dia') { st.dia = d.k === '1'; st.p = null; return; }
+    if (d.vz === 'ritmo') { st.ritmo = d.k; return; }
+    if (d.vz === 'p') { st.p = +d.k; return VIZ.foto.act(Object.assign({}, st), d, box); }
+  },
+};
+// Encuentro con las lanchas de una ilustración: cada una recorre su camino sobre el mar (animateMotion) y se repite al tocar
+// o = { f: fondo, b: [{ f, w, h, p: camino, dur, n: nombre, c: 'cede'|'sigue' }], sector?: svg, txt, alt, pie }
+VIZ.fotoEncuentro = {
+  init: o => Object.assign({ n: 0 }, o),
+  draw(st) {
+    let g = `<image href="img/temario/${st.f}.webp" x="0" y="0" width="960" height="640"/>` + (st.sector || '');
+    st.b.forEach(b => {
+      g += `<path d="${b.p}" stroke="#fff" stroke-width="3" stroke-dasharray="10 10" fill="none" opacity=".45"/>`;
+      g += `<g><g transform="rotate(90)"><image href="img/temario/${b.f}.webp" x="${-b.w / 2}" y="${-b.h / 2}" width="${b.w}" height="${b.h}"/></g><animateMotion dur="${b.dur || 7}s" repeatCount="indefinite" rotate="auto" path="${b.p}" keyPoints="0;1;1" keyTimes="0;.85;1" calcMode="linear"/></g>`;
+    });
+    if (st.r) g += fotoLabs(st.r, null);
+    const et = c => `<span class="vz-tag" style="background:${c === 'cede' ? '#C2410C' : '#0B4EA2'}">${c === 'cede' ? 'Se aparta' : 'Sigue a rumbo'}</span>`;
+    return `<svg viewBox="0 0 960 640" class="vz-scene vz-foto" role="img" aria-label="${esc(st.alt || '')}">${g}</svg>
+<div class="vz-lee">${st.b.filter(b => b.n).length ? `<span class="vz-tags">${st.b.filter(b => b.n).map(b => `${esc(b.n)}: ${et(b.c)}`).join(' · ')}</span><br>` : ''}${st.txt || ''}</div>
+<div class="vzbar">${vzBtn('otra', 'Repetir', false)}</div>
+<figcaption>${st.pie || ''}</figcaption>`;
+  },
+  act(st, d, box) {
+    if (d.vz !== 'otra') return false;
+    const svg = box.querySelector('svg'); if (svg && svg.setCurrentTime) svg.setCurrentTime(0);
+    return false;
+  },
+};
 // Cardinales alrededor de un peligro: tocas una y ves por dónde pasar
 VIZ.cardinales = {
   init: o => ({ k: o.k || 'N', dia: true }),
@@ -2688,17 +2754,28 @@ VIZ.rotulo = {
 
 /* --- ilustración del temario con sus partes rotuladas encima (en coordenadas de la imagen, 960×640) ---
    r: [[parte de VISTAS[v] o '', nombre, x del punto, y del punto, x del rótulo, y del rótulo, anclaje, explicación?]] */
+/* rótulos tocables sobre una ilustración de 960×640: [clave, nombre, x del punto, y del punto, x del rótulo, y del rótulo, anclaje, definición?] */
+function fotoLabs(r, p) {
+  const K = 960 / 360;
+  return r.map((it, i) => {
+    const [, n, px, py, lx, ly, an] = it, on = i === p;
+    const lw = (n.length * 6.1 + 9) * K;
+    const bx = an === 'end' ? lx - lw + 4 * K : an === 'middle' ? lx - lw / 2 : lx - 4 * K;
+    return `<g class="vz-lab ${on ? 'on' : ''}" data-vz="p" data-k="${i}"><line x1="${lx}" y1="${vzR(ly + (ly > py ? -11 * K : 4 * K))}" x2="${px}" y2="${py}"/><circle cx="${px}" cy="${py}" r="${vzR(2.2 * K)}"/><rect x="${vzR(bx)}" y="${vzR(ly - 11.5 * K)}" width="${vzR(lw)}" height="${vzR(16 * K)}" rx="${vzR(4 * K)}"/><text x="${lx}" y="${ly}" text-anchor="${an}">${esc(n)}</text></g>`;
+  }).join('');
+}
+/* pieza que se mueve sola sobre la ilustración (p. ej. el barco que bornea alrededor del ancla):
+   m = { f: imagen recortada con transparencia, x, y, w, h, cx, cy: eje de giro, a: grados a cada lado, s: segundos, k?: escala alrededor de kx, ky, pre?: trazo que gira con ella (cadena) } */
+function fotoMov(m) {
+  if (!m) return '';
+  const img = `<image href="img/temario/${m.f}.webp" x="${m.x}" y="${m.y}" width="${m.w}" height="${m.h}"/>`;
+  const esc_ = m.k ? `<g transform="translate(${m.kx} ${m.ky}) scale(${m.k}) translate(${-m.kx} ${-m.ky})">${img}</g>` : img;
+  return `<g class="vz-gira" style="transform-origin:${m.cx}px ${m.cy}px;--a:${m.a || 20}deg;--b:${m.b || 0}deg;--s:${m.s || 10}s">${m.pre || ''}${esc_}</g>`;
+}
 VIZ.foto = {
-  init: o => ({ f: o.f, alt: o.alt || '', pie: o.pie || '', v: o.v || null, r: o.r || [], p: null }),
+  init: o => ({ f: o.f, alt: o.alt || '', pie: o.pie || '', v: o.v || null, r: o.r || [], mov: o.mov || null, fijo: o.fijo || '', p: null }),
   draw(st) {
-    const K = 960 / 360;
-    let g = `<image href="img/temario/${st.f}.webp" x="0" y="0" width="960" height="640"/>`;
-    st.r.forEach((it, i) => {
-      const [, n, px, py, lx, ly, an] = it, on = i === st.p;
-      const lw = (n.length * 6.1 + 9) * K;
-      const bx = an === 'end' ? lx - lw + 4 * K : an === 'middle' ? lx - lw / 2 : lx - 4 * K;
-      g += `<g class="vz-lab ${on ? 'on' : ''}" data-vz="p" data-k="${i}"><line x1="${lx}" y1="${vzR(ly + (ly > py ? -11 * K : 4 * K))}" x2="${px}" y2="${py}"/><circle cx="${px}" cy="${py}" r="${vzR(2.2 * K)}"/><rect x="${vzR(bx)}" y="${vzR(ly - 11.5 * K)}" width="${vzR(lw)}" height="${vzR(16 * K)}" rx="${vzR(4 * K)}"/><text x="${lx}" y="${ly}" text-anchor="${an}">${esc(n)}</text></g>`;
-    });
+    const g = `<image href="img/temario/${st.f}.webp" x="0" y="0" width="960" height="640"/>` + (st.fijo || '') + fotoMov(st.mov) + fotoLabs(st.r, st.p);
     return `<svg viewBox="0 0 960 640" class="vz-scene vz-foto" role="img" aria-label="${esc(st.alt)}">${g}</svg>
 <div class="vz-lee vz-lee-rot"></div>
 <figcaption>${st.pie} Toca un nombre para verlo en el texto.</figcaption>`;
@@ -2713,6 +2790,105 @@ VIZ.foto = {
       if (lee) lee.innerHTML = ok || !x ? '' : `<b>${esc(it[1])}</b>: ${x}`;
     }, 0);
   },
+};
+
+/* la misma ilustración en varios estados (p. ej. hélice plegada / abierta): botones para pasar de uno a otro con un fundido.
+   fs = [{ f, b: texto del botón, d?: qué pasa en este estado, r?: rótulos }] */
+VIZ.fotos = {
+  init: o => ({ fs: o.fs || [], alt: o.alt || '', pie: o.pie || '', i: o.i || 0, p: null }),
+  draw(st) {
+    const F = st.fs[st.i] || {};
+    const g = st.fs.map((x, k) => `<image class="vz-fade" href="img/temario/${x.f}.webp" x="0" y="0" width="960" height="640" style="opacity:${k === st.i ? 1 : 0}"/>`).join('') + (F.o || '') + fotoLabs(F.r || [], st.p);
+    const bt = st.fs.map((x, k) => vzBtn('i', esc(x.b), k === st.i, `data-k="${k}"`)).join('');
+    return `<svg viewBox="0 0 960 640" class="vz-scene vz-foto" role="img" aria-label="${esc(st.alt)}">${g}</svg>
+<div class="vzbar">${bt}</div>
+<div class="vz-lee">${F.d || ''}</div>
+<div class="vz-lee vz-lee-rot"></div>
+<figcaption>${st.pie}</figcaption>`;
+  },
+  act(st, d, box) {
+    if (d.vz === 'i') { st.i = +d.k; st.p = null; return; }
+    if (d.vz === 'p') { st.p = +d.k; return VIZ.foto.act(Object.assign({}, st, { r: (st.fs[st.i] || {}).r || [] }), d, box); }
+  },
+};
+
+/* Sectores de las luces sobre la ilustración de una lancha vista desde arriba: cada arco se dibuja al elegirlo.
+   o = { f, cx, cy (centro, 960×640), r: [radio tope/alcance, radio costados, radio todo horizonte], alt, pie } */
+const LUCES_SEC = {
+  tope: { n: 'Tope', d: '<b>Tope</b>: blanca, de proa hasta 22,5° a popa del través por cada banda: <b>225°</b>.' },
+  costados: { n: 'Costados', d: '<b>Costados</b>: verde en estribor y roja en babor, cada una de proa hasta 22,5° a popa del través: <b>112,5°</b> cada una.' },
+  alcance: { n: 'Alcance', d: '<b>Alcance</b>: blanca, en la popa, el arco que no cubren las de costado: <b>135°</b>. Quien la ve está alcanzando.' },
+  todo: { n: 'Todo horizonte', d: '<b>Todo horizonte</b>: se ve desde cualquier lado: <b>360°</b>.' },
+  todas: { n: 'Todas', d: 'Tope y alcance suman 360°, y los dos costados juntos, 225°: lo mismo que el tope.' },
+};
+function arcoMarc(cx, cy, r, a1, a2) { // arco de a1 a a2 grados (0 = proa, sentido de las agujas)
+  const P = a => [cx + r * Math.sin(a * Math.PI / 180), cy - r * Math.cos(a * Math.PI / 180)].map(v => vzR(v)).join(' ');
+  if (a2 - a1 >= 360) return `M${P(0)}A${r} ${r} 0 1 1 ${P(180)}A${r} ${r} 0 1 1 ${P(359.99)}`;
+  return `M${P(a1)}A${r} ${r} 0 ${a2 - a1 > 180 ? 1 : 0} 1 ${P(a2)}`;
+}
+VIZ.fotoLuces = {
+  init: o => ({ f: o.f, cx: o.cx, cy: o.cy, r: o.r, alt: o.alt || '', pie: o.pie || '', k: 'todas' }),
+  draw(st) {
+    const [R1, R2, R3] = st.r, k = st.k, ver = x => k === 'todas' || k === x;
+    const arc = (d, c, w, i, das) => `<path class="vz-traza" pathLength="1" d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" style="animation-delay:${k === 'todas' ? i * 0.9 : 0}s"${das ? ' opacity=".9"' : ''}/>`;
+    let g = `<image href="img/temario/${st.f}.webp" x="0" y="0" width="960" height="640"/>`;
+    if (ver('todo')) g += arc(arcoMarc(st.cx, st.cy, R3, 0, 360), '#fff', 4, 3, 1) + (k === 'todo' ? '' : '');
+    if (ver('tope')) g += arc(arcoMarc(st.cx, st.cy, R1, -112.5, 112.5), '#fff', 9, 0);
+    if (ver('costados')) g += arc(arcoMarc(st.cx, st.cy, R2, 0, 112.5), '#3EDB86', 11, 1) + arc(arcoMarc(st.cx, st.cy, R2, -112.5, 0), '#FF5A5A', 11, 1);
+    if (ver('alcance')) g += arc(arcoMarc(st.cx, st.cy, R1, 112.5, 247.5), '#FFE9A8', 9, 2);
+    // rótulos con el ángulo de cada arco
+    const L = [];
+    if (ver('tope')) L.push(['', 'Tope 225°', st.cx, st.cy - R1, st.cx, st.cy - R1 - 40, 'middle']);
+    if (ver('costados')) { L.push(['', 'Estribor 112,5°', st.cx + R2 * 0.92, st.cy - R2 * 0.38, st.cx + R3 + 20, st.cy - 150, 'start']); L.push(['', 'Babor 112,5°', st.cx - R2 * 0.92, st.cy - R2 * 0.38, st.cx - R3 - 20, st.cy - 150, 'end']); }
+    if (ver('alcance')) L.push(['', 'Alcance 135°', st.cx, st.cy + R1, st.cx, st.cy + R1 + 64, 'middle']);
+    if (ver('todo')) L.push(['', 'Todo horizonte 360°', st.cx + R3 * 0.8, st.cy + R3 * 0.6, st.cx + R3 + 30, st.cy + R3 * 0.6 + 60, 'middle']);
+    g += fotoLabs(L.filter(x => x[5] < 630 && x[5] > 30), null);
+    const bt = Object.keys(LUCES_SEC).map(x => vzBtn('k', LUCES_SEC[x].n, x === k, `data-k="${x}"`)).join('');
+    return `<svg viewBox="0 0 960 640" class="vz-scene vz-foto vz-luces" role="img" aria-label="${esc(st.alt)}">${g}</svg>
+<div class="vzbar">${bt}</div>
+<div class="vz-lee">${LUCES_SEC[k].d}</div>
+<figcaption>${st.pie}</figcaption>`;
+  },
+  act(st, d, box) {
+    if (d.vz !== 'k') return false;
+    st.k = d.k;
+    // que los arcos se vuelvan a dibujar desde cero
+    setTimeout(() => box.querySelectorAll('.vz-traza').forEach(el => { el.style.animationName = 'none'; void el.getBoundingClientRect(); el.style.animationName = ''; }), 0);
+  },
+};
+
+/* Hélices dextrógira y levógira de la ilustración girando de verdad, y qué hace la popa al dar atrás */
+VIZ.fotoHelice = {
+  init: () => ({ m: 'avante', p: null }),
+  draw(st) {
+    const m = st.m, atras = m !== 'avante';
+    let g, lee;
+    if (m !== 'popa') {
+      g = `<image href="img/temario/helice-fondo.webp" x="0" y="0" width="960" height="640"/>`;
+      [[242, 'helice-dextro', 1], [722, 'helice-levo', -1]].forEach(([x, f, sg]) => {
+        const dir = sg * (atras ? -1 : 1) > 0 ? 'normal' : 'reverse';
+        g += `<g class="vz-rota" style="transform-origin:${x}px 320px;animation-direction:${dir}"><image href="img/temario/${f}.webp" x="${x - 205}" y="105" width="410" height="410"/></g>`;
+      });
+      g += fotoLabs([['', atras ? 'Dextrógira: atrás, a la izquierda' : 'Dextrógira: a la derecha', 242, 412, 242, 612, 'middle'], ['', atras ? 'Levógira: atrás, a la derecha' : 'Levógira: a la izquierda', 722, 412, 722, 612, 'middle']], null);
+      lee = atras ? 'Dando <b>atrás</b>, cada hélice gira <b>al revés</b> que avante (siempre mirando desde popa). Toca <b>¿Dónde cae la popa?</b> para ver qué le pasa al barco.' : 'Mirando <b>desde popa</b> y dando <b>avante</b>: la <b>dextrógira</b> (paso a derechas) gira en el sentido de las agujas del reloj; la <b>levógira</b> (paso a izquierdas), al contrario.';
+    } else {
+      g = `<image href="img/temario/mar-abierto.webp" x="0" y="0" width="960" height="640"/>`;
+      [[240, 'D', 'Dextrógira: popa a babor', '#FF5A5A'], [720, 'L', 'Levógira: popa a estribor', '#3EDB86']].forEach(([x, k, n, c]) => {
+        g += `<path d="M${x} 90V540" stroke="#fff" stroke-width="2" stroke-dasharray="8 10" opacity=".35"/>`;
+        g += `<g class="vz-cae vz-cae${k}"><image href="img/temario/lancha-arriba.webp" x="${x - 35.5}" y="110" width="71" height="190"/></g>`;
+        const sx = k === 'D' ? -1 : 1;
+        g += `<path d="M${x} 420q${sx * 30} 40 ${sx * 95} 40" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" marker-end="url(#vzfl${k})"/><defs><marker id="vzfl${k}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${c}"/></marker></defs>`;
+        g += fotoLabs([['', n, x + sx * 95, 460, x, 600, 'middle']], null);
+      });
+      lee = 'Dando <b>atrás</b> con el timón a la vía, la popa no va recta: con hélice <b>dextrógira</b> cae a <b>babor</b> (y la proa a estribor); con <b>levógira</b>, a <b>estribor</b>.<br><b>¿Por qué?</b> Las palas de abajo trabajan en agua más profunda, con más presión, y empujan más que las de arriba: la hélice «rueda» de lado como una rueda sobre el fondo (<b>presión lateral</b>). Además, el agua que la hélice lanza hacia proa golpea más un costado de la popa (<b>corriente de expulsión</b>). Las dos empujan la popa hacia el mismo lado.';
+    }
+    const bt = [['avante', 'Avante'], ['atras', 'Atrás'], ['popa', '¿Dónde cae la popa?']].map(([k, n]) => vzBtn('m', n, k === m, `data-k="${k}"`)).join('');
+    return `<svg viewBox="0 0 960 640" class="vz-scene vz-foto" role="img" aria-label="Hélice dextrógira y levógira">${g}</svg>
+<div class="vzbar">${bt}</div>
+<div class="vz-lee">${lee}</div>
+<figcaption>Las hélices se miran siempre desde popa, como si fueras detrás del barco.</figcaption>`;
+  },
+  act(st, d) { if (d.vz === 'm') st.m = d.k; else return false; },
 };
 
 /* --- tipos de ancla --- */
@@ -9466,7 +9642,7 @@ window.PPERC = (function () {
   };
 })();
 (function () {
-  var STUBS = {"pnb":{"curso":{"id":"pnb","siglas":"PNB","nombre":"Patrón para Navegación Básica","app":"Rumbo al PNB"},"version":"2026-11-26","exam":{"name":"Primera convocatoria de 2027 (Andalucía)","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad (en Andalucía, Málaga, Sevilla, Cádiz y otras capitales)","prev":"En Andalucía suele haber tres convocatorias al año (marzo, junio y otoño); las fechas salen en el BOJA a principios de año.","questions":27,"options":4,"minutes":45,"pass":17,"units":[{"n":"UT1 · Nomenclatura náutica","q":4,"max":null},{"n":"UT2 · Elementos de amarre y fondeo","q":2,"max":null},{"n":"UT3 · Seguridad","q":4,"max":null},{"n":"UT4 · Legislación","q":2,"max":null},{"n":"UT5 · Balizamiento","q":5,"max":2},{"n":"UT6 · Reglamento (RIPA)","q":10,"max":5}],"limits":[{"n":"Balizamiento","ts":[5],"max":2},{"n":"Reglamento","ts":[6,7,8],"max":5}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"per":{"curso":{"id":"per","siglas":"PER","nombre":"Patrón de Embarcaciones de Recreo","app":"Rumbo al PER"},"version":"2026-11-30","exam":{"name":"Primera convocatoria de 2027 (Andalucía)","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad (en Andalucía, Málaga, Sevilla, Cádiz y otras capitales)","prev":"En Andalucía suele haber tres convocatorias al año (marzo, junio y otoño); las fechas salen en el BOJA a principios de año.","questions":45,"options":4,"minutes":90,"pass":32,"units":[{"n":"UT1 · Nomenclatura náutica","q":4,"max":null},{"n":"UT2 · Elementos de amarre y fondeo","q":2,"max":null},{"n":"UT3 · Seguridad","q":4,"max":null},{"n":"UT4 · Legislación","q":2,"max":null},{"n":"UT5 · Balizamiento","q":5,"max":2},{"n":"UT6 · Reglamento (RIPA)","q":10,"max":5},{"n":"UT7 · Maniobra","q":2,"max":null},{"n":"UT8 · Emergencias en la mar","q":3,"max":null},{"n":"UT9 · Meteorología","q":4,"max":null},{"n":"UT10 · Teoría de navegación","q":5,"max":null},{"n":"UT11 · Carta de navegación","q":4,"max":2}],"limits":[{"n":"Balizamiento","ts":[5],"max":2},{"n":"Reglamento","ts":[6],"max":5},{"n":"Carta de navegación","ts":[11],"max":2}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"py":{"curso":{"id":"py","siglas":"PY","nombre":"Patrón de Yate","app":"Rumbo al PY"},"version":"2026-12-12","exam":{"name":"Próxima convocatoria","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad","prev":"Las fechas salen en el boletín oficial de cada administración.","questions":40,"options":4,"minutes":120,"pass":28,"units":[{"n":"Seguridad en la mar","q":10,"max":null},{"n":"Meteorología","q":10,"max":null},{"n":"Teoría de navegación","q":10,"max":5},{"n":"Navegación carta","q":10,"max":3}],"limits":[{"n":"Teoría de navegación","ts":[3],"max":5},{"n":"Navegación carta","ts":[4],"max":3}],"modulos":[{"n":"Módulo genérico","minutes":45,"mats":[{"n":"Seguridad en la mar","ts":[1],"max":5},{"n":"Meteorología","ts":[2],"max":5}]},{"n":"Módulo de navegación","minutes":75,"mats":[{"n":"Teoría de navegación","ts":[3],"max":5},{"n":"Navegación carta","ts":[4],"max":3}]}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"cy":{"curso":{"id":"cy","siglas":"CY","nombre":"Capitán de Yate","app":"Rumbo al CY"},"version":"2026-12-12","exam":{"name":"Próxima convocatoria","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad","prev":"Las fechas salen en el boletín oficial de cada administración.","questions":40,"options":4,"minutes":150,"pass":28,"units":[{"n":"Teoría de navegación","q":10,"max":5},{"n":"Cálculo de navegación","q":10,"max":4},{"n":"Meteorología","q":10,"max":null},{"n":"Inglés","q":10,"max":null}],"limits":[{"n":"Teoría de navegación","ts":[1],"max":5},{"n":"Cálculo de navegación","ts":[2],"max":4}],"modulos":[{"n":"Módulo de navegación","minutes":90,"mats":[{"n":"Teoría de navegación","ts":[1],"max":5},{"n":"Cálculo de navegación","ts":[2],"max":4}]},{"n":"Módulo genérico","minutes":60,"mats":[{"n":"Meteorología","ts":[3],"max":5},{"n":"Inglés","ts":[4],"max":5}]}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"pper":{"curso":{"id":"pper","siglas":"PPER","nombre":"Patrón Profesional de Embarcaciones de Recreo","app":"Rumbo al PPER","storeKey":"rumbo-pper-v1"},"version":"2026.11.24","exam":{"name":"Primera convocatoria de 2027","approx":true,"date":"2027-04-17","enrolFrom":"2027-03-01","enrolTo":"2027-03-15","place":"Madrid (lugar por confirmar)","prev":"En 2026 fue el sábado 18 de abril, con matrícula del 1 al 15 de marzo; la segunda, el 21 de noviembre.","questions":30,"options":4,"minutes":60,"pass":18},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]}};
+  var STUBS = {"pnb":{"curso":{"id":"pnb","siglas":"PNB","nombre":"Patrón para Navegación Básica","app":"Rumbo al PNB"},"version":"2026-11-26","exam":{"name":"Primera convocatoria de 2027 (Andalucía)","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad (en Andalucía, Málaga, Sevilla, Cádiz y otras capitales)","prev":"En Andalucía suele haber tres convocatorias al año (marzo, junio y otoño); las fechas salen en el BOJA a principios de año.","questions":27,"options":4,"minutes":45,"pass":17,"units":[{"n":"UT1 · Nomenclatura náutica","q":4,"max":null},{"n":"UT2 · Elementos de amarre y fondeo","q":2,"max":null},{"n":"UT3 · Seguridad","q":4,"max":null},{"n":"UT4 · Legislación","q":2,"max":null},{"n":"UT5 · Balizamiento","q":5,"max":2},{"n":"UT6 · Reglamento (RIPA)","q":10,"max":5}],"limits":[{"n":"Balizamiento","ts":[5],"max":2},{"n":"Reglamento","ts":[6,7,8],"max":5}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"per":{"curso":{"id":"per","siglas":"PER","nombre":"Patrón de Embarcaciones de Recreo","app":"Rumbo al PER"},"version":"2026-11-30","exam":{"name":"Primera convocatoria de 2027 (Andalucía)","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad (en Andalucía, Málaga, Sevilla, Cádiz y otras capitales)","prev":"En Andalucía suele haber tres convocatorias al año (marzo, junio y otoño); las fechas salen en el BOJA a principios de año.","questions":45,"options":4,"minutes":90,"pass":32,"units":[{"n":"UT1 · Nomenclatura náutica","q":4,"max":null},{"n":"UT2 · Elementos de amarre y fondeo","q":2,"max":null},{"n":"UT3 · Seguridad","q":4,"max":null},{"n":"UT4 · Legislación","q":2,"max":null},{"n":"UT5 · Balizamiento","q":5,"max":2},{"n":"UT6 · Reglamento (RIPA)","q":10,"max":5},{"n":"UT7 · Maniobra","q":2,"max":null},{"n":"UT8 · Emergencias en la mar","q":3,"max":null},{"n":"UT9 · Meteorología","q":4,"max":null},{"n":"UT10 · Teoría de navegación","q":5,"max":null},{"n":"UT11 · Carta de navegación","q":4,"max":2}],"limits":[{"n":"Balizamiento","ts":[5],"max":2},{"n":"Reglamento","ts":[6],"max":5},{"n":"Carta de navegación","ts":[11],"max":2}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"py":{"curso":{"id":"py","siglas":"PY","nombre":"Patrón de Yate","app":"Rumbo al PY"},"version":"2026-12-12","exam":{"name":"Próxima convocatoria","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad","prev":"Las fechas salen en el boletín oficial de cada administración.","questions":40,"options":4,"minutes":120,"pass":28,"units":[{"n":"Seguridad en la mar","q":10,"max":null},{"n":"Meteorología","q":10,"max":null},{"n":"Teoría de navegación","q":10,"max":5},{"n":"Navegación carta","q":10,"max":3}],"limits":[{"n":"Teoría de navegación","ts":[3],"max":5},{"n":"Navegación carta","ts":[4],"max":3}],"modulos":[{"n":"Módulo genérico","minutes":45,"mats":[{"n":"Seguridad en la mar","ts":[1],"max":5},{"n":"Meteorología","ts":[2],"max":5}]},{"n":"Módulo de navegación","minutes":75,"mats":[{"n":"Teoría de navegación","ts":[3],"max":5},{"n":"Navegación carta","ts":[4],"max":3}]}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]},"cy":{"curso":{"id":"cy","siglas":"CY","nombre":"Capitán de Yate","app":"Rumbo al CY"},"version":"2026-12-12","exam":{"name":"Próxima convocatoria","approx":true,"date":"2027-03-13","enrolFrom":"2027-01-15","enrolTo":"2027-02-12","place":"Según tu comunidad","prev":"Las fechas salen en el boletín oficial de cada administración.","questions":40,"options":4,"minutes":150,"pass":28,"units":[{"n":"Teoría de navegación","q":10,"max":5},{"n":"Cálculo de navegación","q":10,"max":4},{"n":"Meteorología","q":10,"max":null},{"n":"Inglés","q":10,"max":null}],"limits":[{"n":"Teoría de navegación","ts":[1],"max":5},{"n":"Cálculo de navegación","ts":[2],"max":4}],"modulos":[{"n":"Módulo de navegación","minutes":90,"mats":[{"n":"Teoría de navegación","ts":[1],"max":5},{"n":"Cálculo de navegación","ts":[2],"max":4}]},{"n":"Módulo genérico","minutes":60,"mats":[{"n":"Meteorología","ts":[3],"max":5},{"n":"Inglés","ts":[4],"max":5}]}]},"topics":[],"questions":[],"replicas":[],"claves":[],"repeats":[]}};
   var id = 'pper';
   try { id = localStorage.getItem('rumbo-curso') || 'pper'; } catch (e) { /* sin almacenamiento */ }
   if (!STUBS[id]) id = 'pper';
