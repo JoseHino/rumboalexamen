@@ -26,15 +26,15 @@
       #manage{display:block;margin:10px auto;padding:0 14px;border-radius:8px}
       [hidden]{display:none!important}
     </style>
-    <button id="manage">Configurar cookies</button>
+    <button id="manage">Configurar cookies de Microsoft Clarity</button>
     <aside role="region" aria-label="Analítica opcional" hidden>
       <strong>¿Nos ayudas a mejorar las guías?</strong>
-      <p>Si aceptas, Microsoft Clarity usará cookies y grabará tus interacciones en las páginas públicas de cursos, guías y exámenes para analizar cómo se usan. Puedes cambiar de opinión en «Configurar cookies» al pie. <a href="/legal.html#cookies" target="_blank" rel="noopener">Más información</a></p>
+      <p>Si aceptas, Microsoft Clarity usará cookies y grabará tus interacciones en las páginas públicas de cursos, guías y exámenes para analizar cómo se usan. Puedes cambiar de opinión en «Configurar cookies de Microsoft Clarity» al pie. <a href="/legal.html#cookies" target="_blank" rel="noopener">Más información</a></p>
       <div><button id="no">Rechazar</button><button id="yes">Aceptar</button></div>
     </aside>`;
   const el = s => root.querySelector(s);
   const panel = el('aside');
-  panel.hidden = legal || !!existing;
+  panel.hidden = true;
   const anchor = document.querySelector('#cookies');
   if (legal && anchor) anchor.append(box);
   else document.body.append(box);
