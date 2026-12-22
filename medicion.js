@@ -39,7 +39,7 @@
     gtag('js', new Date());
     let ref = '';
     try { ref = new URL(document.referrer).origin + '/'; } catch {}
-    gtag('config', id, {send_page_view:false, allow_google_signals:false, allow_ad_personalization_signals:false,
+    gtag('config', id, {send_page_view:true, allow_google_signals:false, allow_ad_personalization_signals:false,
       cookie_expires:15552000, cookie_update:false, page_location:location.origin + path,
       page_referrer:ref, page_title:'Rumbo al Examen ' + path, ignore_referrer:!ref});
     const tag = document.createElement('script');
@@ -47,7 +47,6 @@
     tag.referrerPolicy = 'no-referrer';
     tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
     document.head.append(tag);
-    gtag('event','page_view',{send_to:id});
     const c = course(path.split('/')[1]);
     if (c) gtag('event','view_course',{course_id:c,send_to:id});
     if (account) invoices(account);
