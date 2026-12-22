@@ -83,6 +83,13 @@
     <p>Si aceptas, Google Analytics usará cookies para medir visitas, registros, pruebas y compras. Puedes estudiar igual si rechazas. Cambia tu decisión en <a href="/legal.html#cookies" target="_blank" rel="noopener">Cookies</a>.</p>
     <div><button>Rechazar</button><button>Aceptar</button></div></aside>`;
     panel = root.querySelector('aside');
+    if (!legal && path !== '/') {
+      const settings = document.createElement('a');
+      settings.href = '/legal.html#cookies';
+      settings.textContent = 'Configurar cookies de Google Analytics';
+      settings.style.cssText = 'display:block;width:fit-content;margin:10px auto;padding:12px 14px;background:white;border-radius:8px;font:15px/1.45 system-ui;text-align:center';
+      root.append(settings);
+    }
     root.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>choose(i===1));
     document.getElementById('cambiar-cookies')?.addEventListener('click',()=>{panel.hidden=false;root.querySelector('button').focus()});
     const status = document.getElementById('estado-cookies');
