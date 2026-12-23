@@ -5872,41 +5872,64 @@ function veleroNudo(c) {
   const k = Object.keys(NUDOS).find(key => NUDOS[key].n === c.t);
   return k ? vizHtml(['nudo',{k}]) : '';
 }
+const destinosVelero = {
+  "Casco y cubierta": "Casco",
+  "Crujía, babor y estribor": "Plano de crujía",
+  "Costados, amuras, través y aletas": "Amura",
+  "Flotación, obra viva y obra muerta": "Línea de flotación",
+  "Bañera e imbornales": "Bañera",
+  "Aberturas de cubierta": "Escotilla",
+  "Pasamanos, candeleros y guardamancebos": "Candeleros",
+  "Estructura: la espina dorsal": "Montaje del casco",
+  "Estructura: baos, regala, borda y mamparos": "Baos",
+  "Varengas, sentina, grifos y bombas": "Sentina",
+  "Molinete": "Molinete",
+  "Línea de fondeo y ancla": "Línea de fondeo",
+  "Tipos de ancla": "Ancla Danforth",
+  "Voces del fondeo": "Virar",
+  "Timón": "Timón",
+  "Hélice: partes": "Hélice",
+  "Hélice dextrógira y levógira": "Hélice dextrógira",
+  "Eslora, manga y puntal": "Eslora",
+  "Francobordo, calado y asiento": "Calado",
+  "Desplazamiento": "Desplazamiento máximo",
+  "Escora, barlovento y sotavento": "Escorar",
+  "Portillos y tragaluces": "Portillos",
+  "El plan": "Plan",
+  "Capacete": "Capacete",
+  "Calado medio": "Calado medio",
+  "Pasacascos": "Grifo de fondo",
+  "Hélice de paso variable y hélice plegable": "Hélice de palas abatibles",
+  "En el muelle": "Muelle",
+  "Defensas y bichero": "Defensas",
+  "Partes de un cabo": "Chicote",
+  "Herrajes a bordo": "Cornamusa",
+  "Nudo llano": "Nudo llano",
+  "Vuelta de rezón": "Vuelta de rezón",
+  "Ballestrinque": "Ballestrinque",
+  "As de guía": "As de guía",
+  "Fondear a la gira": "Fondeo a la gira",
+  "Cuánta cadena filar": "Filar",
+  "Círculo de borneo": "Círculo de borneo",
+  "Garreo y vigilancia": "Garreo",
+  "Levar": "Levar",
+  "Curva de evolución": "Curva de evolución",
+  "Ciaboga con una hélice": "Ciaboga",
+  "Velocidad de gobierno y arrancada": "Arrancada",
+  "Hacer firme un cabo": "Hacer firme",
+  "Las amarras": "Largo de proa",
+  "Coger una boya": "Boya de amarre",
+  "Luz de tope": "Luz de tope",
+  "Luces de costado": "Luz de estribor"
+};
 function veleroHtml(c) {
   if (!['per','pnb'].includes(CURSO.id)) return '';
-  const vistas = new Map([
-    ['Casco y cubierta','proa','De proa a popa'],
-    ['Crujía, babor y estribor','crujia','Distingue las dos bandas'],
-    ['Costados, amuras, través y aletas','amura','Busca la amura y la aleta'],
-    ['Flotación, obra viva y obra muerta','flotacion','Localiza la línea de flotación'],
-    ['Bañera e imbornales','banera','Explora la bañera'],
-    ['Aberturas de cubierta','escotilla','Localiza la escotilla'],
-    ['Pasamanos, candeleros y guardamancebos','candeleros','Identifica los candeleros'],
-    ['Estructura: la espina dorsal','quilla','Observa la quilla bajo el agua'],
-    ['Estructura: baos, regala, borda y mamparos','regala','Recorre la regala'],
-    ['Molinete','molinete','Localiza el molinete'],
-    ['Línea de fondeo y ancla','ancla','Busca el ancla en proa'],
-    ['Tipos de ancla','ancla','Observa el ancla del velero'],
-    ['Voces del fondeo','molinete','¿Dónde se vira la cadena?'],
-    ['Timón','pala','Observa la pala del timón'],
-    ['Hélice: partes','helice','Examina la hélice'],
-    ['Hélice dextrógira y levógira','helice','Localiza la hélice en popa'],
-    ['Eslora, manga y puntal','eslora','Compara las medidas'],
-    ['Francobordo, calado y asiento','calado','Compara calado y francobordo'],
-    ['Portillos y tragaluces','portillos','Busca los portillos'],
-    ['Capacete','capacete','Localiza el capacete'],
-    ['Calado medio','calado','¿Desde dónde se mide el calado?'],
-    ['Ballestrinque','candeleros','¿De qué candelero colgarías una defensa?'],
-    ['Vuelta de rezón','ancla','Localiza el ancla a la que unirías el cabo'],
-    ['Defensas y bichero','costado','¿Qué zona protegen las defensas?'],
-    ['Fondear a la gira','ancla','Localiza el ancla'],
-    ['Cuánta cadena filar','molinete','Localiza el molinete'],
-    ['Levar','molinete','¿Con qué equipo recogerías la cadena?']
-  ].map(([t,id,label]) => [t,{id,label}]));
-  const v = vistas.get(c.t);
-  return v ? `<button type="button" data-velero="${v.id}" style="display:flex;align-items:center;text-align:left;gap:12px;width:100%;margin:16px 0;padding:14px;background:#e6f4fa;color:#073d70;border:1px solid #97cbdc;border-radius:12px;font:inherit;cursor:pointer">
-    <svg aria-hidden="true" width="38" height="38" style="flex:none" viewBox="0 0 40 40" fill="currentColor"><path d="M21 3v23H5zM24 10l10 16H24zM3 29h34l-6 6H10z"/></svg>
-    <span><strong>Ver en el velero 3D</strong><br><small>${v.label}</small></span></button>` : '';
+  const pieza = destinosVelero[c.t];
+  if (!pieza || typeof pieza !== 'string') return '';
+  return `<div style="display:flex;flex-wrap:wrap;gap:8px;margin:16px 0">
+    <button type="button" data-velero="" style="flex:1 1 155px;background:#083965;color:white;border:0;border-radius:12px;padding:13px;font:inherit;font-weight:bold;cursor:pointer">Explorar velero 3D</button>
+    <button type="button" data-velero="${esc(pieza)}" style="flex:1 1 155px;background:#e6f4fa;color:#073d70;border:1px solid #97cbdc;border-radius:12px;padding:13px;font:inherit;cursor:pointer">Ver en 3D · ${esc(pieza)}</button>
+  </div>`;
 }
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-velero]');
@@ -5918,8 +5941,19 @@ document.addEventListener('click', event => {
     <button type="button" style="font:inherit;font-weight:bold;color:white;background:#083965;border:none;text-align:left;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;cursor:pointer">← Volver a la ficha</button>
     <iframe title="Explora las partes del velero" style="border:0;width:100%;flex:1;min-height:0"></iframe></div>`;
   const frame = dialog.querySelector('iframe');
-  frame.fichas = Object.fromEntries((TOPIC[1]?.cards || []).map(c => [c.t,c]));
-  frame.src = './velero/index.html#' + button.dataset.velero;
+  const pieza = button.dataset.velero;
+  if (pieza) frame.onload = () => {
+    const doc = frame.contentDocument;
+    const input = doc.querySelector('input[type=search]') || doc.querySelector('input');
+    if (!input) return;
+    input.value = pieza;
+    input.dispatchEvent(new Event('input'));
+    const item = Array.from(doc.querySelectorAll('.piece')).find(el => el.textContent === pieza);
+    item?.click();
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+  };
+  frame.src = './velero/index.html?v=22dic';
   dialog.querySelector('button').onclick = () => dialog.close();
   dialog.onclose = () => dialog.remove();
   document.body.append(dialog);
