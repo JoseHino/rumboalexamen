@@ -5867,6 +5867,64 @@ function marcasCcaa(c, t) {
   });
   return { b, ex: tocadas.size, de: ` de ${ccaaNombre(miCcaa())}` };
 }
+function veleroNudo(c) {
+  if (!['per','pnb'].includes(CURSO.id)) return '';
+  const k = Object.keys(NUDOS).find(key => NUDOS[key].n === c.t);
+  return k ? vizHtml(['nudo',{k}]) : '';
+}
+function veleroHtml(c) {
+  if (!['per','pnb'].includes(CURSO.id)) return '';
+  const vistas = new Map([
+    ['Casco y cubierta','proa','De proa a popa'],
+    ['Crujía, babor y estribor','crujia','Distingue las dos bandas'],
+    ['Costados, amuras, través y aletas','amura','Busca la amura y la aleta'],
+    ['Flotación, obra viva y obra muerta','flotacion','Localiza la línea de flotación'],
+    ['Bañera e imbornales','banera','Explora la bañera'],
+    ['Aberturas de cubierta','escotilla','Localiza la escotilla'],
+    ['Pasamanos, candeleros y guardamancebos','candeleros','Identifica los candeleros'],
+    ['Estructura: la espina dorsal','quilla','Observa la quilla bajo el agua'],
+    ['Estructura: baos, regala, borda y mamparos','regala','Recorre la regala'],
+    ['Molinete','molinete','Localiza el molinete'],
+    ['Línea de fondeo y ancla','ancla','Busca el ancla en proa'],
+    ['Tipos de ancla','ancla','Observa el ancla del velero'],
+    ['Voces del fondeo','molinete','¿Dónde se vira la cadena?'],
+    ['Timón','pala','Observa la pala del timón'],
+    ['Hélice: partes','helice','Examina la hélice'],
+    ['Hélice dextrógira y levógira','helice','Localiza la hélice en popa'],
+    ['Eslora, manga y puntal','eslora','Compara las medidas'],
+    ['Francobordo, calado y asiento','calado','Compara calado y francobordo'],
+    ['Portillos y tragaluces','portillos','Busca los portillos'],
+    ['Capacete','capacete','Localiza el capacete'],
+    ['Calado medio','calado','¿Desde dónde se mide el calado?'],
+    ['Ballestrinque','candeleros','¿De qué candelero colgarías una defensa?'],
+    ['Vuelta de rezón','ancla','Localiza el ancla a la que unirías el cabo'],
+    ['Defensas y bichero','costado','¿Qué zona protegen las defensas?'],
+    ['Fondear a la gira','ancla','Localiza el ancla'],
+    ['Cuánta cadena filar','molinete','Localiza el molinete'],
+    ['Levar','molinete','¿Con qué equipo recogerías la cadena?']
+  ].map(([t,id,label]) => [t,{id,label}]));
+  const v = vistas.get(c.t);
+  return v ? `<button type="button" data-velero="${v.id}" style="display:flex;align-items:center;text-align:left;gap:12px;width:100%;margin:16px 0;padding:14px;background:#e6f4fa;color:#073d70;border:1px solid #97cbdc;border-radius:12px;font:inherit;cursor:pointer">
+    <svg aria-hidden="true" width="38" height="38" style="flex:none" viewBox="0 0 40 40" fill="currentColor"><path d="M21 3v23H5zM24 10l10 16H24zM3 29h34l-6 6H10z"/></svg>
+    <span><strong>Ver en el velero 3D</strong><br><small>${v.label}</small></span></button>` : '';
+}
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-velero]');
+  if (!button) return;
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('aria-label','Velero interactivo');
+  dialog.style.cssText = 'padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;background:#083965';
+  dialog.innerHTML = `<div style="display:flex;flex-direction:column;height:100%">
+    <button type="button" style="font:inherit;font-weight:bold;color:white;background:#083965;border:none;text-align:left;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;cursor:pointer">← Volver a la ficha</button>
+    <iframe title="Explora las partes del velero" style="border:0;width:100%;flex:1;min-height:0"></iframe></div>`;
+  const frame = dialog.querySelector('iframe');
+  frame.fichas = Object.fromEntries((TOPIC[1]?.cards || []).map(c => [c.t,c]));
+  frame.src = './velero/index.html#' + button.dataset.velero;
+  dialog.querySelector('button').onclick = () => dialog.close();
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+});
 function cardHtml(c, i, n, list) {
   const mc = marcasCcaa(c, cur().p && cur().p.t);
   return `<article class="lcard ${list ? 'list' : ''}" ${list ? '' : 'id="lcard"'}>
@@ -5875,7 +5933,8 @@ function cardHtml(c, i, n, list) {
   ${c.img ? `<figure class="cimg"><img src="img/temario/${c.img.f}.webp" width="960" height="640" alt="${esc(c.img.alt || c.t)}" loading="lazy" decoding="async"><figcaption>${c.img.pie}</figcaption></figure>` : ''}
   <div class="body">${mc.b}</div>
   ${c.fig ? `<figure class="cfig">${c.fig}</figure>` : ''}
-  ${c.viz ? vizHtml(c.viz) : ''}
+  ${c.viz ? vizHtml(c.viz) : veleroNudo(c)}
+  ${veleroHtml(c)}
   ${mc.ex ? `<div class="excae"><span>Cae en el examen</span> lo marcado en rojo ha salido en ${plural(mc.ex, 'pregunta oficial', 'preguntas oficiales')}${mc.de}</div>` : ''}
   ${c.tip ? `<div class="tip">${flagSvg('L', 'Atención')}<span><b>Ojo al examen.</b> ${c.tip}</span></div>` : ''}
   ${c.ref ? `<div class="ref">${esc(c.ref)}</div>` : ''}

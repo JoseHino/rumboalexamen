@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0B4EA2">
+<title>Barco 3D · Rumbo al examen</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<style>
+:root{--azul:#0B4EA2;--azul-s:#E7EEF8;--ink:#15181C;--rule:#E1E4E8;--ok:#1B7A45;--bad:#C8102E;--oro:#F6C700;--sup:#FFFFFF}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfdbe6;font-family:'Source Sans 3',system-ui,sans-serif;color:var(--ink);
+  touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;touch-action:manipulation;cursor:pointer}
+#vista{position:fixed;inset:0;height:100dvh}
+#vista canvas{display:block;touch-action:none}
+/* cabecera */
+.cab{position:fixed;left:0;right:0;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;
+  background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+.cab h1{font-size:16px;margin:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.cab h1 small{display:block;font-weight:400;color:#5b636d;font-size:12px}
+.seg{display:flex;background:#EEF1F4;border-radius:6px;padding:2px;flex:none}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:5px;font-size:14px;font-weight:600;color:#4a525c}
+.seg button.on{background:var(--azul);color:#fff}
+/* botones flotantes */
+.herr{position:fixed;left:10px;z-index:15;display:flex;flex-wrap:wrap;gap:6px;bottom:calc(env(safe-area-inset-bottom) + 10px);right:10px;pointer-events:none}
+.herr button{pointer-events:auto;border:1px solid var(--rule);background:rgba(255,255,255,.94);border-radius:6px;padding:7px 11px;font-size:14px;font-weight:600;color:#2b3138}
+.herr button.on{background:var(--azul);border-color:var(--azul);color:#fff}
+/* puntos */
+#puntos{position:fixed;inset:0;pointer-events:none;z-index:10}
+.hs{position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:auto;display:flex;align-items:center;gap:5px;transition:opacity .2s}
+.hs i{width:18px;height:18px;border-radius:50%;background:var(--azul);border:2.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);flex:none}
+.hs.dim i{background:#8796a8}
+.hs span{background:rgba(255,255,255,.95);border:1px solid var(--rule);border-radius:4px;padding:1px 6px;font-size:13px;font-weight:600;white-space:nowrap;display:none}
+body.nombres .hs span,.hs.sel span,.hs:hover span{display:block}
+.hs.sel i{background:var(--oro);border-color:#15181C}
+.hs.oculto{opacity:0;pointer-events:none}
+.hs.medida i{background:#fff;border-color:var(--azul);width:14px;height:14px}
+.hs.medida span{display:block;background:var(--azul);color:#fff;border-color:var(--azul)}
+body.examen .hs:not(.medida){display:none}
+/* ficha */
+.ficha{position:fixed;z-index:30;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 56px);max-width:520px;margin:0 auto;background:var(--sup);border:1px solid var(--rule);
+  border-radius:8px;padding:14px 16px 14px;box-shadow:0 6px 24px rgba(0,0,0,.14);transform:translateY(20px);opacity:0;pointer-events:none;transition:.2s}
+.ficha.on{transform:none;opacity:1;pointer-events:auto}
+.ficha .tema{font-size:12px;color:#5b636d;margin-bottom:2px}
+.ficha h2{margin:0 0 6px;font-size:20px}
+.ficha p{margin:0;font-size:16px;line-height:1.45;max-height:34vh;overflow:auto}
+.ficha p b{color:var(--azul)}
+.ficha .nota{margin-top:8px;font-size:13px;color:#7a5b00;background:#FFF4CC;border-radius:4px;padding:5px 8px}
+.ficha .x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:24px;line-height:1;color:#6b737d;padding:4px 8px}
+/* lista */
+.lista{position:fixed;z-index:25;top:0;bottom:0;right:0;width:min(330px,86vw);background:#fff;border-left:1px solid var(--rule);transform:translateX(105%);transition:.22s;
+  padding:calc(env(safe-area-inset-top) + 64px) 0 calc(env(safe-area-inset-bottom) + 70px);overflow:auto;overscroll-behavior:contain}
+.lista.on{transform:none}
+.lista h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#5b636d;margin:14px 16px 4px}
+.lista button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 16px;font-size:16px;border-bottom:1px solid #F0F2F4}
+.lista button:active{background:var(--azul-s)}
+/* examen */
+.preg{position:fixed;z-index:20;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 64px);max-width:520px;margin:0 auto;background:#15181C;color:#fff;border-radius:8px;padding:10px 14px;
+  display:none;align-items:center;gap:10px}
+body.examen .preg{display:flex}
+.preg .q{flex:1;font-size:18px;font-weight:600;min-width:0}
+.preg .q small{display:block;font-size:12px;font-weight:400;color:#aab3bd}
+.preg .n{font-size:14px;color:#aab3bd;flex:none}
+.preg.ok{background:var(--ok)}.preg.mal{background:var(--bad)}
+.preg button{border:0;border-radius:5px;padding:7px 12px;background:#fff;color:#15181C;font-weight:700}
+.cargando{position:fixed;inset:0;display:grid;place-items:center;z-index:50;background:#dfe7ee;font-size:16px;color:#4a525c;transition:opacity .4s}
+@media (pointer:coarse){.hs i{width:22px;height:22px}}
+</style>
+</head>
+<body>
+<div id="vista"></div>
+<div id="puntos"></div>
+<header class="cab">
+  <h1>Las partes del barco <small>Rumbo al examen</small></h1>
+  <div class="seg"><button data-modo="explorar" class="on">Explorar</button><button data-modo="examen">Examen</button></div>
+</header>
+<div class="preg" id="preg"><div class="q" id="pregQ"></div><div class="n" id="pregN"></div></div>
+<div class="herr">
+  <button id="bPartes">☰ Partes</button>
+  <button id="bNombres">Nombres</button>
+  <button id="bAgua">Ver bajo el agua</button>
+  <button id="bMedidas">Medidas</button>
+  <button id="bVelas" class="on">Velas</button>
+  <button id="bVista">↺ Vista</button>
+</div>
+<div class="ficha" id="ficha"><button class="x" id="fichaX" aria-label="Cerrar">×</button><div class="tema" id="fichaT"></div><h2 id="fichaH"></h2><p id="fichaP"></p><div class="nota" id="fichaN" hidden></div></div>
+<nav class="lista" id="lista"></nav>
+<div class="cargando" id="cargando">Preparando el barco…</div>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+<script type="module">
+import('./barco.js').catch(() => {
+  document.getElementById('cargando').textContent = 'No se pudo abrir el velero. Comprueba la conexión y la compatibilidad con WebGL.';
+});
+</script>
+</body>
+</html>
