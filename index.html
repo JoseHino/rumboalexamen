@@ -5867,11 +5867,6 @@ function marcasCcaa(c, t) {
   });
   return { b, ex: tocadas.size, de: ` de ${ccaaNombre(miCcaa())}` };
 }
-function veleroNudo(c) {
-  if (!['per','pnb'].includes(CURSO.id)) return '';
-  const k = Object.keys(NUDOS).find(key => NUDOS[key].n === c.t);
-  return k ? vizHtml(['nudo',{k}]) : '';
-}
 const destinosVelero = {
   "Casco y cubierta": "Casco",
   "Crujía, babor y estribor": "Plano de crujía",
@@ -5922,55 +5917,82 @@ const destinosVelero = {
   "Luz de tope": "Luz de tope",
   "Luces de costado": "Luz de estribor"
 };
-function veleroHtml(c) {
+function visorHtml(c) {
   if (!['per','pnb'].includes(CURSO.id)) return '';
   const pieza = destinosVelero[c.t];
-  if (!pieza || typeof pieza !== 'string') return '';
-  return `<div style="display:flex;flex-wrap:wrap;gap:8px;margin:16px 0">
-    <button type="button" data-velero="" style="flex:1 1 155px;background:#083965;color:white;border:0;border-radius:12px;padding:13px;font:inherit;font-weight:bold;cursor:pointer">Explorar velero 3D</button>
-    <button type="button" data-velero="${esc(pieza)}" style="flex:1 1 155px;background:#e6f4fa;color:#073d70;border:1px solid #97cbdc;border-radius:12px;padding:13px;font:inherit;cursor:pointer">Ver en 3D · ${esc(pieza)}</button>
-  </div>`;
+  if (typeof pieza !== 'string') return '';
+  const relacionados = {
+    Casco:'Cubierta|Proa|Popa', 'Plano de crujía':'Babor|Estribor', Amura:'Costados|Través|Aleta',
+    'Línea de flotación':'Obra viva|Obra muerta', Bañera:'Imbornales', Escotilla:'Tragaluz|Manguerote de ventilación',
+    Candeleros:'Guardamancebos|Pasamanos', 'Montaje del casco':'Quilla|Roda|Codaste|Cuadernas',
+    Baos:'Regala|Borda|Mamparos', Sentina:'Varengas|Grifo de fondo|Bomba de achique',
+    'Línea de fondeo':'Cadena|Ancla de arado', 'Ancla Danforth':'Rezón|Ancla sin cepo',
+    Virar:'Filar|A la pendura|A pique|Levar', Timón:'Mecha|Pala del timón|Caña del timón',
+    Hélice:'Eje de la hélice|Palas de la hélice|Capacete', 'Hélice dextrógira':'Hélice levógira',
+    Eslora:'Manga|Puntal', Calado:'Francobordo|Asiento', Escorar:'Adrizar|Barlovento|Sotavento',
+    Portillos:'Tragaluz', Muelle:'Noray', Defensas:'Bichero', Chicote:'Firme|Seno|Gaza',
+    Cornamusa:'Bitas|Guíacabos', Garreo:'Vigilancia del fondeo', Arrancada:'Velocidad de gobierno',
+    'Largo de proa':'Largo de popa|Través de proa|Través de popa|Esprín de proa|Esprín de popa',
+    'Luz de estribor':'Luz de babor'
+  };
+  const piezas = [pieza, ...(relacionados[pieza]?.split('|') || [])];
+  return `<velero-ficha style="display:block;margin:16px 0">
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${piezas.map((p,i)=>`<button type="button" aria-pressed="${!i}" style="border:1px solid #87acc5;border-radius:20px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;background:${i?'#edf6fa':'#073d70'};color:${i?'#073d70':'white'}">${esc(p)}</button>`).join('')}</div>
+    <div class="escena" style="border-radius:14px;overflow:hidden;background:#e6f4fa;height:clamp(610px,80dvh,760px)"></div>
+  </velero-ficha>`;
 }
-document.addEventListener('click', event => {
-  const button = event.target.closest('[data-velero]');
-  if (!button) return;
-  const dialog = document.createElement('dialog');
-  dialog.setAttribute('aria-label','Velero interactivo');
-  dialog.style.cssText = 'padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;background:#083965';
-  dialog.innerHTML = `<div style="display:flex;flex-direction:column;height:100%">
-    <button type="button" style="font:inherit;font-weight:bold;color:white;background:#083965;border:none;text-align:left;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;cursor:pointer">← Volver a la ficha</button>
-    <iframe title="Explora las partes del velero" style="border:0;width:100%;flex:1;min-height:0"></iframe></div>`;
-  const frame = dialog.querySelector('iframe');
-  const pieza = button.dataset.velero;
-  if (pieza) frame.onload = () => {
-    const doc = frame.contentDocument;
-    const input = doc.querySelector('input[type=search]') || doc.querySelector('input');
+if (!customElements.get('velero-ficha')) customElements.define('velero-ficha', class extends HTMLElement {
+  connectedCallback() {
+    this.onclick = e => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      this.querySelectorAll('button').forEach(b => {
+        b.setAttribute('aria-pressed',String(b===btn));
+        b.style.background = b===btn?'#073d70':'#edf6fa';
+        b.style.color = b===btn?'white':'#073d70';
+      });
+      this.enfocar();
+    };
+    this.observer = new IntersectionObserver(([entry]) => {
+      if (!this.isConnected) return;
+      if (!entry.isIntersecting) { this.frame?.remove(); this.frame=null; return; }
+      if (this.frame) return;
+      const frame = this.frame = document.createElement('iframe');
+      frame.title = 'Velero 3D · ' + this.closest('article').querySelector('h3').textContent;
+      frame.allowFullscreen = true;
+      frame.style.cssText = 'display:block;border:0;width:100%;height:100%';
+      frame.onload = () => this.enfocar();
+      frame.src = './velero/index.html?v=22dic';
+      this.querySelector('.escena').append(frame);
+    }, {rootMargin:'90px'});
+    this.observer.observe(this);
+  }
+  disconnectedCallback() { this.observer.disconnect(); this.frame?.remove(); this.frame=null; }
+  enfocar() {
+    const doc = this.frame?.contentDocument;
+    const input = doc?.querySelector('input[type=search]') || doc?.querySelector('input');
     if (!input) return;
+    const pieza = this.querySelector('[aria-pressed=true]').textContent;
     input.value = pieza;
     input.dispatchEvent(new Event('input'));
     const item = Array.from(doc.querySelectorAll('.piece')).find(el => el.textContent === pieza);
     item?.click();
     input.value = '';
     input.dispatchEvent(new Event('input'));
-  };
-  frame.src = './velero/index.html?v=22dic';
-  dialog.querySelector('button').onclick = () => dialog.close();
-  dialog.onclose = () => dialog.remove();
-  document.body.append(dialog);
-  dialog.showModal();
+  }
 });
 function cardHtml(c, i, n, list) {
+  const visor = visorHtml(c);
   const mc = marcasCcaa(c, cur().p && cur().p.t);
   return `<article class="lcard ${list ? 'list' : ''}" ${list ? '' : 'id="lcard"'}>
   ${list ? `<div class="mono muted" style="margin-bottom:4px">${i + 1}/${n}</div>` : ''}
   <h3>${c.t}</h3>
-  ${c.img ? `<figure class="cimg"><img src="img/temario/${c.img.f}.webp" width="960" height="640" alt="${esc(c.img.alt || c.t)}" loading="lazy" decoding="async"><figcaption>${c.img.pie}</figcaption></figure>` : ''}
+  ${!visor && c.img ? `<figure class="cimg"><img src="img/temario/${c.img.f}.webp" width="960" height="640" alt="${esc(c.img.alt || c.t)}" loading="lazy" decoding="async"><figcaption>${c.img.pie}</figcaption></figure>` : ''}
   <div class="body">${mc.b}</div>
-  ${c.fig ? `<figure class="cfig">${c.fig}</figure>` : ''}
-  ${c.viz ? vizHtml(c.viz) : veleroNudo(c)}
-  ${veleroHtml(c)}
+  ${!visor && c.fig ? `<figure class="cfig">${c.fig}</figure>` : ''}
   ${mc.ex ? `<div class="excae"><span>Cae en el examen</span> lo marcado en rojo ha salido en ${plural(mc.ex, 'pregunta oficial', 'preguntas oficiales')}${mc.de}</div>` : ''}
   ${c.tip ? `<div class="tip">${flagSvg('L', 'Atención')}<span><b>Ojo al examen.</b> ${c.tip}</span></div>` : ''}
+  ${visor || (c.viz ? vizHtml(c.viz) : '')}
   ${c.ref ? `<div class="ref">${esc(c.ref)}</div>` : ''}
 </article>`;
 }
