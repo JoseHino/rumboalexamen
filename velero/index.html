@@ -3998,3 +3998,41 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -->
+<style>
+#movie .chapters,#movie .repeat{display:none!important}
+#knot-track{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(840px,calc(100% - 20px));padding:8px 12px;box-sizing:border-box;border-radius:16px;background:white;box-shadow:0 3px 20px #10375e24;z-index:10}
+#knot-track input{flex:1;width:auto;height:38px;touch-action:none}
+#knot-track button{height:38px;justify-content:center;flex:none;background:#edf5fc;color:#114c7e;font-weight:bold;border-radius:10px;padding:0;width:46px}
+#knot-track .play{border-radius:50%;width:38px;background:#1265b8;color:white}
+body:has(#knot-track) .tools{bottom:76px}
+body:has(#knot-track) aside.detail{max-height:calc(100% - 115px)}
+@media(max-width:850px) and (min-height:571px){
+ body:has(#knot-track) aside.detail{bottom:76px;max-height:32%;padding-bottom:6px}
+ body:has(#knot-track) .tools{top:105px;bottom:auto;left:auto!important;right:6px;transform:none;flex-direction:column;padding:3px}
+ body:has(#knot-track) .tools :is(i,#sea,#labels,#reset){display:none}
+ body:has(#knot-track) .tools button{padding:0 7px;height:34px}
+ #movie:has(.chapters){margin:4px 0;padding:6px 9px}
+ #movie .phase{margin:0}
+}
+@media(max-width:390px){header{gap:4px}header #movies{font-size:12px;padding:0 5px}header button{padding:0 6px}.tools button{padding:0 6px}}
+@media(max-height:570px){body:has(#knot-track) aside.detail{width:min(34vw,265px);max-height:calc(100% - 84px)}body:has(#knot-track) .tools{bottom:66px}}
+</style>
+<script>
+(() => {
+  const panel = document.querySelector('aside');
+  const sync = () => {
+    const movie = panel.querySelector('#movie:has(.chapters)');
+    const old = document.getElementById('knot-track');
+    if (old && old.movie !== movie) old.remove();
+    const bar = movie?.querySelector('.moviebar');
+    if (!bar) return;
+    bar.id = 'knot-track';
+    bar.movie = movie;
+    bar.querySelector('input').setAttribute('aria-label','Avance del nudo');
+    document.body.append(bar);
+    window.dispatchEvent(new Event('resize'));
+  };
+  new MutationObserver(sync).observe(panel,{subtree:true,childList:true});
+  sync();
+})();
+</script>

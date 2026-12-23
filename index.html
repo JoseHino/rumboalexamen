@@ -5936,17 +5936,57 @@ function visorHtml(c) {
     'Luz de estribor':'Luz de babor'
   };
   const piezas = [pieza, ...(relacionados[pieza]?.split('|') || [])];
-  return `<velero-ficha style="display:block;margin:16px 0">
-    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${piezas.map((p,i)=>`<button type="button" aria-pressed="${!i}" style="border:1px solid #87acc5;border-radius:20px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;background:${i?'#edf6fa':'#073d70'};color:${i?'#073d70':'white'}">${esc(p)}</button>`).join('')}</div>
-    <div class="escena" style="border-radius:14px;overflow:hidden;background:#e6f4fa;height:clamp(610px,80dvh,760px)"></div>
+  return `<style>
+velero-ficha .barra-visor{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+velero-ficha .ampliar{margin-left:auto;background:#083965;color:white;border:0;border-radius:18px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}
+velero-ficha .escena{height:clamp(610px,82dvh,780px);overflow:hidden;background:#e6f4fa;border-radius:14px}
+velero-ficha .aviso-visor{display:none}
+body:has(velero-ficha.amplio){overflow:hidden}
+velero-ficha.amplio{position:fixed;inset:0;z-index:10000;background:var(--surface,#fff);display:flex!important;flex-direction:column;margin:0!important;height:100dvh}
+velero-ficha.amplio .barra-visor{padding:8px 12px;margin:0;flex-wrap:nowrap;overflow-x:auto;flex:none}
+velero-ficha.amplio .barra-visor button{white-space:nowrap;flex:none}
+velero-ficha.amplio .ampliar{position:sticky;right:0;order:2}
+velero-ficha.amplio .escena{flex:1;min-height:0;border-radius:0}
+velero-ficha.amplio .aviso-visor:not(:empty){display:block;max-height:18dvh;overflow:auto;padding:0 14px 8px;font-size:14px;line-height:1.35}
+velero-ficha .aviso-visor .excae{margin:4px 0}
+@media(max-width:680px){
+ #lcard velero-ficha:not(.amplio){margin-inline:-16px!important}
+ velero-ficha .barra-visor{gap:5px;padding-inline:5px}
+ velero-ficha .barra-visor button{font-size:13px!important;padding:8px 10px!important}
+ velero-ficha .escena{height:clamp(610px,85dvh,800px)}
+ velero-ficha.amplio .aviso-visor{max-height:11dvh!important}
+}
+</style>
+<velero-ficha style="display:block;margin:16px 0">
+    <div class="barra-visor">${piezas.map((p,i)=>`<button type="button" aria-pressed="${!i}" style="border:1px solid #87acc5;border-radius:20px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;background:${i?'#edf6fa':'#073d70'};color:${i?'#073d70':'white'}">${esc(p)}</button>`).join('')}<button type="button" class="ampliar">Ampliar</button></div>
+    <div class="aviso-visor"></div>
+    <div class="escena"></div>
   </velero-ficha>`;
 }
 if (!customElements.get('velero-ficha')) customElements.define('velero-ficha', class extends HTMLElement {
   connectedCallback() {
+    const toggle = this.querySelector('.ampliar');
+    const card = this.closest('article');
+    const aviso = this.querySelector('.aviso-visor');
+    if (card.querySelector('.excae')) aviso.innerHTML = card.querySelector('.excae').outerHTML + card.querySelector('.body').innerHTML;
+    const ampliar = on => {
+      this.classList.toggle('amplio',on);
+      toggle.textContent = on ? 'Volver a la ficha' : 'Ampliar';
+      toggle.setAttribute('aria-expanded',String(on));
+    };
+    ampliar(card.id==='lcard' && !card.closest('.ficha-modal') && matchMedia('(min-width: 1000px) and (pointer:fine)').matches);
+    this.tecla = e => {
+      if (e.key==='Escape' && this.classList.contains('amplio')) {
+        e.preventDefault(); e.stopPropagation(); ampliar(false); toggle.focus();
+      }
+    };
+    document.addEventListener('keydown',this.tecla,true);
+
     this.onclick = e => {
+      if (toggle.contains(e.target)) return ampliar(!this.classList.contains("amplio"));
       const btn = e.target.closest('button');
       if (!btn) return;
-      this.querySelectorAll('button').forEach(b => {
+      this.querySelectorAll('[aria-pressed]').forEach(b => {
         b.setAttribute('aria-pressed',String(b===btn));
         b.style.background = b===btn?'#073d70':'#edf6fa';
         b.style.color = b===btn?'white':'#073d70';
@@ -5961,13 +6001,13 @@ if (!customElements.get('velero-ficha')) customElements.define('velero-ficha', c
       frame.title = 'Velero 3D · ' + this.closest('article').querySelector('h3').textContent;
       frame.allowFullscreen = true;
       frame.style.cssText = 'display:block;border:0;width:100%;height:100%';
-      frame.onload = () => this.enfocar();
-      frame.src = './velero/index.html?v=22dic';
+      frame.onload = () => { frame.contentDocument.addEventListener('keydown',this.tecla,true); this.enfocar(); };
+      frame.src = './velero/index.html?v=23barra';
       this.querySelector('.escena').append(frame);
     }, {rootMargin:'90px'});
     this.observer.observe(this);
   }
-  disconnectedCallback() { this.observer.disconnect(); this.frame?.remove(); this.frame=null; }
+  disconnectedCallback() { document.removeEventListener('keydown',this.tecla,true); this.observer.disconnect(); this.frame?.remove(); this.frame=null; }
   enfocar() {
     const doc = this.frame?.contentDocument;
     const input = doc?.querySelector('input[type=search]') || doc?.querySelector('input');
