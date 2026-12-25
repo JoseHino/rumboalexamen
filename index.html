@@ -1241,6 +1241,7 @@ function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch 
 let P = null;
 function fresh() { return { v: 1, ts: 0, xp: 0, days: {}, tp: {}, L: {}, sims: [], badges: {}, theme: 'auto', instant: true, st: { ans: 0, ok: 0, rev: 0 } }; }
 function normalize(o) {
+  if (window.trialRegion && o && o.v === 1) { if (o.ccaa !== window.trialRegion) delete o.sede; o.ccaa = window.trialRegion; }
   const f = fresh();
   if (!o || typeof o !== 'object' || o.v !== 1) return Object.assign(f, CURSO.temasV ? { tmv: CURSO.temasV } : {});
   const r = Object.assign(f, o);
@@ -8193,7 +8194,7 @@ ${window.PPER_WEB && typeof AUTH !== 'undefined' && AUTH.user ? `<div class="lab
 ACT.theme = d => { P.theme = d.k; applyTheme(); save(); rerender(); };
 ACT.reset = () => confirmBox({ title: 'Borrar progreso', text: 'Se borrarán tus millas, estrellas, insignias, repasos y simulacros. No se puede deshacer.', ok: 'Borrar', danger: true }, () => {
   const theme = P.theme;
-  P = fresh(); P.theme = theme;
+  P = fresh(); P.theme = theme; if (window.trialRegion) P.ccaa = window.trialRegion;
   save(); Store.flush(); render(true);
   toast('Progreso borrado');
 });
@@ -8886,6 +8887,7 @@ async function cargarConvocatorias() {
   } catch (e) { /* sin conexión: se usa la copia guardada */ }
 }
 ACT.convCcaa = d => {
+  if (window.trialRegion) return;
   const cambia = P.ccaa !== d.k; P.ccaa = d.k; if (cambia) delete P.sede; save(); aplicarConvocatoria();
   document.querySelectorAll('.modal.ccmodal').forEach(m => m.remove());
   rerender();
@@ -8911,6 +8913,7 @@ function ccaaPregunta() {
 const ccaaNombre = c => ADMIN_NOMBRE[c] || ((DATA.replicas || []).find(r => r.ccaa === c) || {}).ccaaNombre || c;
 /** Dónde se examina el alumno: elegirlo o cambiarlo. Solo las administraciones con exámenes en este curso. */
 function ccaaSelector(titulo) {
+  if (window.trialRegion) return `<p>Prueba gratuita · <b>${esc(ccaaNombre(window.trialRegion))}</b></p>`;
   if (!CCAAS.length) return '';
   const mia = P && P.ccaa;
   const orden = Object.keys(ADMIN_NOMBRE).sort((a, b) => ccaaNombre(a).localeCompare(ccaaNombre(b), 'es'));
@@ -9112,7 +9115,7 @@ const AUTH = {
     const conv = new URLSearchParams(location.search).get('convocatoria');
     if (conv && this.cfg) { this.token_conv = conv.replace(/[^a-f0-9]/g, ''); this.convocatoria(); return; }
     if (this.cfg) this.precioPublico();
-    if (!this.cfg || !window.supabase) { this.paint('Sin conexión', '<p>Para entrar la primera vez necesitas conexión a internet. Después la app funciona sin cobertura.</p>'); return; }
+    if (!this.cfg || !window.supabase) { this.paint('Sin conexión', '<p>Necesitas conexión para verificar el acceso.</p>'); return; }
     this.sb = window.supabase.createClient(this.cfg.url, this.cfg.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'rumbo-pper-auth' } });
     let session = null;
     try { session = (await this.sb.auth.getSession()).data.session; } catch (e) { session = null; }
@@ -9125,33 +9128,91 @@ const AUTH = {
     if (vp) { this.email = vp; this.step = 'code'; }
     this.form();
   },
+  elegirPrueba() {
+    this.paint('Elige tu prueba gratuita', '<p>Una sola prueba por cuenta. El título y la comunidad no se podrán cambiar una vez activada. Para PPER solo hay convocatoria estatal.</p>' +
+      '<label>Título<select style="min-width:0;width:100%;margin-bottom:12px" id="trial-title"><option value="">Elige un título</option>' +
+      CURSOS_WEB.filter(c => c.estado === 'activo' && !this.cursos.includes(c.id)).map(c => '<option value="'+esc(c.id)+'">'+esc(c.siglas)+' · '+esc(c.nombre)+'</option>').join('') +
+      '</select></label><label>Comunidad o convocatoria<select style="min-width:0;width:100%;margin-bottom:12px" id="trial-region" disabled><option>Elige primero un título</option></select></label>' +
+      '<p class="small muted" role="status" id="trial-msg">Las 24 horas empiezan al pulsar el botón.</p><button class="btn wide" style="white-space:normal" id="trial-start" disabled>Activar prueba gratuita de 24 horas</button>' +
+      '<p class="auth-alt"><button class="link" id="trial-skip">Ver cursos y opciones de pago sin activar la prueba</button></p><button class="link" data-auth-do="salir">Cerrar sesión</button>');
+    const el = id => document.getElementById('trial-'+id);
+    const title = el('title'), region = el('region'), start = el('start'), msg = el('msg');
+    el('skip').onclick = () => this.pendiente();
+    title.onchange = async () => {
+      const titulo = title.value;
+      start.disabled = region.disabled = true;
+      region.replaceChildren(new Option(titulo ? 'Cargando…' : 'Elige primero un título',''));
+      if (!titulo) return;
+      const r = await this.sb.rpc('regiones_prueba',{titulo});
+      if (title.value !== titulo) return;
+      if (r.error || !r.data?.length) { region.replaceChildren(new Option('Vuelve a elegir el título','')); return; }
+      region.replaceChildren(new Option('Selecciona una opción',''));
+      const nombre = k => titulo === 'pper' ? 'Estatal · Marina Mercante' : ADMIN_NOMBRE[k] || k;
+      r.data.sort((a,b) => nombre(a).localeCompare(nombre(b),'es')).forEach(k => region.add(new Option(nombre(k),k)));
+      region.disabled = false;
+    };
+    region.onchange = () => { start.disabled = !region.value || !title.value; };
+    start.onclick = async () => {
+      if (start.disabled || !title.value || !region.value) return;
+      start.disabled = title.disabled = region.disabled = el('skip').disabled = true;
+      try {
+        const titulo = title.value;
+        const r = await this.sb.rpc('activar_prueba',{titulo,region:region.value});
+        if (r.error) throw r.error;
+        if (r.data === true) { localStorage.setItem('rumbo-curso',titulo); window.rumboGA?.trial(titulo,new Date(Date.now()+86400000).toISOString()); }
+        location.reload();
+      } catch (e) { msg.innerHTML = 'No se pudo confirmar la activación. <button class="link" data-auth-do="recargar">Comprobar estado</button>'; }
+    };
+  },
   async enter(user, nuevo) {
     window.rumboGA?.account({user,sb:this.sb});
     guardaVerif(null);
-    // Solo entra quien tiene el acceso activo (lista de alumnos). Sin conexión se deja pasar: ya entró antes.
-    let activo = true;
-    try { const { data, error } = await this.sb.rpc('tengo_acceso'); if (!error && data === false) activo = false; } catch (e) { /* sin conexión */ }
-    // prueba gratis de 24 h con el curso completo: empieza la primera vez que entra en un curso que no tiene
-    // (una vez por cuenta y curso); devuelve cuándo acaba, o nada si ya la gastó o el curso es suyo de pago
+    this.user = user;
     this.prueba24 = null;
-    try { const { data, error } = await this.sb.rpc('empezar_prueba', { c: CURSO.id }); if (!error && data) { this.prueba24 = data; activo = true; window.rumboGA?.trial(CURSO.id,data); } } catch (e) { /* sin conexión o sin la función */ }
-    try { localStorage.setItem('rumbo-ya', '1'); } catch (e) { /* sin almacenamiento */ }
-    if (!activo) {
-      // sin acceso todavía: entra en la PRUEBA GRATIS del curso (si la tiene); si no, pantalla de solicitud
-      if (await this.entrarPrueba(user)) return true;
-      borrarLocal();
-      await PPERC.clear();
-      this.user = user;
-      await this.pendiente();
+    this.region24 = null;
+    const fallo = () => {
+      this.paint('No se pudo verificar el acceso', '<p>Comprueba tu conexión e inténtalo otra vez.</p><button class="btn" data-auth-do="recargar">Reintentar</button><button class="link" data-auth-do="salir">Cerrar sesión</button>');
       return false;
-    }
-    // Nunca dos sesiones abiertas a la vez: este dispositivo entra solo si la cuenta no está abierta en otro
+    };
     try {
-      const { data, error } = await this.sb.rpc('reclamar_sesion', { d: this.dev });
-      if (!error && data === false) { this.bloquear(user); return false; }
-    } catch (e) { /* sin conexión: se comprobará al volver la cobertura */ }
-    // El temario no va en la web pública: se descarga de la cuenta (solo con acceso) y se guarda para usarlo sin conexión
-    if (!(await this.contenido())) return false;
+      const [m, t] = await Promise.all([this.sb.rpc('mis_cursos'),this.sb.rpc('estado_prueba')]);
+      if (m.error || !Array.isArray(m.data) || t.error || !t.data) return fallo();
+      this.cursos = m.data;
+      const p = t.data;
+      if (!m.data.includes(CURSO.id)) {
+        if (p.activa && p.curso === CURSO.id && p.ms > 0) {
+          this.prueba24 = p.fin;
+          this.region24 = p.cc; window.trialRegion = CURSO.id === 'pper' ? null : p.cc;
+          this.cursos = [...m.data, p.curso];
+          setTimeout(() => { document.body.classList.add('locked'); location.reload(); }, Math.ceil(p.ms));
+        } else {
+          if (p.activa && !m.data.includes(p.curso)) { cambiaCurso(p.curso); return false; }
+          if (m.data.length) return this.sinCurso();
+          await PPERC.clear();
+          if (!p.curso) this.elegirPrueba();
+          else await this.pendiente();
+          return false;
+        }
+      }
+      localStorage.setItem('rumbo-ya','1');
+      const ses = await this.sb.rpc('reclamar_sesion', { d: this.dev });
+      if (ses.error || ses.data == null) return fallo();
+      if (ses.data !== true) { this.bloquear(user); return false; }
+      if (this.prueba24) {
+        const version = 'trial:' + [user.id, CURSO.id, p.cc, p.fin].join(':');
+        if (window.PPER_DATA_VERSION !== version) {
+          this.paint('Preparando tu prueba', '<p>Estamos cargando los exámenes de tu convocatoria.</p>');
+          const r = await this.sb.rpc('temario_prueba');
+          if (r.error || !r.data || JSON.parse(r.data).curso.id !== CURSO.id) return fallo();
+          await PPERC.put({version, datos:r.data}, CURSO.id);
+          location.reload();
+          return false;
+        }
+      } else {
+        if (String(window.PPER_DATA_VERSION).startsWith('trial:')) window.PPER_DATA_VERSION = null;
+        if (!(await this.contenido())) return false;
+      }
+    } catch (e) { return fallo(); }
     if (this.recargar) { location.reload(); return true; } // vuelve tras un bloqueo: arranque limpio
     this.user = user;
     this.name = (user.user_metadata && user.user_metadata.full_name) || '';
@@ -9173,7 +9234,7 @@ const AUTH = {
       const fin = new Date(this.prueba24), h = Math.max(0, Math.ceil((fin - Date.now()) / 3600000));
       const cuando = fin.toLocaleString('es-ES', { weekday: 'long', hour: '2-digit', minute: '2-digit' });
       const pr = this.precioTxt ? this.precioTxt() : '';
-      return `<div class="prueba-aviso"><b>Prueba gratis de 24 horas</b><span>Tienes el curso completo hasta el ${esc(cuando)} (${h === 1 ? 'queda 1 hora' : `quedan ${h} horas`}). Si te convence, actívalo${pr ? ` (${esc(pr)})` : ''} y sigue con todo tu progreso.</span><button class="btn" data-act="prueba24Activar">Activar el curso</button></div>` + home.apply(VIEWS.home, a);
+      return `<div class="prueba-aviso"><b>Prueba gratis de 24 horas</b><span>${esc(CURSO.siglas)} · ${esc(CURSO.id === "pper" ? "Estatal" : ADMIN_NOMBRE[this.region24])} hasta el ${esc(cuando)} (${h === 1 ? 'queda 1 hora' : `quedan ${h} horas`}). Si te convence, actívalo${pr ? ` (${esc(pr)})` : ''} y sigue con todo tu progreso.</span><button class="btn" data-act="prueba24Activar">Activar el curso</button></div>` + home.apply(VIEWS.home, a);
     };
   },
   /* administrador (solo para «Ver como»): el panel de administración está fuera de la app, en observatorio-rumbo */
@@ -9466,7 +9527,7 @@ ${c.enlace ? `<p class="auth-alt"><a href="${fv(c.enlace)}" target="_blank" rel=
     try {
       const { data, error } = await this.sb.rpc('mis_cursos');
       if (error) return this.cursos;
-      this.cursos = data || [];
+      this.cursos = [...new Set([...(data || []), ...(this.prueba24 ? [CURSO.id] : [])])];
       this.misAccesos().then(() => { if (cur && typeof cur === 'function' && P && cur().v === 'cursos') rerender(); });
       this.misSolicitudes().then(() => { if (cur && typeof cur === 'function' && P && cur().v === 'cursos') rerender(); });
       try { localStorage.setItem('rumbo-cursos', JSON.stringify(this.cursos)); } catch (e) { /* sin almacenamiento */ }
@@ -9492,8 +9553,8 @@ ${c.enlace ? `<p class="auth-alt"><a href="${fv(c.enlace)}" target="_blank" rel=
       if (this.prueba24 && Date.now() > new Date(this.prueba24).getTime()) { location.reload(); return; }
       try {
         const { data, error } = await this.sb.rpc('reclamar_sesion', { d: this.dev });
-        if (!error && data === false) this.bloquear(this.user);
-      } catch (e) { /* sin conexión */ }
+        if (error || data == null) { location.reload(); return; } if (data === false) this.bloquear(this.user);
+      } catch (e) { location.reload(); }
     };
     this.vigia = setInterval(mira, 60000);
     this.mira = mira;
@@ -9559,14 +9620,14 @@ ${c.enlace ? `<p class="auth-alt"><a href="${fv(c.enlace)}" target="_blank" rel=
     document.getElementById('top').innerHTML = '';
     document.getElementById('tabs').innerHTML = '';
     const barra = this.step === 'inicio' && !this.user ? '<div class="auth-barra"><button class="btn alumno" data-auth-step="login">Ya soy alumno</button></div>' : this.step === 'login' && !this.user ? '<div class="auth-barra"><button class="btn alumno ghost" data-auth-step="inicio">‹ Ver los cursos</button></div>' : '';
-    document.getElementById('view').innerHTML = barra + `<section class="auth"><div class="auth-head">${ICONS.rose}<h1>Rumbo al examen</h1><p class="muted">App de estudio de las titulaciones náuticas de recreo</p><ul class="auth-pros"><li><b>Pruébalo gratis 24 horas</b>, con el curso completo</li><li>Temario redactado con la normativa vigente del BOE</li><li>Preguntas oficiales de examen con su plantilla de respuestas</li><li>Simulacros cronometrados y repaso de tus fallos</li><li>Tu progreso, sincronizado entre el móvil y el ordenador</li></ul><img class="auth-shot" src="img/app-ficha.jpg" width="280" height="416" alt="Una ficha del temario de la app, con su dibujo para tocar las partes del barco" loading="lazy"></div><div class="panel"><h2>${title}</h2>${html}</div><p class="auth-legal auth-guias">Guías del examen: <a href="/pnb/">PNB</a> · <a href="/per/">PER</a> · <a href="/py/">PY</a> · <a href="/cy/">CY</a> · <a href="/pper/">PPER</a> · <a href="/examenes/">Exámenes por comunidad</a></p><p class="auth-legal"><a href="/legal.html#aviso">Aviso legal</a> · <a href="/legal.html#privacidad">Privacidad</a> · <a href="/legal.html#cookies">Cookies</a>${this.precio ? ' · <a href="/legal.html#condiciones">Condiciones de compra</a>' : ''}</p></section>`;
+    document.getElementById('view').innerHTML = barra + `<section class="auth"><div class="auth-head">${ICONS.rose}<h1>Rumbo al examen</h1><p class="muted">App de estudio de las titulaciones náuticas de recreo</p><ul class="auth-pros"><li><b>Prueba gratuita de 24 horas</b> para un título y una comunidad</li><li>Temario redactado con la normativa vigente del BOE</li><li>Preguntas oficiales de examen con su plantilla de respuestas</li><li>Simulacros cronometrados y repaso de tus fallos</li><li>Tu progreso, sincronizado entre el móvil y el ordenador</li></ul><img class="auth-shot" src="img/app-ficha.jpg" width="280" height="416" alt="Una ficha del temario de la app, con su dibujo para tocar las partes del barco" loading="lazy"></div><div class="panel"><h2>${title}</h2>${html}</div><p class="auth-legal auth-guias">Guías del examen: <a href="/pnb/">PNB</a> · <a href="/per/">PER</a> · <a href="/py/">PY</a> · <a href="/cy/">CY</a> · <a href="/pper/">PPER</a> · <a href="/examenes/">Exámenes por comunidad</a></p><p class="auth-legal"><a href="/legal.html#aviso">Aviso legal</a> · <a href="/legal.html#privacidad">Privacidad</a> · <a href="/legal.html#cookies">Cookies</a>${this.precio ? ' · <a href="/legal.html#condiciones">Condiciones de compra</a>' : ''}</p></section>`;
   },
   form() {
     const e = esc(this.email), msg = (this.err ? `<p class="auth-err" role="alert">${esc(this.err)}</p>` : '') + (this.info ? `<p class="auth-info" role="status">${esc(this.info)}</p>` : '');
     const pedido = CURSOS_WEB.find(c => c.id === this.cursoPedido);
     const dis = this.busy ? 'disabled' : '';
     const F = {
-      inicio: ['Elige tu curso', `<p class="small muted" style="margin-bottom:12px">Temario, preguntas oficiales y simulacros de examen. Elige el curso que vas a preparar para crear tu cuenta: al entrar tienes <b>24 horas gratis</b> con el curso completo.</p>
+      inicio: ['Elige tu curso', `<p class="small muted" style="margin-bottom:12px">Temario, preguntas oficiales y simulacros de examen. Elige el curso que vas a preparar para crear tu cuenta: puedes activar <b>24 horas gratis</b> para un título y una comunidad.</p>
 ${catalogoHtml([], true)}
 <p class="auth-alt">¿Ya eres alumno? <button class="link" data-auth-step="login">Entra con tu cuenta</button></p>`],
       login: ['Ya soy alumno', `<p class="small muted" style="margin-bottom:12px">Entra con el correo y la contraseña de tu cuenta.</p><form data-auth="login">
@@ -9580,9 +9641,8 @@ ${pedido ? `<p class="small muted">${esc(pedido.nombre)}. <button type="button" 
 <label>Nombre<input name="name" autocomplete="name" required minlength="2" maxlength="80"></label>
 <label>Correo<input name="email" type="email" autocomplete="email" required value="${e}"></label>
 <label>Contraseña <span class="small muted">(8 caracteres o más)</span><input name="pass" type="password" autocomplete="new-password" required minlength="8"></label>
-${pedido && pedido.nacional ? '' : `<label>¿Dónde te vas a examinar? <span class="small muted">(obligatorio: te preparamos con los exámenes de esa administración)</span><select name="ccaa" required><option value="" disabled selected>Elige dónde te examinas</option>${Object.entries(ADMIN_NOMBRE).sort((a, b) => a[1].localeCompare(b[1], 'es')).map(([k, n]) => `<option value="${k}">${esc(k === 'dgmm' ? 'Marina Mercante (examen estatal en Madrid)' : n)}</option>`).join('')}</select></label>
-<p class="small muted" style="margin-top:-4px">Solo convocan examen las comunidades de la lista y la Marina Mercante. Si vives en Madrid, Aragón, Castilla y León, Castilla-La Mancha, Extremadura, Navarra o La Rioja, tu comunidad no lo convoca: puedes examinarte con la <b>Marina Mercante</b> (tres convocatorias al año en Madrid, sin requisito de residencia) o en otra comunidad si su convocatoria lo admite.</p>`}
-<p class="small muted">Te enviaremos un código de 6 cifras para comprobar que el correo es tuyo. Al entrar tienes <b>24 horas gratis con el curso completo</b>, sin dar ningún dato de pago. Si te convence, lo activas desde la app${this.precioTxt() ? ` (${esc(this.precioTxt())})` : ''}.</p>
+
+<p class="small muted">Te enviaremos un código de 6 cifras para comprobar que el correo es tuyo. Después podrás activar <b>24 horas gratis para un título y una comunidad</b>, sin dar ningún dato de pago. Si te convence, lo activas desde la app${this.precioTxt() ? ` (${esc(this.precioTxt())})` : ''}.</p>
 ${this.precio ? `<label>Código de un amigo <span class="small muted">(opcional: ${esc(this.precio.descuento || 5)} € menos)</span><input name="amigo" autocomplete="off" maxlength="12" value="${esc((() => { try { return localStorage.getItem('rumbo-amigo') || ''; } catch (e) { return ''; } })())}" placeholder="AMIGO-XXXX" style="text-transform:uppercase"></label>` : ''}
 <p class="small muted">Al crear la cuenta tratamos tus datos como explica la <a href="/legal.html#privacidad" target="_blank">política de privacidad</a>.</p>
 ${msg}<button class="btn wide" ${dis}>${this.busy ? 'Creando…' : 'Crear cuenta'}</button></form>
@@ -9773,7 +9833,7 @@ function start(data) {
     const nav = data && data.nav;
     if (Array.isArray(nav) && nav.length && nav.every(x => x && VIEWS[x.v])) NAV.stack = nav.map(x => ({ v: x.v, p: x.p || {} }));
   } catch (e) { /* se empieza en la ruta */ }
-  P = normalize(Store.loadLocal());
+  P = normalize(Store.loadLocal()); if (window.trialRegion) P.ccaa = window.trialRegion;
   // la comunidad elegida al crear la cuenta
   try { const cc = localStorage.getItem('rumbo-ccaa'); if (cc && !P.ccaa) { P.ccaa = cc; save(); } if (cc) localStorage.removeItem('rumbo-ccaa'); } catch (e) { /* sin almacenamiento */ }
   applyTheme();
