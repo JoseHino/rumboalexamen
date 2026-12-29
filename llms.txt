@@ -9,6 +9,7 @@ Datos clave:
 - PY (Patrón de Yate): examen de 40 preguntas en 120 minutos; se aprueba con 28 aciertos. 5621 preguntas oficiales de 11 administraciones en la app.
 - CY (Capitán de Yate): examen de 40 preguntas en 150 minutos; se aprueba con 28 aciertos. 5108 preguntas oficiales de 11 administraciones en la app.
 - PPER (Patrón Profesional de Embarcaciones de Recreo): examen de 30 preguntas en 60 minutos; se aprueba con 18 aciertos. 445 preguntas oficiales de la Marina Mercante en la app.
+- Dos cifras, dos recuentos: en la app hay 27.204 preguntas oficiales sumando las cinco titulaciones; para la estadística de qué cae en el examen se han analizado 46.937 preguntas de 1.386 exámenes. La segunda cifra es la base del análisis, no preguntas extra para practicar.
 - Las convocatorias las publica cada comunidad autónoma en su boletín oficial (el PPER, la Marina Mercante en el BOE). Las fechas y los requisitos oficiales mandan sobre cualquier resumen.
 
 ## Guías de cada titulación
@@ -43,3 +44,4 @@ Datos clave:
 
 ## Optional
 - [Aviso legal, privacidad y condiciones](https://rumboalexamen.es/legal.html)
+
