@@ -112,6 +112,7 @@ footer a{color:#4F5862}
 <h2>Preguntas oficiales de examen</h2>
 <div class="panel">
 <p style="margin-top:0">La app reúne <b>5621 preguntas oficiales</b> de 258 exámenes publicados por Andalucía, Asturias, Canarias, Cataluña, Comunitat Valenciana, Galicia, Illes Balears, Marina Mercante (DGMM), Melilla, País Vasco y Región de Murcia, cada una con la respuesta de la plantilla oficial y el tema al que pertenece. Puedes practicarlas por tema, repasar tus fallos y hacer simulacros con el tiempo y las reglas del examen.</p>
+<p class="nota">Dos cifras, dos recuentos: en la app hay 27.204 preguntas oficiales sumando las cinco titulaciones; para la estadística de qué cae en el examen se han analizado 46.937 preguntas de 1.386 exámenes. La segunda cifra es la base del análisis, no preguntas extra para practicar.</p>
 </div>
 </section>
 
@@ -169,3 +170,4 @@ footer a{color:#4F5862}
 <script> function rumboVisita(url, key, pagina) { try { if (navigator.webdriver) return; var r = document.referrer, h = '', q = new URLSearchParams(location.search).get('desde') || '', o; try { h = r ? new URL(r).hostname : ''; } catch (e) {  } if (/^red-/.test(q)) o = q.slice(4); else if (/^demo-/.test(q)) o = 'practica'; else if (!h) o = 'directo'; else if (h === location.hostname) o = 'interno'; else if (/(^|\.)google\./.test(h)) o = 'google'; else if (/(^|\.)bing\./.test(h)) o = 'bing'; else if (/duckduckgo|yahoo|ecosia|qwant|brave|startpage/.test(h)) o = 'otros buscadores'; else if (/chatgpt|openai|perplexity|claude\.ai|gemini|copilot/.test(h)) o = 'asistentes IA'; else if (/instagram/.test(h)) o = 'instagram'; else if (/facebook|(^|\.)fb\.|messenger/.test(h)) o = 'facebook'; else if (/tiktok/.test(h)) o = 'tiktok'; else if (/youtube|youtu\.be/.test(h)) o = 'youtube'; else if (/whatsapp/.test(h)) o = 'whatsapp'; else if (/^t\.co$|(^|\.)x\.com$|twitter/.test(h)) o = 'x'; else o = 'otras webs'; var ua = navigator.userAgent, d = /iPad|Tablet/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'tableta' : /Mobi|Android|iPhone/i.test(ua) ? 'movil' : 'ordenador'; fetch(url + '/rest/v1/rpc/visita', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key }, body: JSON.stringify({ p: pagina, o: o, d: d }) }).catch(function () {}); } catch (e) {  } } rumboVisita("https://fcmestnnsmfkatrjfayf.supabase.co", "sb_publishable_57SfQ-bNfLtWiIDth2vr-w_ZDZl-uuV", "py");</script>
 </body>
 </html>
+
