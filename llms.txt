@@ -1,0 +1,39 @@
+# Rumbo al examen
+
+> Aplicación web no oficial para preparar los exámenes de las titulaciones náuticas de recreo de España: Patrón para Navegación Básica (PNB), Patrón de Embarcaciones de Recreo (PER), Patrón de Yate (PY), Capitán de Yate (CY) y Patrón Profesional de Embarcaciones de Recreo (PPER). Reúne 1192 exámenes oficiales de 11 administraciones (Marina Mercante y comunidades autónomas), con la respuesta de su plantilla oficial, temario redactado con la normativa vigente del BOE y simulacros cronometrados.
+
+Datos clave:
+- PNB (Patrón para Navegación Básica): examen de 27 preguntas en 45 minutos; se aprueba con 17 aciertos. 4674 preguntas oficiales de 10 administraciones en la app.
+- PER (Patrón de Embarcaciones de Recreo): examen de 45 preguntas en 90 minutos; se aprueba con 32 aciertos. 11.356 preguntas oficiales de 11 administraciones en la app.
+- PY (Patrón de Yate): examen de 40 preguntas en 120 minutos; se aprueba con 28 aciertos. 5621 preguntas oficiales de 11 administraciones en la app.
+- CY (Capitán de Yate): examen de 40 preguntas en 150 minutos; se aprueba con 28 aciertos. 5108 preguntas oficiales de 11 administraciones en la app.
+- PPER (Patrón Profesional de Embarcaciones de Recreo): examen de 30 preguntas en 60 minutos; se aprueba con 18 aciertos. 445 preguntas oficiales de la Marina Mercante en la app.
+- Las convocatorias las publica cada comunidad autónoma en su boletín oficial (el PPER, la Marina Mercante en el BOE). Las fechas y los requisitos oficiales mandan sobre cualquier resumen.
+
+## Guías de cada titulación
+- [Examen PNB](https://rumboalexamen.es/pnb/): Patrón para Navegación Básica: cómo es el examen, cuántos fallos se permiten, temario y preguntas oficiales de muestra
+- [Examen PER](https://rumboalexamen.es/per/): Patrón de Embarcaciones de Recreo: cómo es el examen, cuántos fallos se permiten, temario y preguntas oficiales de muestra
+- [Examen PY](https://rumboalexamen.es/py/): Patrón de Yate: cómo es el examen, cuántos fallos se permiten, temario y preguntas oficiales de muestra
+- [Examen CY](https://rumboalexamen.es/cy/): Capitán de Yate: cómo es el examen, cuántos fallos se permiten, temario y preguntas oficiales de muestra
+- [Examen PPER](https://rumboalexamen.es/pper/): Patrón Profesional de Embarcaciones de Recreo: cómo es el examen, cuántos fallos se permiten, temario y preguntas oficiales de muestra
+
+## Exámenes oficiales por comunidad autónoma
+- [Todas las administraciones](https://rumboalexamen.es/examenes/): qué publica cada una y dónde salen sus convocatorias
+- [Andalucía](https://rumboalexamen.es/examenes/andalucia/): 236 exámenes oficiales con respuestas
+- [Asturias](https://rumboalexamen.es/examenes/asturias/): 27 exámenes oficiales con respuestas
+- [Baleares](https://rumboalexamen.es/examenes/baleares/): 374 exámenes oficiales con respuestas
+- [Canarias](https://rumboalexamen.es/examenes/canarias/): 42 exámenes oficiales con respuestas
+- [Cataluña](https://rumboalexamen.es/examenes/cataluna/): 11 exámenes oficiales con respuestas
+- [Comunidad Valenciana](https://rumboalexamen.es/examenes/comunidad-valenciana/): 24 exámenes oficiales con respuestas
+- [Galicia](https://rumboalexamen.es/examenes/galicia/): 57 exámenes oficiales con respuestas
+- [Marina Mercante](https://rumboalexamen.es/examenes/marina-mercante/): 233 exámenes oficiales con respuestas
+- [Melilla](https://rumboalexamen.es/examenes/melilla/): 6 exámenes oficiales con respuestas
+- [Murcia](https://rumboalexamen.es/examenes/murcia/): 157 exámenes oficiales con respuestas
+- [País Vasco](https://rumboalexamen.es/examenes/pais-vasco/): 25 exámenes oficiales con respuestas
+
+## Guías por tema
+- [Balizamiento marítimo IALA región A: resumen para el examen](https://rumboalexamen.es/guias/balizamiento/)
+- [Luces y marcas de los buques (RIPA): resumen para el examen](https://rumboalexamen.es/guias/luces-y-marcas/)
+
+## Optional
+- [Aviso legal, privacidad y condiciones](https://rumboalexamen.es/legal.html)
