@@ -1159,7 +1159,7 @@ const ICONS = {
 };
 
 /* ===== Núcleo: datos, progreso, almacenamiento, navegación ===== */
-const DATA = window.PPER_DATA || JSON.parse(document.getElementById('pper-data').textContent);
+const DATA = window.PPER_DATA || (() => { const el = document.getElementById('pper-data'); try { return el ? JSON.parse(el.textContent) : null; } catch (e) { return null; } })() || { curso: { id: 'pper', siglas: 'PPER', app: 'Rumbo al PPER' }, exam: { questions: 0, pass: 0, limits: [], modulos: [] }, topics: [], questions: [], replicas: [], claves: [], repeats: [] };
 const CURSO = DATA.curso || { id: 'pper', siglas: 'PPER', app: 'Rumbo al PPER' };
 const EXAM = DATA.exam;
 const NT = () => TOPICS.length;
@@ -9865,7 +9865,7 @@ window.PPERC = (function () {
   var id = 'pper';
   try { id = localStorage.getItem('rumbo-curso') || 'pper'; } catch (e) { /* sin almacenamiento */ }
   if (!STUBS[id]) id = 'pper';
-  function run(d, v) { window.PPER_DATA = d; window.PPER_DATA_VERSION = v || null; var s = document.createElement('script'); s.textContent = document.getElementById('pper-app').textContent; document.body.appendChild(s); }
+  function run(d, v) { window.PPER_DATA = d || STUBS[id] || STUBS.pper; window.PPER_DATA_VERSION = v || null; var s = document.createElement('script'); s.textContent = document.getElementById('pper-app').textContent; document.body.appendChild(s); }
   window.PPERC.get(id).then(function (c) { var d = null; try { d = c && c.datos ? JSON.parse(c.datos) : null; } catch (e) { d = null; } if (d && (!d.curso || d.curso.id !== id)) d = null; /* temario de antes de los cursos: se vuelve a descargar */ run(d || STUBS[id], d ? c.version : null); }, function () { run(STUBS[id], null); });
 })();
 </script>
