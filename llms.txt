@@ -3,6 +3,7 @@
 > Aplicación web no oficial para preparar los exámenes de las titulaciones náuticas de recreo de España: Patrón para Navegación Básica (PNB), Patrón de Embarcaciones de Recreo (PER), Patrón de Yate (PY), Capitán de Yate (CY) y Patrón Profesional de Embarcaciones de Recreo (PPER). Reúne 1192 exámenes oficiales de 11 administraciones (Marina Mercante y comunidades autónomas), con la respuesta de su plantilla oficial, temario redactado con la normativa vigente del BOE y simulacros cronometrados.
 
 Datos clave:
+- Oferta: úsala gratis durante 24 horas (un título y una comunidad); después, 49 € por curso con 1 año de acceso. Condiciones: https://rumboalexamen.es/legal.html#condiciones
 - PNB (Patrón para Navegación Básica): examen de 27 preguntas en 45 minutos; se aprueba con 17 aciertos. 4674 preguntas oficiales de 10 administraciones en la app.
 - PER (Patrón de Embarcaciones de Recreo): examen de 45 preguntas en 90 minutos; se aprueba con 32 aciertos. 11.356 preguntas oficiales de 11 administraciones en la app.
 - PY (Patrón de Yate): examen de 40 preguntas en 120 minutos; se aprueba con 28 aciertos. 5621 preguntas oficiales de 11 administraciones en la app.
